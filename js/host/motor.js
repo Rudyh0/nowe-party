@@ -129,6 +129,7 @@ export class Motor {
   }
   teken() {
     const s = this.toneel; if (!s || !this.tekenen) return; const r = this.r; r.setScissorTest(false); r.setViewport(0, 0, this.b, this.h);
+    if (this.kwaliteit < 1) { r.shadowMap.autoUpdate = false; if ((this.beurt = !this.beurt)) r.shadowMap.needsUpdate = true; }   // langzame computer: schaduwen om en om verversen
     lampUniform.schaal.value = this.h * this.pr / (2 * Math.tan(s.camera.fov * Math.PI / 360));
     if (s.teken) { s.teken(r, this.b, this.h, this); return; }
     const a = this.b / this.h; if (s.camera.aspect !== a) { s.camera.aspect = a; s.camera.updateProjectionMatrix(); } r.render(s.scene, s.camera);
@@ -138,9 +139,10 @@ export class Motor {
     const r = this.r; r.setViewport(x, this.h - y - h, w, h); r.setScissor(x, this.h - y - h, w, h); r.setScissorTest(true);
     lampUniform.schaal.value = h * this.pr / (2 * Math.tan(camera.fov * Math.PI / 360)); const a = w / h; if (Math.abs(camera.aspect - a) > 0.001) { camera.aspect = a; camera.updateProjectionMatrix(); } r.render(scene, camera);
   }
-  meet(dt) {   // haalt deze computer het niet, dan gaat de resolutie stapsgewijs omlaag
+  meet(dt) {   // haalt deze computer het niet, dan gaan de schaduwen en de resolutie stapsgewijs omlaag
     if (document.hidden || this.vastKwaliteit) return; const m = this.metingen; m.push(dt); if (m.length < 90) return; const s = m.slice().sort((a, b) => a - b)[Math.floor(m.length * 0.6)]; m.length = 0;
-    if (s > 0.026 && this.kwaliteit > 0.5) { this.kwaliteit -= 0.12; this.maat(); } else if (s > 0.04 && this.r.shadowMap.enabled) { this.r.shadowMap.enabled = false; this.toneel?.scene.traverse((n) => { if (n.material) [].concat(n.material).forEach((x) => { x.needsUpdate = true; }); }); }
+    if (s > 0.026 && this.kwaliteit > 0.5) { this.kwaliteit -= 0.12; this.maat(); }
+    if (s > 0.034 && this.kwaliteit < 0.8 && this.r.shadowMap.enabled) { this.r.shadowMap.enabled = false; this.toneel?.scene.traverse((n) => { if (n.material) [].concat(n.material).forEach((x) => { x.needsUpdate = true; }); }); }
   }
 }
 

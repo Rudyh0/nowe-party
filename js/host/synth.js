@@ -30,7 +30,7 @@ export class Synth {
   zetVolume(o) {
     if (o) { Object.assign(this.vol, o); try { localStorage.setItem('nowe-volume', JSON.stringify(this.vol)); } catch { /* mag */ } }
     if (!this.ctx) return; const s = this.stil ? 0 : 1, t = this.ctx.currentTime;
-    this.bus.muziek.gain.setTargetAtTime(this.vol.muziek * 0.95 * s, t, 0.05); this.bus.effect.gain.setTargetAtTime(this.vol.effect * s, t, 0.05); this.bus.sfeer.gain.setTargetAtTime(this.vol.effect * 0.95 * s, t, 0.05);
+    this.bus.muziek.gain.setTargetAtTime(this.vol.muziek * 1.15 * s, t, 0.05); this.bus.effect.gain.setTargetAtTime(this.vol.effect * s, t, 0.05); this.bus.sfeer.gain.setTargetAtTime(this.vol.effect * 0.95 * s, t, 0.05);
   }
   demp(f = 0.35, duur = 1) { if (!this.ctx) return; const g = this.duik.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(f, t, 0.05); g.setTargetAtTime(1, t + duur, 0.3); }
 

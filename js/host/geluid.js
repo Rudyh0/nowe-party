@@ -3,7 +3,7 @@
 import { Synth } from './synth.js';
 
 const MAP = 'assets/geluid/', AAN = 0.1;   // elke lus begint 0,1 s na het begin van het bestand
-const HARD = { tegel: 0.9, stap: 0.55, tik: 0.7, dobbeltik: 0.8, rol: 0.8, haspel: 0.8, bliep: 0.8, net: 0.7, kras: 0.8 };   // zachter dan opgenomen
+const HARD = { donder: 0.6, fanfare: 0.6, trommel: 0.7, knal: 0.8, jackpot: 0.75, goal: 0.75, beving: 0.75, start: 0.8, tegel: 0.9, stap: 0.55, tik: 0.7, dobbeltik: 0.8, rol: 0.8, haspel: 0.8, bliep: 0.8, net: 0.7, kras: 0.8 };   // zachter dan opgenomen
 const VAST = new Set(['fanfare', 'jingle', 'goed', 'fout', 'start', 'aftel', 'klaar', 'meedoen', 'womp', 'powerup', 'jackpot', 'trommel', 'tegel', 'bliep', 'gat', 'rolstop', 'fluitje', 'tijdom', 'deur', 'goal', 'applaus', 'camera']);   // deze houden precies hun toonhoogte
 
 class Geluid extends Synth {

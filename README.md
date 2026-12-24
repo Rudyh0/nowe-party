@@ -44,7 +44,13 @@ De winnaar is wie aan het eind de meeste punten heeft: je munten, plus 10 punten
 
 Langs Start komen levert 10 munten op. Het spel stopt als iemand alle rondjes heeft gelopen en de beurtenronde is afgemaakt.
 
-**Minigames:** Glibberrace, Ballonnen prikken, De Ring, Vissen (2 tegen 2), Kopbal (1 tegen 1), Wild West Drenthe (6 vakken), Skeeball (6 vakken) en de quiz. Doen er meer mensen mee dan er in een minigame passen, dan gaan de spelers voor die het minst gespeeld hebben.
+**Minigames:** Glibberrace, Ballonnen prikken, De Ring, Vissen (2 tegen 2), Kopbal (1 tegen 1), Wild West Drenthe (6 vakken), Skeeball (6 vakken), Hopsakee! (springen over ballen, bomen en vuurpijlen), Teken en Raad en de quiz. Doen er meer mensen mee dan er in een minigame passen, dan gaan de spelers voor die het minst gespeeld hebben.
+
+**Teken en Raad:** wie de minigame start, krijgt een woord en tekent dat op de telefoon. De rest ziet het live op het grote scherm en raadt mee in de chat. Wie het eerst raadt, wint en de tekenaar wordt tweede. Raadt niemand het, dan wint de tekenaar.
+
+**Aan de beurt?** Kijk met de joystick eerst rond over het bord voor je gooit. Bij een splitsing zie je per route op welke tegel je landt. Wie wacht, kan zijn poppetje laten dansen op het grote scherm.
+
+Na het eerste uitgespeelde potje kun je de uitleg vooraf overslaan, met de knop op het grote scherm of op de telefoon van de leider.
 
 **Bij Douwe:** blackjack, slotmachine, kraslot, dobbelen, paardenrace, toto, roulette en rad van fortuin. Alles met nepmunten.
 
@@ -64,6 +70,8 @@ Op het grote scherm: `F` volledig scherm, `M` geluid uit, spatie of Enter om een
 | Arrangementen | `gereedschap/geluid/arrangementen.py` |
 | Geluidsbestanden | `assets/geluid/` |
 | Kleding, haar, objecten, dansjes | `js/gedeeld/onderdelen.js` |
+| Woorden van het tekenspel | `js/host/minigames/woorden.js` |
+| Namen op de winkels en kroegen | `js/host/wereld.js` en `js/host/sier.js` |
 | Nieuwe minigame | een klasse in `js/host/minigames/`, en een regel in `index.js` daar |
 
 ## Lokaal draaien
