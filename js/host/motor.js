@@ -7,9 +7,9 @@ import { maakTekenaar, omgeving } from '../gedeeld/licht.js';
 export class Afgebroken extends Error { constructor() { super('afgebroken'); this.afgebroken = true; } }
 
 export class Klok {
-  constructor() { this.t = 0; this.taken = []; this.pauze = false; }
+  constructor() { this.t = 0; this.taken = []; this.pauze = false; this.rust = false; }   // rust: het spel staat stil, maar het beeld leeft door (plaspauze)
   tik(dt) {
-    if (this.pauze) return; this.t += dt;
+    if (this.pauze || this.rust) return; this.t += dt;
     for (const x of this.taken.slice()) { if (x.weg) continue; x.t += dt; if (x.elk) { let r; try { r = x.elk(Math.min(1, x.t / x.duur), dt, x.t); } catch (e) { x.weg = true; x.af(e); continue; } if (r === true) { x.weg = true; x.ok(); continue; } } if (x.t >= x.duur) { x.weg = true; x.ok(); } }
     this.taken = this.taken.filter((x) => !x.weg);
   }

@@ -11,7 +11,7 @@ export class Synth {
   constructor() { this.ctx = null; this.vol = { muziek: 0.55, effect: 0.8 }; this.stil = false; this.nu = null; this.sfeerNu = null; this.laatst = {}; try { Object.assign(this.vol, JSON.parse(localStorage.getItem('nowe-volume') || '{}')); } catch { /* mag */ } }
 
   start() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume?.()?.catch?.(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     const c = this.ctx = new AC({ latencyHint: 'interactive' });
     this.meester = c.createGain(); this.pers = c.createDynamicsCompressor(); this.pers.threshold.value = -14; this.pers.ratio.value = 5; this.pers.attack.value = 0.004; this.pers.release.value = 0.2;

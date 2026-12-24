@@ -23,15 +23,16 @@ class Geluid extends Synth {
     const al = this.klank.get(k); if (al) return al; const s = this.pak.stuk[k]; if (!s) return null;
     const p = this.decodeer(this.pak.b.slice(this.pak.begin + s[0], this.pak.begin + s[0] + s[1])).then((b) => { this.klank.set(k, b); return b; }); this.klank.set(k, p); p.catch(() => this.klank.set(k, null)); return p;
   }
+  voorbereid(...namen) { if (this.ctx && this.pak) for (const n of namen) for (let i = 0; i < (this.pak.aantal[n] || 0); i++) this.monster(`${n}:${i}`); }   // nu alvast uitpakken, zodat het straks niet hapert
   kies(naam, o) {   // welke opname van dit geluid?
     const n = this.pak.aantal[naam]; if (n === 1) return 0;
     if (naam === 'trommel') return (o.d || 1.4) < 1.25 ? 0 : o.d < 1.8 || !o.d ? 1 : 2;
     if (naam === 'tegel' || naam === 'bliep') { const i = o.n || 0; return i < n ? i : n - 5 + (i - n) % 5; }
-    if (naam === 'munt') return (o.n ?? Math.floor(Math.random() * 3)) % n; if (naam === 'gat' || naam === 'rolstop') return Math.min(n - 1, o.n || 0);
+    if (naam === 'kegels') return Math.min(n - 1, o.n || 0); if (naam === 'munt') return (o.n ?? Math.floor(Math.random() * 3)) % n; if (naam === 'gat' || naam === 'rolstop') return Math.min(n - 1, o.n || 0);
     let i = Math.floor(Math.random() * n); if (i === this.vorige[naam]) i = (i + 1) % n; this.vorige[naam] = i; return i;
   }
   fx(naam, o = {}) {
-    if (!this.ctx || this.stil) return; if (!this.pak || !this.pak.aantal[naam]) return super.fx(naam, o);
+    if (!this.ctx || this.stil || this.ctx.state !== 'running') return; if (!this.pak || !this.pak.aantal[naam]) return super.fx(naam, o);
     const nu = this.ctx.currentTime; if (nu - (this.laatst[naam] || 0) < (o.min ?? 0.03)) return; this.laatst[naam] = nu;
     const b = this.monster(naam + ':' + this.kies(naam, o)); if (!b) return;
     if (b.then) b.then((x) => { if (this.ctx.currentTime - nu < 0.5) this.speelAf(x, naam, o); }).catch(() => {}); else this.speelAf(b, naam, o);
@@ -91,6 +92,6 @@ class Geluid extends Synth {
 }
 const VERDER = new Set(['bord', 'lobby', 'titel']);   // deze gaan verder waar ze gebleven waren
 // lengte van elke lus in seconden
-const LUS = { spring: 73.84615, bord: 111.30435, titel: 121.90476, lobby: 116.36363, show: 61.93549, quiz: 66.20689, douwe: 110.76923, gok: 68.57143, race: 46.82927, western: 102.85714, vissen: 76.8, strijd: 51.89188, kermis: 65.45454, voetbal: 60.0, spanning: 41.73914, finale: 62.60868, bowl: 54.68354, teken: 123.87098, sneeuw: 92.53011 };
+const LUS = { spring: 73.84615, bord: 111.30435, titel: 121.90476, lobby: 116.36363, show: 61.93549, quiz: 66.20689, douwe: 110.76923, gok: 68.57143, race: 46.82927, western: 102.85714, vissen: 76.8, strijd: 51.89188, kermis: 65.45454, voetbal: 60.0, spanning: 41.73914, finale: 62.60868, bowl: 54.68354, teken: 123.87098, sneeuw: 92.53011, bowlen: 65.08474, spleef: 54.08451 };
 const SFEER = { casino: 22.8, storm: 18.8, stadion: 16.8, wind: 14.8, water: 16.8, dorp: 20.8, race: 14.8 };
 export const geluid = new Geluid();

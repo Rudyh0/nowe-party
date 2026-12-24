@@ -48,11 +48,19 @@ Langs Start komen levert 10 munten op. Het spel stopt als iemand alle rondjes he
 
 **Sneeuwballengevecht:** nieuw, voor 2 tot 12 spelers. Je hebt 3 levens, de sneeuwmuren brokkelen af en af en toe valt er een reuzenbal uit de lucht.
 
+**Bowlen:** voor 2 tot 6 spelers, ieder op een eigen baan. Je gooit twee keer, een strike geeft een extra worp.
+
+**Spleef:** voor 2 tot 12 spelers. Hak de sneeuwblokken onder de anderen weg. Een geraakt blok scheurt eerst en valt dan in de lava. Je hebt 3 levens.
+
 Na elke minigame staat de top drie eerst op het podium, daarna volgt de hele lijst. Is een minigametegel gespeeld, dan is hij op tot de eerstvolgende speler zijn rondje afmaakt. Wie niet was ingeloot krijgt 2 munten.
 
 De quiz eindigt met een uitzending bij RTV Zulthe en de reclame van Van Slooten Tweewielers. De jingle staat in `assets/geluid/reclame.mp3`; op welke seconden het aapje slaat, staat bovenin `js/host/reclame.js`.
 
 **In de lobby** kun je dansen op de discovloer, een drankje halen, gokken, een eierbal trekken, muziek kiezen, optreden, voetballen, de Kop van Jut slaan en jezelf uit het kanon laten schieten. Knop A op je telefoon laat zien wat er kan.
+
+**Plaspauze:** elke speler mag het spel twee keer stilzetten (instelbaar van 0 tot 5) voor een plasje, poepje, peukje of drankje. Dat kan alleen als er gedobbeld moet worden, met de gele knop bovenin je telefoon. Je krijgt 7 minuten, en met "Ik ben er weer!" gaat het spel eerder verder.
+
+**Muziek bij het laden:** browsers houden geluid tegen tot je ergens klikt. Zet je in Chrome of Edge bij de site-instellingen Geluid op Toestaan, of installeer je het spel als app via het menu, dan begint de muziek meteen.
 
 **Teken en Raad:** wie de minigame start, krijgt een woord en tekent dat op de telefoon. De rest ziet het live op het grote scherm en raadt mee in de chat. Wie het eerst raadt, wint en de tekenaar wordt tweede. Raadt niemand het, dan wint de tekenaar.
 

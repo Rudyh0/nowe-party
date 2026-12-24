@@ -39,12 +39,12 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; position: 
 .optie:active { transform: translateY(5px); box-shadow: 0 1px 0 #cbb387; } .optie .vak { width: 58px; height: 58px; border-radius: 14px; background: var(--fluweel); display: grid; place-items: center; flex: none; font-size: 46px; }
 .optie b { font-family: var(--kop); font-weight: 400; font-size: 18px; display: block; line-height: 1.1; overflow-wrap: anywhere; } .optie small { font-size: 14.5px; line-height: 1.25; display: block; margin-top: 3px; color: #6d4a3c; }
 .opties.twee .optie { flex-direction: column; text-align: center; justify-content: center; gap: 8px; } .opties.twee .optie b { font-size: 16px; }
-.optie.weg { opacity: .3; } .optie.raak { background: var(--goud); outline: 5px solid #fff; }
+.optie.weg { opacity: .3; } .optie.raak { background: var(--goud); outline: 5px solid #fff; outline-offset: -5px; }
 
 /* quiz */
 .quizvraag { font-size: 18px; font-weight: 600; background: var(--room); color: var(--inkt); border-radius: 16px; padding: 12px 14px; text-align: center; line-height: 1.25; }
 .antw { border: 0; border-radius: 20px; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 10px; font-weight: 600; font-size: 17px; line-height: 1.15; box-shadow: inset 0 -8px 0 rgba(0,0,0,.25), 0 6px 10px rgba(0,0,0,.3); min-width: 0; overflow-wrap: anywhere; } .antw .ic { font-size: min(17vw, 11vh); } .antw:active { transform: scale(.96); }
-.antw.dof { opacity: .25; } .antw.kies { outline: 6px solid #fff; } .antw.juist { outline: 6px solid #7dffa0; opacity: 1; }
+.antw.dof { opacity: .25; } .antw.kies { --rk: #fff; } .antw.juist { --rk: #7dffa0; opacity: 1; }
 .balkje { height: 11px; border-radius: 6px; background: var(--fluweel-diep); overflow: hidden; flex: none; } .balkje i { display: block; height: 100%; background: var(--goud); transform-origin: left; }
 
 /* spelbesturing */
@@ -149,3 +149,10 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; position: 
 @media (orientation: landscape) and (max-height: 540px) { .opties.metic { grid-template-columns: repeat(3, minmax(0, 1fr)); } .opties.metic .vak { width: 34px; height: 34px; font-size: 26px; } }
 .stick { transition: none; will-change: transform; } .stick i { will-change: transform; } .stick.in { border-color: #fff; }
 .tb-tijd { font-weight: 400; font-size: 20px; margin-left: 6px; } .tb-tijd.kort { color: #ff9aa4; }
+/* plaspauze */
+#pauzeknop { margin-left: auto; display: flex; align-items: center; gap: 5px; border: 0; border-radius: 12px; padding: 5px 12px 5px 8px; min-height: 36px; background: var(--goud); color: var(--inkt); font: 17px var(--kop); --rand: none; } #pauzeknop svg { width: 20px; height: 20px; } #pauzeknop[hidden], #pauze[hidden] { display: none; }
+#pauze { position: absolute; inset: 0; z-index: 18; background: rgba(40,0,10,.95); display: grid; place-items: center; padding: 20px; overflow: auto; } .pz { display: grid; gap: 14px; justify-items: center; text-align: center; width: min(100%, 420px); } .pz h2 { font-size: 28px; } .pz p { font-size: 17px; max-width: 32ch; } .pz > b { font: 74px/1 var(--kop); color: var(--goud); } .pz-ic .ic { font-size: 92px; }
+.pz-keus { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; } .pz-keus button { display: grid; justify-items: center; gap: 6px; padding: 14px 8px; border: 0; border-radius: 20px; background: var(--fluweel); border: 3px solid var(--goud); color: #fff; font: 21px var(--kop); } .pz-keus .ic { font-size: 54px; } .pz-keus button:active { transform: scale(.96); }
+@media (orientation: landscape) and (max-height: 480px) { .pz { gap: 8px; width: min(100%, 640px); } .pz-keus { grid-template-columns: repeat(4, 1fr); } .pz > b { font-size: 50px; } .pz-ic .ic { font-size: 54px; } .pz h2 { font-size: 23px; } .pz p { max-width: none; font-size: 15px; } }
+/* gekozen en goede antwoorden: de rand ligt binnen de tegel, zodat hij nergens wordt afgesneden */
+.antw.kies, .antw.juist { border: 8px solid var(--rk); padding: 5px; box-shadow: inset 0 0 0 3px var(--z), inset 0 -10px 0 rgba(0,0,0,.25); }

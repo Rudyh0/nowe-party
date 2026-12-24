@@ -7,6 +7,7 @@
   <meta name="description" content="NoWe Party! Een bordspel met minigames voor op de tv, met je telefoon als afstandsbediening. Voor Noordenveld en het Westerkwartier.">
   <title>NoWe Party!</title>
   <link rel="icon" href="assets/ikoon.svg" type="image/svg+xml">
+  <link rel="manifest" href="assets/app.webmanifest">
   <link rel="preload" href="lib/fonts/lilita.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/basis.css">
   <link rel="stylesheet" href="css/host.css">
@@ -20,6 +21,7 @@
   <section id="titel" class="laag" hidden>
     <div class="logo" aria-label="NoWe Party!"><span class="lamprand"></span><b>NoWe</b><i>Party!</i><small>Noordenveld × Westerkwartier</small></div>
     <div class="titelknoppen"><button id="nieuw" class="knop groot">Nieuw spel</button></div>
+    <button id="schermhint" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Volledig scherm aanzetten<small hidden>Dan start ook de muziek</small></span></button>
     <p class="telefoonhint" id="telefoonhint" hidden>Dit is het grote scherm. Meedoen met je telefoon? <a href="speel.html">Ga naar de afstandsbediening</a></p>
   </section>
 
@@ -42,6 +44,7 @@
   <div id="kaarten" hidden></div>
   <div id="dialoog" hidden><div class="naam"></div><div class="tekst" aria-live="polite"></div><div class="wijzer"></div></div>
   <div id="banner"></div>
+  <div id="pauze" hidden><div class="pz-ic"></div><div><h1></h1><p></p></div><b></b><button class="knop stil klein">Toch doorspelen</button></div>
   <div id="gordijn"><i></i><i></i><b><img src="assets/ikoon.svg" alt=""></b></div>
 
   <button id="overslaan" hidden>Uitleg overslaan</button>
@@ -52,6 +55,7 @@
     <small class="bron" id="wakker"></small>
     <div id="menuSpelers"></div>
     <div class="acties"><button class="knop" id="volscherm">Volledig scherm</button><button class="knop stil" id="stoppen">Spel stoppen</button><button class="knop groen" id="menuDicht">Verder spelen</button></div>
+    <button class="creditlink" id="installeer" hidden>Als app installeren (dan start de muziek altijd meteen)</button>
     <button class="creditlink" id="creditsOpen">Credits</button></dialog>
   <dialog id="credits"><h2>Credits</h2>
     <dl><div><dt>Idee</dt><dd>Jort</dd></div><div><dt>Gameplay bedacht door</dt><dd>Rudy</dd></div><div><dt>Uitvoering</dt><dd>Claude<small>AI van Anthropic: code, beeld, muziek en geluid</small></dd></div><div><dt>Met dank aan</dt><dd>Eppo Eierbal en Douwe Rijtsma<small>Ome Douwe wil zijn munten terug.</small></dd></div></dl>

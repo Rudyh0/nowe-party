@@ -1,0 +1,27 @@
+{
+  "name": "NoWe Party!",
+  "short_name": "NoWe Party!",
+  "description": "Een bordspel met minigames voor op de tv, met je telefoon als afstandsbediening.",
+  "lang": "nl",
+  "start_url": "../",
+  "scope": "../",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "background_color": "#0a1f2b",
+  "theme_color": "#0a1f2b",
+  "icons": [
+    {
+      "src": "app-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "app-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

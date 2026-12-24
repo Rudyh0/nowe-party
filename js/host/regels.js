@@ -13,6 +13,7 @@ export const REGELS = [
   { id: 'denktijd', naam: 'Quizvraag', uitleg: 'Denktijd per vraag. Sneller goed geeft meer punten.', std: 15, keuzes: [[10, '10 sec'], [15, '15 sec'], [20, '20 sec'], [30, '30 sec']] },
   { id: 'gebeurtenis', naam: 'Rampen', uitleg: '', std: 1, keuzes: [[0, 'Uit', 'Het bord blijft zoals het is.'], [1, 'Aan', 'Af en toe een aardbeving, storm of happy hour.']] },
   { id: 'bonus', naam: 'Bonusprijzen', uitleg: '', std: 1, keuzes: [[0, 'Uit', 'Alleen je munten tellen als punten.'], [1, 'Aan', 'Aan het eind drie Gouden Eierballen van 10 punten.']] },
+  { id: 'pauzes', naam: 'Plaspauzes', uitleg: 'Per persoon, 7 minuten per keer.', std: 2, keuzes: [[0, 'Uit', 'Ophouden dus.'], [1, '1 keer'], [2, '2 keer'], [3, '3 keer'], [4, '4 keer'], [5, '5 keer']] },
   { id: 'intro', naam: 'Uitleg vooraf', uitleg: '', std: 2, keuzes: [[0, 'Overslaan', 'Meteen dobbelen.'], [1, 'Kort', 'Alleen het belangrijkste.'], [2, 'Volledig', 'Eppo legt alles uit, en er komt bezoek.']] },
 ];
 export function standaardRegels() { const r = Object.fromEntries(REGELS.map((x) => [x.id, x.std])); try { const o = JSON.parse(localStorage.getItem('nowe-regels') || '{}'); for (const x of REGELS) if (x.keuzes.some((k) => k[0] === o[x.id])) r[x.id] = o[x.id]; } catch { /* mag */ } return r; }

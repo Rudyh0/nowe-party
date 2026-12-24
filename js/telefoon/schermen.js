@@ -67,13 +67,14 @@ function emotes(b, stuur) {
 }
 
 function richt(root, d, stuur) {   // western: richten door te slepen, met een grote vuurknop
-  const b = el(`<div class="pad richtpad"><div class="boven"><h2></h2><div class="stand"></div><div class="kogels"></div></div><div class="richtveld">Sleep hier om te richten</div><div class="vuurrij"><button class="knop vuur" style="background:var(--rood);color:#fff;box-shadow:0 8px 0 #7d0b1d">${icoon('schieten')}Vuur!</button></div></div>`); root.append(b); const v = b.querySelector('.richtveld'); let id = null, x0, y0, dx = 0, dy = 0, tm = null, stip = null;
-  let laatst = 0; const zend = () => { tm = null; if (dx || dy) { laatst = performance.now(); stuur({ a: 'richt', x: Math.round(dx * 1000) / 1000, y: Math.round(dy * 1000) / 1000 }); dx = dy = 0; } };
+  const b = el(`<div class="pad richtpad"><div class="boven"><h2></h2><div class="stand"></div><div class="kogels"></div></div><div class="richtveld">Sleep hier om te richten</div><div class="vuurrij"><button class="knop vuur" style="background:var(--rood);color:#fff;box-shadow:0 8px 0 #7d0b1d">${icoon('schieten')}Vuur!</button></div></div>`); root.append(b); const v = b.querySelector('.richtveld'); let id = null, x0, y0, X = 0, Y = 0, vuil = false, tm = null, stip = null;
+  // We sturen steeds de hele afgelegde weg met het tijdstip erbij. Het grote scherm speelt dat vloeiend na, ook als het netwerk hapert.
+  let laatst = 0; const zend = (vuur = 0) => { clearTimeout(tm); tm = null; if (!vuil && !vuur) return; vuil = false; laatst = performance.now(); stuur({ a: 'richt', X: Math.round(X * 1e4) / 1e4, Y: Math.round(Y * 1e4) / 1e4, t: Math.round(laatst * 10) / 10, v: vuur || undefined }); };
   v.addEventListener('pointerdown', (e) => { if (id !== null) return; id = e.pointerId; try { v.setPointerCapture(id); } catch { /* mag */ } e.preventDefault(); x0 = e.clientX; y0 = e.clientY; v.firstChild.textContent = ''; stip = el('<i></i>'); v.append(stip); plek(e); });
   const plek = (e) => { const r = v.getBoundingClientRect(); stip.style.left = `${e.clientX - r.left}px`; stip.style.top = `${e.clientY - r.top}px`; };
-  v.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; const S = Math.min(v.clientWidth, 420); dx += (e.clientX - x0) / S; dy += -(e.clientY - y0) / S; x0 = e.clientX; y0 = e.clientY; plek(e); if (!tm) { const nu = performance.now(); if (nu - laatst > 28) zend(); else tm = setTimeout(zend, 28 - (nu - laatst)); } });
-  const los = (e) => { if (e.pointerId !== id) return; id = null; stip?.remove(); stip = null; clearTimeout(tm); zend(); }; for (const n of ['pointerup', 'pointercancel']) v.addEventListener(n, los);
-  knop(b.querySelector('.vuur'), () => { clearTimeout(tm); zend(); stuur({ a: 'knop', k: 'A', neer: 1 }); });
+  v.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; const S = Math.min(v.clientWidth, 420); X += (e.clientX - x0) / S; Y -= (e.clientY - y0) / S; vuil = true; x0 = e.clientX; y0 = e.clientY; plek(e); if (!tm) { const nu = performance.now(); if (nu - laatst > 19) zend(); else tm = setTimeout(zend, 20 - (nu - laatst)); } });
+  const los = (e) => { if (e.pointerId !== id) return; id = null; stip?.remove(); stip = null; zend(); }; for (const n of ['pointerup', 'pointercancel']) v.addEventListener(n, los);
+  knop(b.querySelector('.vuur'), () => zend(1));
   const zet = (q) => { if (q.titel !== undefined) b.querySelector('h2').textContent = q.titel; if (q.stand !== undefined) b.querySelector('.stand').textContent = q.stand; if (q.kogels !== undefined) b.querySelector('.kogels').innerHTML = Array.from({ length: 6 }, (_, i) => `<i class="${i < q.kogels ? '' : 'op'}"></i>`).join(''); }; zet({ kogels: 6, stand: 0, ...d }); return { bij: zet, weg() { clearTimeout(tm); } };
 }
 function veegscherm(root, d, stuur) {

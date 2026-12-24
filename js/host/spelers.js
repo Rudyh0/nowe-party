@@ -10,7 +10,7 @@ export class Speler {
     this.groep = groep; this.sid = sid; this.bot = bot; this.verbonden = !bot; this.wegSinds = 0; this.naam = ''; this.pop = null; this.kleur = '#fff'; this.nr = 0;
     this.joy = { x: 0, y: 0 }; this.knop = {}; this.druk = {}; this.klaar = false; this.scherm = null; this.patch = null; this.munten = 0; this.nieuw();
   }
-  nieuw() { this.munten = 0; this.tegel = 0; this.rondjes = 0; this.dubbelDobbel = false; this.dubbelMunt = 0; this.stat = { minigames: 0, quizgoed: 0, gokwinst: 0, gokken: 0, gespeeld: 0, stappen: 0, gestolen: 0, verloren: 0 }; }
+  nieuw() { this.munten = 0; this.tegel = 0; this.rondjes = 0; this.dubbelDobbel = false; this.dubbelMunt = 0; this.pauzes = 0; this.stat = { minigames: 0, quizgoed: 0, gokwinst: 0, gokken: 0, gespeeld: 0, stappen: 0, gestolen: 0, verloren: 0 }; }
   get auto() { return this.bot || (!this.verbonden && this.groep.klok.t - this.wegSinds > 4); }      // speelt de computer nu voor deze speler?
   neem(k) { const d = this.druk[k]; this.druk[k] = false; return !!d; }                                // is knop k ingedrukt sinds de vorige keer?
   // De telefoon stuurt zo'n 30 standen per seconde. Beginnen, stoppen en omkeren telt direct, de rest glijdt vloeiend over.
@@ -45,7 +45,9 @@ export class Groep {
     switch (d.a) {
       case 'joy': s.stuur(n(d.x), n(d.y)); break;
       case 'knop': { const k = String(d.k).slice(0, 2); s.knop[k] = !!d.neer; if (d.neer) { s.druk[k] = true; this.luister.knop?.(s, k); } else this.luister.los?.(s, k); break; }
-      case 'richt': this.luister.richt?.(s, n(d.x), n(d.y)); break;
+      case 'richt': this.luister.richt?.(s, n(d.x), n(d.y), d); break;
+      case 'pauze': this.luister.pauze?.(s, String(d.soort)); break;
+      case 'verder': this.luister.verder?.(s); break;
       case 'pop': { const naam = schoonNaam(d.naam); if (!naam) return; s.naam = this.uniek(naam, s); s.pop = schoonPop(d.pop); this.laatsteStatus.delete(s); this.stuurStatus(s); this.luister.pop?.(s); break; }
       case 'emote': this.luister.emote?.(s, String(d.id)); break;
       case 'ready': this.luister.ready?.(s, !!d.aan); break;

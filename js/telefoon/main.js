@@ -33,6 +33,8 @@ function bericht(m) {
     case 'bij': huidig?.bij?.(m); laatsteJson = ''; break;
     case 'status': status(m); break;
     case 'tril': tril(m.p); break;
+    case 'pauzeknop': { const k = $('pauzeknop'); k.hidden = !m.aan; k.querySelector('span').textContent = `${m.n}x`; break; }
+    case 'pauze': pauze(m); break;
     case 'melding': melding(m.tekst); break;
     case 'gekickt': einde('Je bent uit het spel gezet', 'De host heeft je plek vrijgemaakt. Scan de QR-code om opnieuw mee te doen.'); break;
     case 'kamer_weg': einde('Het spel is afgelopen', 'Het grote scherm is gestopt.'); break;
@@ -40,6 +42,16 @@ function bericht(m) {
     case 'fout': if (m.code === 'geen_kamer') { vraagCode(m.melding); } else { lijn?.stop(); overlay('tv', 'Dat lukt nu niet', m.melding, ['Opnieuw proberen', () => location.reload()]); } break;
   }
 }
+// Plaspauze: kiezen wat je gaat doen, of zien wie er even weg is.
+const PAUZES = [['plas', 'Plasje'], ['poep', 'Poepje'], ['peuk', 'Peukje'], ['drank', 'Drankje']]; let pauzeTik = null;
+function pauze(m) {
+  const P = $('pauze'); clearInterval(pauzeTik); P.hidden = !m.aan; P.innerHTML = ''; if (!m.aan) return; const eind = Date.now() + m.rest * 1000;
+  P.append(el(`<div class="pz"><div class="pz-ic">${icoon(m.soort)}</div><h2>${m.jij ? 'Neem je tijd!' : `${esc(m.wie)} ${esc(m.doet)}`}</h2><b></b><p>${m.jij ? 'Het spel wacht op je. Ben je eerder terug, tik dan op de knop.' : 'Het spel staat stil. Dus moet jij ook even? Dit is je kans.'}</p>${m.jij ? '<button class="knop groen">Ik ben er weer!</button>' : ''}</div>`)); const b = P.querySelector('b'), zetTijd = () => { const r = Math.max(0, Math.ceil((eind - Date.now()) / 1000)); b.textContent = `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`; }; zetTijd(); pauzeTik = setInterval(zetTijd, 250); const k = P.querySelector('button'); if (k) k.onclick = () => lijn?.stuur({ t: 'in', a: 'verder' });
+}
+$('pauzeknop').onclick = () => {
+  const P = $('pauze'), n = $('pauzeknop').querySelector('span').textContent; P.innerHTML = ''; P.hidden = false; const d = el(`<div class="pz"><h2>Pauze nemen?</h2><p>Zeven minuten, of korter als je eerder terug bent. Je hebt er nog ${parseInt(n, 10)}.</p><div class="pz-keus">${PAUZES.map(([id, naam]) => `<button data-id="${id}">${icoon(id)}<span>${naam}</span></button>`).join('')}</div><button class="knop stil">Toch niet</button></div>`); P.append(d);
+  d.querySelector('.stil').onclick = () => { P.hidden = true; }; for (const b of d.querySelectorAll('[data-id]')) b.onclick = () => { P.hidden = true; lijn?.stuur({ t: 'in', a: 'pauze', soort: b.dataset.id }); };
+};
 const wachtHost = () => overlay('tv', 'Het grote scherm is even weg', 'Laat je telefoon aan. Je gaat vanzelf verder zodra het scherm terug is.');
 function einde(kop, tekst) { lijn?.stop(); lijn = null; overlay('kroon', kop, tekst, ['Opnieuw meedoen', () => { if (!vergeet) try { S?.removeItem('nowe-sleutel-' + code); } catch { /* mag */ } location.reload(); }]); }
 

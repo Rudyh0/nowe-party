@@ -19,6 +19,7 @@ Gebruikt voor onder andere voetstappen, klappen, de lach van Douwe, het hinniken
 
 Vermelding is niet verplicht, wel verdiend:
 
+- Free Firearm Sound Library van Ben Jaszczak en anderen (via github.com/buddingmonkey/FreeFirearmsSFXLibrary): de echte schoten in Wild West Drenthe
 - Kenney (kenney.nl): Casino Audio, RPG Audio, Impact Sounds, Interface Sounds
 - rubberduck (opengameart.org) en andere makers uit de CC0-verzameling van lavender.pet
 - SoundKit van Soundza, sfx-kit van Wyzowl en plinkfx van Maximilian Feix

@@ -9,6 +9,8 @@ import { Skeeball } from './skeeball.js';
 import { Springen } from './springen.js';
 import { Teken } from './teken.js';
 import { Sneeuwballen } from './sneeuwballen.js';
+import { Bowlen } from './bowlen.js';
+import { Spleef } from './spleef.js';
 
 export const MINIGAMES = [
   { id: 'race', naam: 'Glibberrace', kort: 'Racen over een besneeuwde baan', min: 2, max: 12, muziek: 'race', sfeer: 'race', Spel: Race, start: 'Gas!', eigenTijd: 120, stappen: [['hendel', 'Wijs met de joystick waar je heen wilt.'], ['powerup', 'Met de turboknop ga je even keihard. Dozen geven een nieuwe turbo.'], ['start', 'Drie rondes. Wie het eerst onder de finishboog door is, wint.']] },
@@ -21,5 +23,7 @@ export const MINIGAMES = [
   { id: 'spring', naam: 'Hopsakee!', kort: 'Spring over ballen, bomen en vuurpijlen', min: 2, max: 12, muziek: 'spring', sfeer: 'stadion', Spel: Springen, start: 'Springen!', stappen: [['spring', 'Van de helling komt van alles op je af.'], ['omhoog', 'Druk op Spring als het bijna bij je voeten is.'], ['kroon', 'Je hebt 3 levens en het gaat steeds sneller. De laatste wint.']] },
   { id: 'teken', naam: 'Teken en Raad', kort: 'Eén tekent, de rest raadt', min: 2, max: 12, muziek: 'teken', Spel: Teken, start: 'Tekenen!', eigenTijd: 180, stappen: [['teken', 'Eén speler tekent iets op de telefoon.'], ['chat', 'De rest typt in de chat wat het is.'], ['kroon', 'Wie het als eerste raadt, wint. Raadt niemand het, dan wint de tekenaar.']] },
   { id: 'sneeuwbal', naam: 'Sneeuwballengevecht', kort: 'Bekogel de rest, wie blijft over?', min: 2, max: 12, muziek: 'sneeuw', sfeer: 'wind', Spel: Sneeuwballen, start: 'Gooien!', stappen: [['hendel', 'Loop en mik met de joystick. Je gooit de kant op die je kijkt.'], ['sneeuwbal', 'Gooi! Je hebt 3 ballen. Sta even stil, dan rol je sneller nieuwe.'], ['kroon', 'Je hebt 3 levens. Schuil achter de sneeuwmuren, maar die gaan ook stuk.']] },
+  { id: 'bowlen', naam: 'Bowlen', kort: 'Twee worpen, strike is een extra worp', min: 2, max: 6, muziek: 'bowlen', Spel: Bowlen, start: 'Rollen!', eigenTijd: 90, stappen: [['omhoog', 'Veeg de bal omhoog over je scherm. De richting telt!'], ['bowlen', 'Je gooit twee keer op tien kegels.'], ['ster', 'Alles in één worp om? Dan krijg je een extra worp.']] },
+  { id: 'spleef', naam: 'Spleef', kort: 'Hak de grond onder de rest weg', min: 2, max: 12, muziek: 'spleef', Spel: Spleef, start: 'Hakken!', eigenTijd: 100, stappen: [['hendel', 'Loop met de joystick. Het gekleurde blok hak je weg.'], ['spleef', 'Hak de sneeuw onder de anderen weg. Een rood blok valt zo naar beneden!'], ['kroon', 'Je hebt 3 levens. Blijf niet stilstaan, want dan smelt je blok.']] },
   { id: 'quiz', naam: 'Quiz', kort: 'Drie vragen, iedereen doet mee', min: 1, max: 12, stappen: [] },
 ];

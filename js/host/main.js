@@ -23,16 +23,16 @@ class App {
     L.erbij = (s) => { if (this.fase !== 'lobby') return; geluid.fx('klaar'); if (!s.bot) this.groep.scherm(s, { s: 'maker' }); this.plekken(); };
     L.pop = (s) => { if (this.fase === 'lobby') { this.lobby.zetSpeler(s); this.plekken(); } };
     L.eruit = (s) => { this.lobby?.haalWeg(s); if (this.fase === 'lobby') this.plekken(); this.spel?.eruit?.(s); };
-    L.weg = () => { if (this.fase === 'lobby') this.plekken(); this.spel?.strip?.(); }; L.terug = () => { if (this.fase === 'lobby') this.plekken(); this.spel?.strip?.(); };
+    L.weg = () => { if (this.fase === 'lobby') this.plekken(); this.spel?.strip?.(); }; L.terug = (s) => { if (this.fase === 'lobby') this.plekken(); this.spel?.strip?.(); if (s) this.spel?.pauze?.terug(s); };
     L.ready = (s, aan) => { if (this.fase !== 'lobby' || !s.pop || !this.lobby.magKlaar) return; s.klaar = aan; geluid.fx(aan ? 'klaar' : 'klik'); this.groep.bij(s, { klaar: aan }); this.plekken(); };
-    L.knop = (s, k) => { if (this.fase === 'lobby') this.lobby.knop(s, k); else this.spel?.knop?.(s, k); }; L.los = (s, k) => this.spel?.los?.(s, k); L.richt = (s, x, y) => this.spel?.richt?.(s, x, y); L.gooi = (s, d) => this.spel?.actief?.gooi?.(s, d); L.teken = (s, d) => this.spel?.actief?.streek?.(s, d); L.raad = (s, t) => this.spel?.actief?.raad?.(s, t);
+    L.knop = (s, k) => { if (this.fase === 'lobby') this.lobby.knop(s, k); else this.spel?.knop?.(s, k); }; L.los = (s, k) => this.spel?.los?.(s, k); L.richt = (s, x, y, d) => this.spel?.richt?.(s, x, y, d); L.pauze = (s, soort) => this.spel?.pauze?.vraag(s, soort); L.verder = (s) => this.spel?.pauze?.verder(s); L.gooi = (s, d) => this.spel?.actief?.gooi?.(s, d); L.teken = (s, d) => this.spel?.actief?.streek?.(s, d); L.raad = (s, t) => this.spel?.actief?.raad?.(s, t);
     L.emote = (s, id) => { if (this.fase === 'lobby') this.lobby.emote(s, id); else this.spel?.emote?.(s, id); }; L.over = (s) => { if (this.dialoog.leider === s) this.spel?.overslaan?.(); }; L.druk = (s) => { if (this.dialoog.leider === s) this.dialoog.druk(); };
     L.verbinding = (aan) => { $('offline').hidden = aan; }; L.opnieuw = () => this.spel?.opnieuw?.(); L.nieuweCode = () => { if (this.fase === 'lobby') this.toonCode(); };
     L.fout = (m) => { if (m.t === 'overgenomen') { this.groep.lijn?.stop(); this.klok.pauze = true; ui.banner('Geopend in een ander venster', 'Het spel loopt daar verder.', Infinity); } else alert(m.melding); }; L.klaarTel = (n, van) => ui.uitlegVoet(`${n} van ${van} klaar`);
   }
 
   knoppen() {
-    const fx = () => geluid.fx('klik'); addEventListener('pointerdown', () => geluid.start()); addEventListener('keydown', (e) => { geluid.start(); if (e.target.tagName === 'INPUT') return; if (e.key === 'm') { geluid.stil = !geluid.stil; geluid.zetVolume(); } else if (e.key === 'f') this.vol(); else if (e.key === ' ' || e.key === 'Enter') { if (e.target.tagName !== 'BUTTON') this.dialoog.druk(); } });
+    const fx = () => geluid.fx('klik'); geluid.start(); this.schermhint(); addEventListener('pointerdown', () => geluid.start()); addEventListener('keydown', (e) => { geluid.start(); if (e.target.tagName === 'INPUT') return; if (e.key === 'm') { geluid.stil = !geluid.stil; geluid.zetVolume(); } else if (e.key === 'f') this.vol(); else if (e.key === ' ' || e.key === 'Enter') { if (e.target.tagName !== 'BUTTON') this.dialoog.druk(); } });
     $('nieuw').onclick = () => { fx(); this.kiesRegels(); }; $('terug').onclick = () => { fx(); this.titel(); }; $('open').onclick = () => { fx(); this.openLobby(); };
     $('botbij').onclick = () => { fx(); if (this.ruimte() > 0) this.groep.bot(); this.plekken(); };
     $('overslaan').onclick = () => { fx(); this.spel?.overslaan?.(); };
@@ -43,6 +43,11 @@ class App {
   }
   // Eigen muisaanwijzer: buiten de menu's verdwijnt hij als de muis even stilligt.
   muis() { const B = document.body; let t = null; const inMenu = () => $('menu').open || $('credits').open || this.fase === 'titel' || this.fase === 'regels', weg = () => { if (!inMenu()) B.classList.add('muisweg'); else t = setTimeout(weg, 1000); }, wek = () => { B.classList.remove('muisweg'); clearTimeout(t); t = setTimeout(weg, 2500); }; for (const n of ['pointermove', 'pointerdown']) addEventListener(n, (e) => { if (e.pointerType !== 'touch') wek(); }); for (const id of ['menu', 'credits']) $(id).addEventListener('close', wek); wek(); }
+  // Linksboven op het startscherm, zolang het spel nog niet het hele scherm vult.
+  schermhint() {
+    const H = $('schermhint'), heel = matchMedia('(display-mode: fullscreen)'), zet = () => { H.hidden = this.fase !== 'titel' || !!document.fullscreenElement || heel.matches || !document.fullscreenEnabled; H.querySelector('small').hidden = !geluid.ctx || geluid.ctx.state === 'running'; }; this.schermhintZet = zet; H.onclick = () => { geluid.fx('klik'); this.vol(); }; document.addEventListener('fullscreenchange', zet); heel.addEventListener?.('change', zet); geluid.ctx?.addEventListener('statechange', zet); zet();
+    let vraag = null; const I = $('installeer'); addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); vraag = e; I.hidden = false; }); I.onclick = async () => { if (!vraag) return; const v = vraag; vraag = null; I.hidden = true; await v.prompt(); };   // als app mag de muziek van de browser meteen spelen
+  }
   vol() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); }
   menuSpelers() { const m = $('menuSpelers'); m.innerHTML = ''; if (this.fase !== 'lobby' && this.fase !== 'spel') return; for (const s of this.groep.lijst) { if (this.fase === 'spel' && s.bot && !s.over) continue; const d = el(`<div><span>${esc(s.naam || 'Nieuwe speler')}${s.bot ? ' (computer)' : s.verbonden ? '' : ' (even weg)'}</span><button>${this.fase === 'spel' ? 'Computer laten spelen' : 'Verwijderen'}</button></div>`); d.querySelector('button').onclick = () => { if (this.fase === 'spel') { if (!s.bot) { this.groep.lijn?.stuur({ t: 'kick', id: s.sid }); s.bot = s.over = true; s.verbonden = false; } } else this.groep.eruit(s); this.menuSpelers(); this.plekken(); }; if (this.fase === 'spel' && s.bot) d.querySelector('button').remove(); m.append(d); } }
 
@@ -50,7 +55,7 @@ class App {
   ruimte() { return MAX_SPELERS - Math.max(this.regels.spelers, this.groep.mensen.length) - (this.groep.lijst.length - this.groep.mensen.length); }
 
   // ---------------------------------------------------------------- titel en regels
-  laag(id) { for (const x of ['titel', 'regels', 'lobbyhud']) $(x).hidden = x !== id; }
+  laag(id) { for (const x of ['titel', 'regels', 'lobbyhud']) $(x).hidden = x !== id; this.schermhintZet?.(); }
   titel() { this.fase = 'titel'; if (!this.lobby) this.lobby = new Lobby(this); this.motor.zet(this.lobby); this.laag('titel'); $('telefoonhint').hidden = !matchMedia('(pointer: coarse) and (max-width: 900px)').matches; geluid.muziek('titel'); this.lobby.vasteCamera = true; const L = this.lobby; L.zetCamera([-9, 7, 17], [0, 3, -4]); this.zweef = (dt) => { const t = L.t * 0.12; L.camPlek.set(Math.sin(t) * 9, 6.5 + Math.sin(t * 0.7) * 1.2, 16.5 + Math.cos(t * 1.3) * 2); L.kijk.set(Math.sin(t) * 2, 3.4, -5); }; if (!L.elk.includes(this.zweefF)) { this.zweefF = (dt) => { if (this.fase === 'titel' || this.fase === 'regels') this.zweef(dt); }; L.elk.push(this.zweefF); } }
   kiesRegels() {
     this.fase = 'regels'; this.laag('regels'); const lijst = $('regelLijst'); lijst.innerHTML = ''; const duur = () => { $('duur').textContent = schatDuur(this.regels); };
