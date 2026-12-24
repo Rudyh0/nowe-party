@@ -146,6 +146,8 @@ def main():
         h3.stuur({"t": "maak", "code": kamer["code"], "sleutel": kamer["sleutel"]})
         klopt("host komt terug in dezelfde kamer", h3.lees()["terug"] is True)
         klopt("telefoons horen dat het scherm terug is", sp[5].tot("host_terug")["t"] == "host_terug")
+        for x in (sp[6], sp[7], sp[8]):
+            x.tot("host_terug")
         sp[6].stuur(b"\xff\xfe geen json")
         sp[6].stuur([1, 2])
         sp[6].stuur({"t": "naar", "id": "s1", "d": {}})
