@@ -113,3 +113,6 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; position: 
 @media (prefers-reduced-motion: reduce) { .mega, .veeg .pijl { animation: none; } }
 
 .opties { overflow-y: auto; touch-action: pan-y; padding-bottom: 8px; }
+
+.alleenstick .vloer { grid-template-columns: 1fr; } .alleenstick .stick.lr { width: min(84vw, 420px); aspect-ratio: 2.6; } .alleenstick .stick.lr i { width: 30%; margin: -15% 0 0 -15%; }
+.rond:not(.groot) { width: min(28vw, 122px, 30vh); }

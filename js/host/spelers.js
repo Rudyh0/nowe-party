@@ -21,7 +21,7 @@ export class Groep {
 
   // ------------------------------------------------------------ verbinding
   open(max) {
-    this.max = max; let oud = null; try { oud = JSON.parse(sessionStorage.getItem('nowe-kamer') || 'null'); } catch { /* mag */ } this.oud = oud;
+    this.max = max;
     return new Promise((ok) => {
       this.lijn = new Lijn({ open: () => { this.lijn.stuur({ t: 'maak', max: this.max, code: this.code || undefined, sleutel: this.sleutel || undefined }); this.luister.verbinding?.(true); }, dicht: () => this.luister.verbinding?.(false), bericht: (m) => { if (m.t === 'kamer') { const nieuw = this.code && this.code !== m.code; this.code = m.code; this.sleutel = m.sleutel; if (nieuw) this.luister.nieuweCode?.(); ok(m.code); } this.bericht(m); } });
     });

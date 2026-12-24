@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""Test van de doorgeefserver: kamers, meedoen, terugkomen, vol, op slot en misbruik. Alleen Python zelf nodig."""
+import base64
+import json
+import os
+import socket
+import struct
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+
+HIER = os.path.dirname(os.path.abspath(__file__))
+SERVER = os.path.join(HIER, "..", "server", "nowe_party.py")
+
+
+class WS:
+    def __init__(self, poort, herkomst=None):
+        self.s = socket.create_connection(("127.0.0.1", poort), 5)
+        kop = "GET /ws HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: %s\r\n" % base64.b64encode(os.urandom(16)).decode()
+        if herkomst:
+            kop += "Origin: %s\r\n" % herkomst
+        self.s.sendall((kop + "\r\n").encode())
+        self.buf = b""
+        while b"\r\n\r\n" not in self.buf:
+            d = self.s.recv(4096)
+            if not d:
+                break
+            self.buf += d
+        self.status = int(self.buf.split(b" ")[1])
+        self.buf = self.buf.split(b"\r\n\r\n", 1)[1] if self.status == 101 else b""
+
+    def stuur(self, d):
+        p = d if isinstance(d, bytes) else json.dumps(d).encode()
+        m = os.urandom(4)
+        kop = struct.pack("!BB", 0x81, 0x80 | len(p)) if len(p) < 126 else struct.pack("!BBH", 0x81, 0xFE, len(p)) if len(p) < 65536 else struct.pack("!BBQ", 0x81, 0xFF, len(p))
+        self.s.sendall(kop + m + bytes(b ^ m[i % 4] for i, b in enumerate(p)))
+
+    def lees(self, tijd=2):
+        self.s.settimeout(tijd)
+        try:
+            while True:
+                if len(self.buf) >= 2:
+                    n, o = self.buf[1] & 127, 2
+                    if n == 126:
+                        n, o = struct.unpack("!H", self.buf[2:4])[0], 4
+                    if len(self.buf) >= o + n:
+                        op, p = self.buf[0] & 15, self.buf[o:o + n]
+                        self.buf = self.buf[o + n:]
+                        if op == 8:
+                            return None
+                        if op == 1:
+                            return json.loads(p)
+                        continue
+                d = self.s.recv(65536)
+                if not d:
+                    return None
+                self.buf += d
+        except (socket.timeout, OSError):
+            return "niets"
+
+    def tot(self, t, tijd=2):
+        eind = time.time() + tijd
+        while time.time() < eind:
+            m = self.lees(tijd)
+            if m in (None, "niets") or m["t"] == t:
+                return m
+        return "niets"
+
+    def dicht(self):
+        self.s.close()
+
+
+def main():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        poort = s.getsockname()[1]
+    p = subprocess.Popen([sys.executable, SERVER, "serveer", "--poort", str(poort), "--statisch", os.path.join(HIER, "..")], stdout=subprocess.DEVNULL)
+    api = lambda pad: urllib.request.urlopen("http://127.0.0.1:%d%s" % (poort, pad), timeout=5)
+    n = 0
+
+    def klopt(wat, goed):
+        nonlocal n
+        assert goed, "FOUT: " + wat
+        n += 1
+        print("  ok  " + wat)
+    try:
+        for _ in range(50):
+            try:
+                api("/api/status")
+                break
+            except OSError:
+                time.sleep(0.1)
+        klopt("status", json.load(api("/api/status"))["ok"])
+        klopt("speel zonder .html", b"NoWe" in api("/speel").read())
+        for pad in ("/server/nowe_party.py", "/../etc/passwd", "/js/../server/nowe_party.py", "/.git/config", "/install.sh"):
+            try:
+                api(pad)
+                klopt("afgeschermd: " + pad, False)
+            except urllib.error.HTTPError as e:
+                klopt("afgeschermd: " + pad, e.code == 404)
+        klopt("andere website mag niet verbinden", WS(poort, "https://kwaad.example").status == 403)
+        klopt("eigen website wel", WS(poort, "http://localhost").status == 101)
+        host = WS(poort)
+        host.stuur({"t": "maak", "max": 12})
+        kamer = host.lees()
+        klopt("kamer met code van 4 letters", len(kamer["code"]) == 4)
+        sp = []
+        for i in range(12):
+            w = WS(poort)
+            w.stuur({"t": "meedoen", "code": kamer["code"].lower()})
+            w.welkom = w.lees()
+            sp.append(w)
+        klopt("12 spelers doen mee", all(w.welkom["t"] == "welkom" for w in sp) and len({w.welkom["id"] for w in sp}) == 12)
+        klopt("host ziet er 12", all(host.lees()["t"] == "speler" for _ in range(12)))
+        w = WS(poort)
+        w.stuur({"t": "meedoen", "code": kamer["code"]})
+        klopt("nummer 13 past er niet bij", w.lees()["code"] == "vol")
+        w = WS(poort)
+        w.stuur({"t": "meedoen", "code": "QQQQ"})
+        klopt("onbekende code", w.lees()["code"] == "geen_kamer")
+        sp[3].stuur({"t": "in", "a": "joy", "x": 0.5})
+        m = host.lees()
+        klopt("invoer komt bij de host", m == {"t": "van", "id": sp[3].welkom["id"], "d": {"t": "in", "a": "joy", "x": 0.5}})
+        host.stuur({"t": "naar", "id": sp[3].welkom["id"], "d": {"t": "scherm", "s": "wacht"}})
+        klopt("scherm komt bij de juiste speler", sp[3].lees()["t"] == "scherm" and sp[4].lees(0.2) == "niets")
+        host.stuur({"t": "allen", "d": {"t": "tril"}})
+        klopt("bericht aan iedereen", all(x.lees()["t"] == "tril" for x in sp))
+        sp[0].dicht()
+        klopt("host hoort dat iemand weg is", host.tot("speler_weg")["id"] == sp[0].welkom["id"])
+        host.stuur({"t": "slot", "dicht": True})
+        t = WS(poort)
+        t.stuur({"t": "meedoen", "code": kamer["code"], "sleutel": sp[0].welkom["sleutel"]})
+        klopt("terugkomen in een lopend spel", t.lees()["id"] == sp[0].welkom["id"])
+        klopt("host hoort dat hij terug is", host.tot("speler") == {"t": "speler", "id": sp[0].welkom["id"], "nieuw": False})
+        w = WS(poort)
+        w.stuur({"t": "meedoen", "code": kamer["code"]})
+        klopt("nieuwe speler mag niet meer instappen", w.lees()["code"] == "begonnen")
+        host.dicht()
+        klopt("telefoons horen dat het scherm weg is", sp[5].tot("host_weg")["t"] == "host_weg")
+        h2 = WS(poort)
+        h2.stuur({"t": "maak", "code": kamer["code"], "sleutel": "fout"})
+        klopt("kamer kapen lukt niet", h2.lees()["code"] != kamer["code"])
+        h3 = WS(poort)
+        h3.stuur({"t": "maak", "code": kamer["code"], "sleutel": kamer["sleutel"]})
+        klopt("host komt terug in dezelfde kamer", h3.lees()["terug"] is True)
+        klopt("telefoons horen dat het scherm terug is", sp[5].tot("host_terug")["t"] == "host_terug")
+        sp[6].stuur(b"\xff\xfe geen json")
+        sp[6].stuur([1, 2])
+        sp[6].stuur({"t": "naar", "id": "s1", "d": {}})
+        sp[6].stuur({"t": "in", "a": "druk"})
+        klopt("rommel wordt genegeerd", sp[6].lees(0.3) == "niets" and json.load(api("/api/status"))["ok"])
+        sp[7].stuur(b"x" * 40000)
+        klopt("te groot bericht sluit alleen die verbinding", sp[7].lees() in (None, "niets") and sp[8].lees(0.2) == "niets")
+        for _ in range(400):
+            sp[8].stuur({"t": "in", "a": "joy", "x": 0})
+        time.sleep(0.4)
+        aantal = 0
+        while h3.lees(0.3) != "niets":
+            aantal += 1
+        klopt("te veel berichten worden afgeknepen (%d van 400)" % aantal, aantal < 200)
+        h3.stuur({"t": "kick", "id": sp[9].welkom["id"]})
+        klopt("speler verwijderen", sp[9].tot("gekickt")["t"] == "gekickt")
+        print("Alles goed: %d controles." % n)
+        return 0
+    finally:
+        p.terminate()
+        p.wait(5)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

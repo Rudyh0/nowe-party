@@ -448,7 +448,7 @@ class Server:
         if rel == "speel":                    # korte link in de QR-code; nginx doet hetzelfde
             rel = "speel.html"
         vol = os.path.realpath(os.path.join(self.statisch, rel))
-        eerste = rel.split("/")[0]
+        eerste = os.path.relpath(vol, self.statisch).split(os.sep)[0]   # na het oplossen van .. en links
         if eerste not in PUBLIEK or "\0" in rel or not vol.startswith(self.statisch + os.sep) or not os.path.isfile(vol):
             self.antwoord(schrijver, 404, b"Niet gevonden", "text/plain", methode)
             return
