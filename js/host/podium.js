@@ -1,0 +1,31 @@
+// De finale: podium, Gouden Eierballen en vuurwerk.
+import { THREE, bouw, KLEUR, Lampjes, tussen, kies, vlag, bord as neon, gloed, TAU, kerstboom } from '../gedeeld/hulp.js';
+import { basisLicht } from '../gedeeld/licht.js';
+import { Poppetje } from '../gedeeld/poppetje.js';
+import { HANDDING } from '../gedeeld/spullen.js';
+import { Toneel, sneeuwval, EASE } from './motor.js';
+import { Eppo, Douwe } from './figuren.js';
+import { geluid } from './geluid.js';
+import * as D from './decor.js';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+export class Podium extends Toneel {
+  constructor(klok, spelers) {
+    super({ fov: 36 }); this.klok = klok; const s = this.scene, L = new Lampjes(), n = spelers.length; this.omgevingSterk = 0.4; s.fog = new THREE.Fog('#223a5e', 45, 110); s.add(D.lucht('#071630', '#3a2347', '#ff8f4f', 120)); basisLicht(s, { vanaf: [5, 16, 14], bereik: 15, zon: 1.9, hemel: 0.8, lucht: '#ffe3c4', grond: '#6a1a2a' });
+    const v = new THREE.Mesh(new THREE.CircleGeometry(70, 48), new THREE.MeshStandardMaterial({ color: '#6d88bd', roughness: 1 })); v.rotation.x = -Math.PI / 2; v.position.y = -0.35; s.add(v); const H = this.H = [2.6, 1.7, 1.0]; this.vak = [V(0, H[0], -1), V(-2.7, H[1], -1), V(2.7, H[2], -1)];
+    s.add(bouw((b) => { b.cil(11.5, 12, 0.35, '#8a0d20', { y: -0.17, seg: 48 }); b.cil(11.55, 11.55, 0.08, KLEUR.goud, { y: -0.02, seg: 48, laag: 'glans' }); b.cil(11, 11, 0.1, '#a3142b', { y: 0, seg: 48 }); [[0, H[0], KLEUR.goud], [-2.7, H[1], '#cfd8e3'], [2.7, H[2], '#c98a4a']].forEach(([x, h, k]) => { b.doos(2.6, h, 2.4, k, { x, y: h / 2, z: -1, r: 0.1, laag: 'glans' }); b.doos(2.7, 0.14, 2.5, '#fff4dc', { x, y: h, z: -1, r: 0.05 }); }); for (const [x, z, h] of [[-9.4, -4, 5], [9.4, -4, 5], [-7.4, -7, 6], [7.4, -7, 6]]) kerstboom(b, h, { x, z }, L, Math.round(x + 30)); for (const x of [-5.6, 5.6]) { b.cil(0.28, 0.34, 8, KLEUR.goud, { x, y: 4, z: -4.6, laag: 'glans' }); } D.cadeau(b, -5.6, 0, 1.4, 1, KLEUR.groen); D.cadeau(b, 6, 0, 1.8, 1.2, KLEUR.rood, '#fff', 0.5); }));
+    ['1', '2', '3'].forEach((t, i) => s.add(neon(t, { w: 200, h: 200, breed: 1.0, achter: null, kleur: '#7a1022', gloed: false, x: [0, -2.7, 2.7][i], y: H[i] / 2, z: 0.22 }))); s.add(neon('NoWe PARTY!', { w: 1024, h: 230, breed: 10, kleur: KLEUR.goud, achter: '#4d0613', rand: '#ff5b6e', y: 8.6, z: -4.7 })); L.rand(10.3, 2.5, -4.6, 0.42, ['#fff2c0', KLEUR.goud], { y: 8.6, snel: 1.6, maat: 0.5 }); L.ring(0, 0.1, 0, 11.3, 70, [KLEUR.goud, KLEUR.rood, '#3fd27f'], { soort: 'loop', snel: 1.2, maat: 0.5 }); this.vl = [['groningen', -8.2, -2], ['drenthe', 6.4, -2]].map(([q, x, z]) => { const f = vlag(q, 2.2, 1.5, { stok: 5 }); f.position.set(x, 0, z); s.add(f); return f; });
+    this.pop = new Map(spelers.map((q, i) => { const p = new Poppetje(q.pop); p.obj.position.set((i - (n - 1) / 2) * Math.min(1.7, 11 / n), 0.06, 3); s.add(p.obj); return [q, p]; })); this.eppo = new Eppo(); this.eppo.obj.position.set(-6.2, 0.06, 2.4); this.eppo.obj.rotation.y = 0.4; this.eppo.obj.scale.setScalar(1.15); this.douwe = new Douwe(); this.douwe.obj.position.set(6.6, 0.06, 2.2); this.douwe.obj.rotation.y = -0.45; this.douwe.obj.scale.setScalar(0.95); this.douwe.obj.visible = false; s.add(this.eppo.obj, this.douwe.obj, L.maak(), sneeuwval(500, 40, 16, 30)); this.vt = 0; this.zetCamera([0, 5.4, 18.5], [0, 3.1, 0]);
+  }
+  eierbal(s) { const p = this.pop.get(s), g = bouw(HANDDING.eierbal, {}); g.traverse((m) => { if (m.isMesh) m.material = new THREE.MeshStandardMaterial({ color: '#ffc53d', metalness: 0.9, roughness: 0.2 }); }); g.scale.setScalar(4.2); g.add(gloed('#ffd86a', 0.6, { y: 0.1, sterk: 0.7 })); this.scene.add(g); const x = p.obj.position; this.klok.beweeg(1.0, (f) => { g.position.set(x.x, 2.5 + 7 * (1 - f), x.z); g.rotation.y = f * 8; }, EASE.stuiter).then(async () => { this.deeltjes.spuit({ pos: g.position, soort: 'vonk', n: 50, kleur: [KLEUR.goud, '#fff'], snel: 6 }); await this.klok.wacht(1.6); this.scene.remove(g); }); p.zet('juich'); this.klok.wacht(2.6).then(() => p.zet('staan')); }
+  async onthul(eind) {   // van achter naar voren naar het podium
+    const rest = eind.filter((_, i) => i > 2); rest.forEach((e, i) => { const p = this.pop.get(e.s), a = p.obj.position.clone(), b = V((i - (rest.length - 1) / 2) * 1.8 + (i % 2 ? 0.2 : -0.2), 0.06, 4.6); this.klok.beweeg(0.6, (f) => p.obj.position.lerpVectors(a, b, f)); });
+    for (const i of [2, 1, 0]) { const e = eind[i]; if (!e) continue; await this.klok.wacht(i ? 0.7 : 1.3); const p = this.pop.get(e.s), a = p.obj.position.clone(), b = this.vak[i].clone(); b.y += 0.07; geluid.fx('spring'); p.zet('spring'); await this.klok.beweeg(0.7, (f) => { p.obj.position.lerpVectors(a, b, f); p.obj.position.y += Math.sin(f * Math.PI) * 2; }); p.zet(i ? 'staan' : 'juich'); if (i) p.emote('zwaai', 9); geluid.fx('land'); this.deeltjes.spuit({ pos: b.clone().setY(b.y + 1), n: i ? 30 : 120, snel: i ? 5 : 9 }); this.schud = i ? 0.1 : 0.3; } this.winnaar = this.pop.get(eind[0].s); this.volg([0, 5.0, 14.5], [0, 3.5, 0], 1.6); this.feest = true;
+  }
+  douweBalen() { this.douwe.obj.visible = true; geluid.fx('donder'); this.deeltjes.spuit({ pos: V(6.6, 1.5, 2.2), soort: 'rook', n: 30, snel: 4, maat: 1.1 }); this.klok.wacht(7).then(() => { this.douwe.obj.visible = false; this.deeltjes.spuit({ pos: V(6.6, 1.5, 2.2), soort: 'rook', n: 30, snel: 4, maat: 1.1 }); }); }
+  update(dt) {
+    for (const p of this.pop.values()) { if (this.feest && !p.emoteNu && p !== this.winnaar && Math.random() < dt * 0.4) p.emote(kies(['stuiter', 'heupen', 'telefoondans', 'juich', 'molen', 'schouders']), 5); p.update(dt); } this.eppo.update(dt); if (this.douwe.obj.visible) this.douwe.update(dt, this.deeltjes); for (const f of this.vl) f.wapper(this.t); this.vt -= dt;
+    if (this.feest && this.vt < 0) { this.vt = tussen(0.35, 0.9); const p = V(tussen(-13, 13), tussen(8, 14), tussen(-16, -8)); this.deeltjes.spuit({ pos: p, soort: 'vonk', n: 60, kleur: kies([[KLEUR.goud, '#fff'], [KLEUR.rood, '#ff9ab4'], ['#4fc3ff', '#fff'], ['#7dffa0', '#fff']]), snel: 8, maat: 0.6, leven: 1.4 }); this.deeltjes.spuit({ pos: V(tussen(-6, 6), 9, tussen(-2, 3)), n: 14, snel: 3, leven: 4, zwaar: 2.4 }); if (Math.random() < 0.5) geluid.fx('vuurwerk'); } super.update(dt);
+  }
+}
+export { TAU };

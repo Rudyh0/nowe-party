@@ -1,0 +1,63 @@
+// Alles wat als tekst of kaart over het 3D-beeld heen komt op het grote scherm.
+import { THREE, klem } from '../gedeeld/hulp.js';
+import { maakTekenaar, omgeving, basisLicht } from '../gedeeld/licht.js';
+import { Poppetje } from '../gedeeld/poppetje.js';
+import { icoon, QUIZ_ICONEN } from '../gedeeld/iconen.js';
+import { geluid } from './geluid.js';
+
+export const $ = (id) => document.getElementById(id);
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+
+// ---------------------------------------------------------------- portretten van de poppetjes
+let pr = null;
+export function portret(s) {
+  const sleutel = JSON.stringify(s.pop); if (s._portret?.k === sleutel) return s._portret.url;
+  if (!pr) { const c = document.createElement('canvas'), r = maakTekenaar(c, { alpha: true, schaduw: false }); r.setPixelRatio(1); r.setSize(176, 176, false); const scene = new THREE.Scene(); scene.environment = omgeving(r); scene.environmentIntensity = 0.6; basisLicht(scene, { schaduw: false }); const cam = new THREE.PerspectiveCamera(27, 1, 0.1, 30); cam.position.set(0, 1.62, 3.0); cam.lookAt(0, 1.38, 0); pr = { c, r, scene, cam }; }
+  const p = new Poppetje({ ...s.pop, obj: 'geen' }, { schaduw: false }); p.knipper = 9; p.update(0, true); p.obj.rotation.y = 0.28; pr.scene.add(p.obj); pr.r.render(pr.scene, pr.cam); const url = pr.c.toDataURL(); p.weg(); s._portret = { k: sleutel, url }; return url;
+}
+
+class UI {
+  constructor() { this.klok = null; this.stripStaat = ''; }
+
+  // ---------------------------------------------------------------- spelersbalk
+  strip(groep, beurt = null) {
+    const S = $('strip'); S.hidden = false; const l = groep.spelend; const vorm = l.map((s) => `${s.sid || s.naam}|${s._portret?.k ? 1 : 0}|${s.naam}`).join();
+    if (vorm !== this.stripStaat || !S.children.length) { S.innerHTML = ''; for (const s of l) { const d = el(`<div class="sp" style="--k:${s.kleur}"><img alt=""><div><b>${esc(s.naam)}</b><span>${icoon('munt')}<u style="text-decoration:none"></u></span></div><i class="plek" style="font-style:normal"></i><div class="extra"></div></div>`); d.querySelector('img').src = portret(s); s._kaart = d; S.append(d); } this.stripStaat = l.map((s) => `${s.sid || s.naam}|${s._portret?.k ? 1 : 0}|${s.naam}`).join(); }
+    for (const s of l) { const d = s._kaart, p = groep.plek(s); d.className = `sp p${p} ${s === beurt ? 'beurt' : ''} ${!s.bot && !s.verbonden ? 'weg' : ''}`; d.querySelector('u').textContent = s.munten; d.querySelector('.plek').textContent = `${p}e`; const x = (s.dubbelMunt ? icoon('dubbelmunt') : '') + (s.dubbelDobbel ? icoon('dubbeldobbel') : ''); if (d.dataset.x !== x) { d.dataset.x = x; d.querySelector('.extra').innerHTML = x; } }
+  }
+  stripWeg(weg = true) { $('strip').classList.toggle('weg', weg); }
+  stripUit() { $('strip').hidden = true; $('strip').innerHTML = ''; this.stripStaat = ''; }
+  delta(s, n) { if (!s._kaart || !n) return; const d = el(`<div class="delta ${n < 0 ? 'min' : ''}">${n > 0 ? '+' : '−'}${Math.abs(n)}</div>`); s._kaart.append(d); setTimeout(() => d.remove(), 1700); }
+  ronde(html) { const r = $('rondeteller'); r.hidden = !html; if (html) r.innerHTML = html; }
+
+  // ---------------------------------------------------------------- banner
+  async banner(titel, sub = '', duur = 1.7, o = {}) {
+    const B = $('banner'); B.innerHTML = ''; const d = el(`<div class="${o.klas || ''}">${o.ic ? icoon(o.ic) : ''}<h1>${esc(titel)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</div>`); B.append(d); if (duur === Infinity) return; await this.klok.wacht(duur); d.classList.add('uit'); await this.klok.wacht(0.22); d.remove();
+  }
+  bannerWeg() { $('banner').innerHTML = ''; }
+  async aftellen(tekst = 'Start!') { for (const n of [3, 2, 1]) { geluid.fx('aftel'); await this.banner(n, '', 0.62, { klas: 'tel' }); } geluid.fx('start'); this.banner(tekst, '', 0.7, { klas: 'tel' }); }
+  tijd(s) { const t = $('tijd'); if (s === null) { t.hidden = true; return; } const n = Math.max(0, Math.ceil(s)); t.hidden = false; const x = `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; if (t.textContent !== x) { t.textContent = x; const kort = n <= 10; if (kort && n > 0) geluid.fx('tik'); t.classList.toggle('kort', kort); } }
+  midden(html) { const m = $('midden'); if (html === null) { m.innerHTML = ''; m._h = ''; return; } if (m._h !== html) { m._h = html; m.innerHTML = html; } }
+
+  // ---------------------------------------------------------------- kaarten
+  kaarten(node, klas = '') { const k = $('kaarten'); k.className = klas; k.innerHTML = ''; if (!node) { k.hidden = true; return null; } k.hidden = false; k.append(...[].concat(node)); return k; }
+  keuze(titel, opties, o = {}) { const k = this.kaarten([el(`<h1>${esc(titel)}</h1>`), el(`<div class="kaartrij" style="--n:${opties.length}">${opties.map((x, i) => `<div class="kk" style="animation-delay:${i * 0.1}s"><div class="vak">${icoon(x.ic)}</div><b>${esc(x.naam)}</b><small>${esc(x.sub || '')}</small></div>`).join('')}</div>`)], o.fries ? 'fries' : ''); opties.forEach((_, i) => setTimeout(() => geluid.fx('kaart'), i * 100)); return (i) => { k.querySelectorAll('.kk').forEach((q, j) => { q.style.animation = 'none'; q.classList.add(j === i ? 'raak' : 'niet'); }); geluid.fx('kies'); }; }
+  uitleg(info, voet) { return this.kaarten(el(`<div class="uitlegkaart"><div class="vak">${icoon(info.id)}</div><div><h1>${esc(info.naam)}</h1><ul>${info.stappen.map(([ic, t]) => `<li><span>${icoon(ic)}</span><div>${esc(t)}</div></li>`).join('')}</ul><footer>${esc(voet || '')}</footer></div></div>`)); }
+  uitlegVoet(t) { const f = document.querySelector('.uitlegkaart footer'); if (f) f.textContent = t; }
+  ranglijst(titel, rijen) { return this.kaarten([el(`<h1>${esc(titel)}</h1>`), el(`<ul class="rang">${rijen.map((r, i) => `<li class="${r.nr === 1 ? 'eerste' : ''}" style="--k:${r.s.kleur};animation-delay:${(rijen.length - 1 - i) * 0.16}s"><span class="nr">${r.nr}</span><img alt="" src="${portret(r.s)}"><span>${esc(r.s.naam)}</span><span class="score">${esc(r.score ?? '')}</span><span class="winst">${r.winst ? `+${r.winst}${icoon('munt')}` : ''}</span></li>`).join('')}</ul>`)]); }
+  quizbord(v, n, van, o = {}) { const k = this.kaarten(el(`<div class="quizbord vol"><div class="teller"><span>${esc(o.onderwerp || '')}</span><span>Vraag ${n} van ${van}</span><span class="binnen"></span></div><div class="vraag">${esc(v.v)}</div><div class="balk"><i></i></div><div class="antwoorden">${v.a.map((a, i) => `<div class="qa" style="background:${QUIZ_ICONEN[i][1]};visibility:${o.verberg ? 'hidden' : 'visible'}">${icoon(QUIZ_ICONEN[i][0])}<span>${esc(a)}</span><em></em></div>`).join('')}</div></div>`)); return k; }
+
+  // ---------------------------------------------------------------- vakken voor gedeeld scherm
+  vakken(spelers) { const V = $('vakken'); V.innerHTML = ''; if (!spelers) return []; const n = spelers.length, kol = n <= 1 ? 1 : n <= 4 ? 2 : 3, rij = Math.ceil(n / kol); return spelers.map((s, i) => { const r = Math.floor(i / kol), inRij = r === rij - 1 ? n - r * kol : kol, w = 100 / inRij, h = 100 / rij, x = (i - r * kol) * w, y = r * h; const d = el(`<div class="vakrand" style="--k:${s.kleur};left:${x}%;top:${y}%;width:${w}%;height:${h}%"><b>${esc(s.naam)}</b><span>0</span></div>`); if (y === 0 && x + w > 99) d.querySelector('span').style.top = '8.4rem'; V.append(d); return { el: d, x: x / 100, y: y / 100, w: w / 100, h: h / 100, score: (t) => { const q = d.querySelector('span'); if (q.textContent !== String(t)) q.textContent = t; }, plus: (t, px, py, min) => { const p = el(`<div class="plus ${min ? 'min' : ''}" style="left:${px * 100}%;top:${py * 100}%">${esc(t)}</div>`); d.append(p); setTimeout(() => p.remove(), 1100); } }; }); }
+
+  // naam boven een poppetje: labels volgen een 3D-punt
+  label(tekst, k, klas = '') { const d = el(`<div class="naamlabel ${klas}" style="--k:${k}">${esc(tekst)}</div>`); $('vakken').append(d); return d; }
+  volgLabel(d, punt, camera) { const v = punt.clone().project(camera), zien = v.z < 1 && Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.15; d.style.display = zien ? '' : 'none'; if (zien) { d.style.left = `${klem((v.x + 1) * 50, 2, 98).toFixed(2)}%`; d.style.top = `${((1 - v.y) * 50).toFixed(2)}%`; } }
+
+  // ---------------------------------------------------------------- overgang met het rode gordijn
+  async gordijn(wissel) { const g = $('gordijn'); g.classList.remove('direct'); g.classList.add('zicht'); void g.offsetWidth; g.classList.add('dicht'); geluid.fx('gordijn'); await this.klok.wacht(1.15); await wissel?.(); await this.klok.wacht(0.35); g.classList.remove('dicht'); geluid.fx('gordijn'); this.klok.wacht(0.8).then(() => { if (!g.classList.contains('dicht')) g.classList.remove('zicht'); }); await this.klok.wacht(0.45); }
+  flits(sterk = 0.85) { $('flits').animate([{ opacity: sterk }, { opacity: 0.1, offset: 0.15 }, { opacity: sterk * 0.7, offset: 0.25 }, { opacity: 0 }], { duration: 650 }); }
+  alles_weg() { this.kaarten(null); this.bannerWeg(); this.tijd(null); this.midden(null); $('vakken').innerHTML = ''; $('dialoog').hidden = true; }
+}
+export const ui = new UI();

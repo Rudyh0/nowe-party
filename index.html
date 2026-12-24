@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a1f2b">
+  <meta name="description" content="NoWe Party! Een bordspel met minigames voor op de tv, met je telefoon als afstandsbediening. Voor Noordenveld en het Westerkwartier.">
+  <title>NoWe Party!</title>
+  <link rel="icon" href="assets/ikoon.svg" type="image/svg+xml">
+  <link rel="preload" href="lib/fonts/bungee.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/basis.css">
+  <link rel="stylesheet" href="css/host.css">
+  <script type="module" src="js/host/main.js"></script>
+</head>
+<body>
+  <canvas id="doek"></canvas>
+  <div id="flits"></div>
+  <div id="vakken"></div>
+
+  <section id="titel" class="laag" hidden>
+    <div class="logo" aria-label="NoWe Party!"><span class="lamprand"></span><b>NoWe</b><i>Party!</i><small>Noordenveld × Westerkwartier</small></div>
+    <div class="titelknoppen"><button id="nieuw" class="knop groot">Nieuw spel</button><button id="verder" class="knop stil" hidden>Vorig spel hervatten</button></div>
+    <p class="telefoonhint" id="telefoonhint" hidden>Dit is het grote scherm. Meedoen met je telefoon? <a href="speel.html">Ga naar de afstandsbediening</a></p>
+  </section>
+
+  <section id="regels" class="laag" hidden>
+    <div class="paneel"><h1>Spelregels</h1><div id="regelLijst"></div>
+      <div class="onder"><div class="duur"><span>Geschatte speelduur</span><b id="duur">±45 minuten</b></div><div class="acties"><button id="terug" class="knop stil">Terug</button><button id="open" class="knop groen">Lobby openen</button></div></div></div>
+  </section>
+
+  <section id="lobbyhud" class="laag zij" hidden>
+    <div class="qrkaart"><div id="qr"></div><div><h2>Doe mee!</h2><p>Scan de code, of ga naar</p><b id="adres"></b><p>en vul in:</p><b id="code" class="code">····</b></div></div>
+    <ul id="plekken"></ul>
+    <div id="lobbytekst"></div>
+    <button id="botbij" class="knop stil klein">Computerspeler erbij</button>
+  </section>
+
+  <div id="strip" hidden></div>
+  <div id="rondeteller" hidden></div>
+  <div id="tijd" hidden></div>
+  <div id="midden"></div>
+  <div id="kaarten" hidden></div>
+  <div id="dialoog" hidden><div class="naam"></div><div class="tekst" aria-live="polite"></div><div class="wijzer"></div></div>
+  <div id="banner"></div>
+  <div id="gordijn"><i></i><i></i><b><img src="assets/ikoon.svg" alt=""></b></div>
+
+  <button id="tandwiel" aria-label="Menu"><svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M4 6h16v2.6H4zm0 4.8h16v2.6H4zm0 4.8h16v2.6H4z"/></svg></button>
+  <dialog id="menu"><h2>Menu</h2>
+    <label>Muziek<input type="range" id="volMuziek" min="0" max="1" step="0.05"></label>
+    <label>Geluidseffecten<input type="range" id="volEffect" min="0" max="1" step="0.05"></label>
+    <div id="menuSpelers"></div>
+    <div class="acties"><button class="knop" id="volscherm">Volledig scherm</button><button class="knop stil" id="stoppen">Spel stoppen</button><button class="knop groen" id="menuDicht">Verder spelen</button></div></dialog>
+  <div id="offline" hidden>Verbinding met de server kwijt. Ik probeer het vanzelf opnieuw.</div>
+  <noscript>Zet JavaScript aan om te spelen.</noscript>
+</body>
+</html>

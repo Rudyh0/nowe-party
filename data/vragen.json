@@ -1,0 +1,103 @@
+{
+  "uitleg": "Voeg gerust onderwerpen en vragen toe. Per onderwerp: naam, icoon (zie js/gedeeld/iconen.js, bijvoorbeeld boom, ster, bal, klok, munt, kroon, tv, voetbal, muziek, computer, blad, minigame) en vragen. Per vraag: v = vraag, a = precies 4 antwoorden waarvan het EERSTE goed is; het spel husselt ze zelf. Minstens 3 vragen per onderwerp.",
+  "onderwerpen": [
+    { "naam": "Biologie", "icoon": "blad", "vragen": [
+      {"v": "Welk orgaan pompt je bloed rond?", "a": ["Het hart", "De longen", "De lever", "De maag"]},
+      {"v": "Welk gas halen je longen uit de lucht om te kunnen leven?", "a": ["Zuurstof", "Stikstof", "Helium", "Waterstof"]},
+      {"v": "Hoe heet het als planten met zonlicht hun eigen voedsel maken?", "a": ["Fotosynthese", "Gisting", "Bestuiving", "Verdamping"]},
+      {"v": "Hoeveel tanden en kiezen heeft een volledig volwassen gebit, met verstandskiezen?", "a": ["32", "28", "24", "40"]},
+      {"v": "Wat is het grootste orgaan van je lichaam?", "a": ["De huid", "De lever", "De hersenen", "De longen"]},
+      {"v": "Welk van deze dieren is een zoogdier?", "a": ["Dolfijn", "Haai", "Pinguïn", "Krokodil"]},
+      {"v": "Wat nemen bijen mee van bloem naar bloem?", "a": ["Stuifmeel", "Honing", "Zaadjes", "Was"]},
+      {"v": "Hoe noem je een dier dat alleen planten eet?", "a": ["Herbivoor", "Carnivoor", "Omnivoor", "Insecteneter"]},
+      {"v": "Met welk deel haalt een plant water uit de grond?", "a": ["De wortels", "De bladeren", "De bloem", "De stengel"]},
+      {"v": "Wat wordt een rups uiteindelijk?", "a": ["Een vlinder", "Een spin", "Een worm", "Een libel"]},
+      {"v": "Hoeveel poten heeft een insect?", "a": ["6", "8", "4", "10"]},
+      {"v": "Waarmee ademt een vis onder water?", "a": ["Kieuwen", "Longen", "Schubben", "Vinnen"]}
+    ] },
+    { "naam": "Muziekkennis", "icoon": "muziek", "vragen": [
+      {"v": "Wie was de zanger van Queen?", "a": ["Freddie Mercury", "David Bowie", "Mick Jagger", "Elton John"]},
+      {"v": "Uit welk land komt ABBA?", "a": ["Zweden", "Noorwegen", "Denemarken", "Duitsland"]},
+      {"v": "Hoeveel toetsen heeft een gewone piano?", "a": ["88", "76", "64", "100"]},
+      {"v": "Uit welke stad kwamen The Beatles?", "a": ["Liverpool", "Londen", "Manchester", "Birmingham"]},
+      {"v": "Wie wordt de King of Pop genoemd?", "a": ["Michael Jackson", "Elvis Presley", "Prince", "Justin Timberlake"]},
+      {"v": "Welke band maakte Smells Like Teen Spirit?", "a": ["Nirvana", "Metallica", "Pearl Jam", "Green Day"]},
+      {"v": "Wie zingt Rolling in the Deep?", "a": ["Adele", "Amy Winehouse", "Duffy", "Dua Lipa"]},
+      {"v": "Wie won in 2019 het Songfestival voor Nederland?", "a": ["Duncan Laurence", "Waylon", "Anouk", "Douwe Bob"]},
+      {"v": "Welke band zong Oerend Hard?", "a": ["Normaal", "Doe Maar", "Skik", "De Dijk"]},
+      {"v": "Welke Nederlandse dj scoorde een wereldhit met Animals?", "a": ["Martin Garrix", "Tiësto", "Afrojack", "Hardwell"]},
+      {"v": "Wie zong Zij gelooft in mij?", "a": ["André Hazes", "Marco Borsato", "Frans Bauer", "Guus Meeuwis"]},
+      {"v": "Welk instrument bespeel je met een strijkstok?", "a": ["Viool", "Trompet", "Klarinet", "Triangel"]}
+    ] },
+    { "naam": "Europees voetbal", "icoon": "voetbal", "vragen": [
+      {"v": "Welke club won de Champions League en Europacup I het vaakst?", "a": ["Real Madrid", "AC Milan", "Bayern München", "Liverpool"]},
+      {"v": "Welke Nederlandse club won in 1995 de Champions League?", "a": ["Ajax", "PSV", "Feyenoord", "AZ"]},
+      {"v": "Welke Nederlandse club won als eerste de Europacup I, in 1970?", "a": ["Feyenoord", "Ajax", "PSV", "FC Twente"]},
+      {"v": "Welke club speelt op Anfield?", "a": ["Liverpool", "Everton", "Chelsea", "Arsenal"]},
+      {"v": "Welke club speelt op Old Trafford?", "a": ["Manchester United", "Manchester City", "Leeds United", "Tottenham Hotspur"]},
+      {"v": "In welke stad speelt Juventus?", "a": ["Turijn", "Milaan", "Rome", "Napels"]},
+      {"v": "Welke clubs delen samen stadion San Siro?", "a": ["AC Milan en Inter", "Roma en Lazio", "Juventus en Torino", "Napoli en Bari"]},
+      {"v": "Uit welk land komt Galatasaray?", "a": ["Turkije", "Griekenland", "Kroatië", "Servië"]},
+      {"v": "Welk land won het EK van 1988?", "a": ["Nederland", "West-Duitsland", "Sovjet-Unie", "Italië"]},
+      {"v": "Wie maakte de beroemde volley in de EK-finale van 1988?", "a": ["Marco van Basten", "Ruud Gullit", "Frank Rijkaard", "Ronald Koeman"]},
+      {"v": "Welk land won het EK van 2024?", "a": ["Spanje", "Engeland", "Frankrijk", "Duitsland"]},
+      {"v": "Welke club heeft een beroemde gele muur van supporters?", "a": ["Borussia Dortmund", "Bayern München", "Schalke 04", "Hamburger SV"]}
+    ] },
+    { "naam": "Computers", "icoon": "computer", "vragen": [
+      {"v": "Waarmee beweeg je het pijltje over je scherm?", "a": ["De muis", "De printer", "De webcam", "De speaker"]},
+      {"v": "Welk bedrijf maakt Windows?", "a": ["Microsoft", "Apple", "Google", "Samsung"]},
+      {"v": "Welk bedrijf maakt de iPhone?", "a": ["Apple", "Samsung", "Nokia", "Sony"]},
+      {"v": "Met welke toetsen kopieer je iets in Windows?", "a": ["Ctrl + C", "Ctrl + V", "Ctrl + Z", "Ctrl + P"]},
+      {"v": "Wat wordt het brein van een computer genoemd?", "a": ["De processor", "De harde schijf", "De voeding", "Het toetsenbord"]},
+      {"v": "Hoeveel bits zitten er in een byte?", "a": ["8", "10", "4", "100"]},
+      {"v": "Waar staat www voor?", "a": ["World Wide Web", "World Web Wifi", "Wide Web Windows", "Web Wereld Wijd"]},
+      {"v": "Welk van deze programma's is een webbrowser?", "a": ["Firefox", "Excel", "Photoshop", "Word"]},
+      {"v": "Wat is phishing?", "a": ["Nepberichten om gegevens te stelen", "Een spel over vissen", "Een snelle wifi", "Een soort toetsenbord"]},
+      {"v": "Welke bestandsnaam hoort bij een foto?", "a": ["vakantie.jpg", "vakantie.mp3", "vakantie.docx", "vakantie.exe"]},
+      {"v": "Wat is het grootst?", "a": ["Terabyte", "Gigabyte", "Megabyte", "Kilobyte"]},
+      {"v": "Wat is het veiligste wachtwoord?", "a": ["Een lange zin die niemand kent", "Welkom01", "Je geboortedatum", "123456"]}
+    ] },
+    { "naam": "Sterren en bekende mensen", "icoon": "ster", "vragen": [
+      {"v": "Welke sport beoefent Max Verstappen?", "a": ["Formule 1", "Motorcross", "Wielrennen", "Rally"]},
+      {"v": "Met wie is koning Willem-Alexander getrouwd?", "a": ["Máxima", "Laurentien", "Mabel", "Beatrix"]},
+      {"v": "Wie zette als eerste mens voet op de maan?", "a": ["Neil Armstrong", "Joeri Gagarin", "Buzz Aldrin", "André Kuipers"]},
+      {"v": "Wie schilderde De Nachtwacht?", "a": ["Rembrandt", "Vincent van Gogh", "Johannes Vermeer", "Piet Mondriaan"]},
+      {"v": "Wie bedacht de relativiteitstheorie?", "a": ["Albert Einstein", "Isaac Newton", "Thomas Edison", "Charles Darwin"]},
+      {"v": "In welke sport werd Sven Kramer olympisch kampioen?", "a": ["Schaatsen", "Zwemmen", "Roeien", "Judo"]},
+      {"v": "Welke tennisster won 23 grandslamtitels in het enkelspel?", "a": ["Serena Williams", "Maria Sjarapova", "Martina Hingis", "Kim Clijsters"]},
+      {"v": "Wie was een van de oprichters van Facebook?", "a": ["Mark Zuckerberg", "Bill Gates", "Steve Jobs", "Jeff Bezos"]},
+      {"v": "Welke actieheld werd gouverneur van Californië?", "a": ["Arnold Schwarzenegger", "Sylvester Stallone", "Bruce Willis", "Jean-Claude Van Damme"]},
+      {"v": "Hoe noemen fans van Taylor Swift zichzelf?", "a": ["Swifties", "Taylorians", "Swifters", "Little Monsters"]},
+      {"v": "Welke violist uit Maastricht staat bekend om zijn walsen?", "a": ["André Rieu", "André Hazes", "Jan Smit", "Armin van Buuren"]},
+      {"v": "Welke zangeres maakte Bad Romance?", "a": ["Lady Gaga", "Katy Perry", "Rihanna", "Britney Spears"]}
+    ] },
+    { "naam": "Films en tv-series", "icoon": "tv", "vragen": [
+      {"v": "Welk nummer heeft geheim agent James Bond?", "a": ["007", "001", "009", "700"]},
+      {"v": "Hoe heet de jongen in Home Alone?", "a": ["Kevin", "Kyle", "Justin", "Bobby"]},
+      {"v": "Hoe heet de vader van Simba in The Lion King?", "a": ["Mufasa", "Scar", "Timon", "Rafiki"]},
+      {"v": "Wie is de vader van Luke Skywalker?", "a": ["Darth Vader", "Obi-Wan Kenobi", "Han Solo", "Yoda"]},
+      {"v": "Hoe heet de toverschool van Harry Potter in het Nederlands?", "a": ["Zweinstein", "Zwadderich", "Griffoendor", "Azkaban"]},
+      {"v": "In welk koffietentje hangen de vrienden uit Friends rond?", "a": ["Central Perk", "MacLaren's", "Café Nervosa", "The Peach Pit"]},
+      {"v": "Welk vak gaf Walter White uit Breaking Bad?", "a": ["Scheikunde", "Natuurkunde", "Wiskunde", "Geschiedenis"]},
+      {"v": "Uit welk land komt Squid Game?", "a": ["Zuid-Korea", "Japan", "China", "Thailand"]},
+      {"v": "Uit welk dorp komen de New Kids?", "a": ["Maaskantje", "Schijndel", "Lutjebroek", "Marum"]},
+      {"v": "Welke asociale familie verhuisde naar de wijk Zonnedael?", "a": ["Flodder", "Tokkie", "Van der Ploeg", "Kampers"]},
+      {"v": "Waar is de troon in Game of Thrones van gemaakt?", "a": ["Zwaarden", "Goud", "Botten", "Hout"]},
+      {"v": "Wie speelde Jack in Titanic?", "a": ["Leonardo DiCaprio", "Brad Pitt", "Tom Cruise", "Johnny Depp"]}
+    ] },
+    { "naam": "Videogames", "icoon": "minigame", "vragen": [
+      {"v": "Hoe heet de broer van Mario?", "a": ["Luigi", "Wario", "Toad", "Yoshi"]},
+      {"v": "Welk bedrijf maakt de PlayStation?", "a": ["Sony", "Nintendo", "Microsoft", "Sega"]},
+      {"v": "Welk bedrijf maakt de Xbox?", "a": ["Microsoft", "Sony", "Nintendo", "Atari"]},
+      {"v": "Wat voor soort Pokémon is Pikachu?", "a": ["Elektrisch", "Vuur", "Water", "Gras"]},
+      {"v": "In welk spel kom je Creepers tegen?", "a": ["Minecraft", "Fortnite", "Roblox", "Terraria"]},
+      {"v": "Wat verzamelt Sonic?", "a": ["Ringen", "Munten", "Sterren", "Bananen"]},
+      {"v": "Hoe heet de held uit The Legend of Zelda?", "a": ["Link", "Zelda", "Ganon", "Epona"]},
+      {"v": "In welk spel laat je vallende blokjes in elkaar passen?", "a": ["Tetris", "Pong", "Snake", "Pac-Man"]},
+      {"v": "Door wat wordt Pac-Man achternagezeten?", "a": ["Spookjes", "Zombies", "Aliens", "Slakken"]},
+      {"v": "Hoeveel spelers starten er in een gewone Battle Royale van Fortnite?", "a": ["100", "50", "64", "200"]},
+      {"v": "Hoe heet de taal die de Sims spreken?", "a": ["Simlish", "Simmers", "Klingon", "Simlisch Plat"]},
+      {"v": "Op welke telefoons werd Snake beroemd?", "a": ["Nokia", "iPhone", "BlackBerry", "Samsung"]}
+    ] }
+  ]
+}

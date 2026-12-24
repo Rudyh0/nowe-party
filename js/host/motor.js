@@ -1,0 +1,147 @@
+// De motor van het grote scherm: speltijd, tekenen, camera, deeltjes en overgangen.
+import { THREE, lampUniform, klem, meng, zacht, tussen, kies, kleur, textuur, doek, ruimOp, KLEUR, TAU, gloedPlaatje } from '../gedeeld/hulp.js';
+import { maakTekenaar, omgeving } from '../gedeeld/licht.js';
+
+// ---------------------------------------------------------------- klok: alles in het spel loopt op speltijd (te pauzeren en te versnellen)
+
+export class Afgebroken extends Error { constructor() { super('afgebroken'); this.afgebroken = true; } }
+
+export class Klok {
+  constructor() { this.t = 0; this.taken = []; this.pauze = false; }
+  tik(dt) {
+    if (this.pauze) return; this.t += dt;
+    for (const x of this.taken.slice()) { if (x.weg) continue; x.t += dt; if (x.elk) { let r; try { r = x.elk(Math.min(1, x.t / x.duur), dt, x.t); } catch (e) { x.weg = true; x.af(e); continue; } if (r === true) { x.weg = true; x.ok(); continue; } } if (x.t >= x.duur) { x.weg = true; x.ok(); } }
+    this.taken = this.taken.filter((x) => !x.weg);
+  }
+  _zet(duur, elk) { return new Promise((ok, af) => { this.taken.push({ t: 0, duur: Math.max(0.0001, duur), elk, ok, af, weg: false }); }); }
+  wacht(s) { return this._zet(s); }
+  beweeg(s, fn, ease = zacht) { return this._zet(s, (f) => { fn(ease ? ease(f) : f); }); }
+  elk(fn) { return this._zet(Infinity, (_f, dt, t) => fn(dt, t)); }          // tot fn true geeft
+  tot(fn, max = Infinity) { return this._zet(max, () => (fn() ? true : undefined)); }
+}
+
+export const EASE = {
+  uit: (t) => 1 - (1 - t) ** 3, in: (t) => t ** 3, zacht, lijn: (t) => t,
+  veer: (t) => 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2,
+  stuiter: (t) => { const n = 7.5625, d = 2.75; if (t < 1 / d) return n * t * t; if (t < 2 / d) return n * (t -= 1.5 / d) * t + 0.75; if (t < 2.5 / d) return n * (t -= 2.25 / d) * t + 0.9375; return n * (t -= 2.625 / d) * t + 0.984375; },
+};
+
+// ---------------------------------------------------------------- deeltjes: confetti, vonken, rook
+
+const DV = `attribute vec4 dk; attribute vec2 dm; varying vec4 vK; varying float vS; uniform float schaal;
+void main(){ vK = dk; vS = dm.y; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * mv; gl_PointSize = min(300.0, dm.x * schaal / max(0.1,-mv.z)); }`;
+const DF = `varying vec4 vK; varying float vS;
+void main(){ vec2 p = gl_PointCoord - 0.5; float a;
+ if (vS >= 0.0) { float c = cos(vS), s = sin(vS); vec2 q = vec2(c*p.x - s*p.y, (s*p.x + c*p.y) * (1.0 + 1.6*abs(sin(vS*1.7)))); if (abs(q.x) > 0.34 || abs(q.y) > 0.34) discard; a = 1.0; }
+ else { a = pow(max(0.0, 1.0 - length(p)*2.0), vS < -1.5 ? 0.8 : 1.6); }
+ gl_FragColor = vec4(vK.rgb, vK.a * a); if (gl_FragColor.a < 0.01) discard;
+ #include <colorspace_fragment>
+}`;
+class DeeltjesLaag {
+  constructor(scene, max, plus) {
+    this.max = max; this.n = 0; this.d = []; const g = this.g = new THREE.BufferGeometry();
+    this.pos = new Float32Array(max * 3); this.kl = new Float32Array(max * 4); this.mt = new Float32Array(max * 2);
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('dk', new THREE.BufferAttribute(this.kl, 4).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('dm', new THREE.BufferAttribute(this.mt, 2).setUsage(THREE.DynamicDrawUsage));
+    this.m = new THREE.Points(g, new THREE.ShaderMaterial({ vertexShader: DV, fragmentShader: DF, uniforms: { schaal: lampUniform.schaal }, transparent: true, depthWrite: false, blending: plus ? THREE.AdditiveBlending : THREE.NormalBlending }));
+    this.m.frustumCulled = false; this.m.renderOrder = 8; g.setDrawRange(0, 0); scene.add(this.m);
+  }
+  update(dt) {
+    let n = 0;
+    for (let i = 0; i < this.d.length; i++) {
+      const p = this.d[i]; p.t += dt; if (p.t >= p.leven) continue; this.d[n] = p; const w = Math.exp(-p.wrijf * dt);
+      p.vx *= w; p.vy = p.vy * w - p.zw * dt; p.vz *= w; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      if (p.grond !== undefined && p.y < p.grond) { p.y = p.grond; p.vx = p.vz = 0; p.vy = 0; }
+      const f = p.t / p.leven; this.pos[n * 3] = p.x; this.pos[n * 3 + 1] = p.y; this.pos[n * 3 + 2] = p.z; this.kl[n * 4] = p.r; this.kl[n * 4 + 1] = p.g; this.kl[n * 4 + 2] = p.b; this.kl[n * 4 + 3] = p.a * (f > 0.7 ? (1 - f) / 0.3 : 1);
+      this.mt[n * 2] = p.maat * (p.groei ? 1 + p.groei * f : 1); this.mt[n * 2 + 1] = p.vorm < 0 ? p.vorm : 3 + p.t * p.draai + p.fase; n++;
+    }
+    this.d.length = n; this.g.setDrawRange(0, n); for (const a of ['position', 'dk', 'dm']) this.g.attributes[a].needsUpdate = true;
+  }
+}
+export class Deeltjes {
+  constructor(scene) { this.vast = new DeeltjesLaag(scene, 1400, false); this.licht = new DeeltjesLaag(scene, 1400, true); }
+  // soort: 'confetti' | 'vonk' | 'rook' | 'sneeuw'
+  spuit(o) {
+    const soort = o.soort || 'confetti', laag = soort === 'vonk' ? this.licht : this.vast, ks = [].concat(o.kleur || [KLEUR.rood, KLEUR.goud, '#2f9bff', '#23c268', '#ff7ac0', '#fff']), v = o.snel ?? 5, sp = o.spreid ?? 1, P = o.pos;
+    for (let i = 0; i < (o.n || 20); i++) {
+      if (laag.d.length >= laag.max) break; const a = Math.random() * TAU, z = Math.random() * 2 - 1, q = Math.sqrt(1 - z * z), s = v * tussen(0.35, 1), k = kleur(kies(ks)), R = o.straal || 0;
+      laag.d.push({ x: P.x + tussen(-R, R), y: P.y + tussen(-R, R) * (o.plat ? 0 : 1), z: P.z + tussen(-R, R), vx: Math.cos(a) * q * s * sp + (o.vx || 0), vy: (o.plat ? 0 : z * s * sp) + (o.op ?? (soort === 'confetti' ? v * 0.9 : 0)) * tussen(0.6, 1.1), vz: Math.sin(a) * q * s * sp + (o.vz || 0),
+        zw: o.zwaar ?? { confetti: 6, vonk: 3, rook: -0.6, sneeuw: 5 }[soort], wrijf: o.wrijf ?? { confetti: 1.6, vonk: 1.2, rook: 1.8, sneeuw: 0.6 }[soort], leven: (o.leven ?? { confetti: 2.6, vonk: 0.8, rook: 1.2, sneeuw: 0.8 }[soort]) * tussen(0.7, 1.15), t: 0, maat: (o.maat ?? { confetti: 0.2, vonk: 0.22, rook: 0.6, sneeuw: 0.16 }[soort]) * tussen(0.7, 1.3),
+        r: k.r, g: k.g, b: k.b, a: o.alfa ?? (soort === 'rook' ? 0.5 : 1), vorm: soort === 'confetti' ? 0 : soort === 'rook' ? -2 : -1, draai: tussen(4, 12), fase: tussen(0, 6), groei: o.groei ?? (soort === 'rook' ? 1.8 : soort === 'vonk' ? -0.7 : 0), grond: o.grond });
+    }
+  }
+  update(dt) { this.vast.update(dt); this.licht.update(dt); }
+}
+
+// Vallende sneeuw die vanzelf blijft lopen (volledig op de videokaart)
+export function sneeuwval(n, b, h, d, o = {}) {
+  const p = new Float32Array(n * 3), f = new Float32Array(n); for (let i = 0; i < n; i++) { p[i * 3] = tussen(-b / 2, b / 2); p[i * 3 + 1] = Math.random() * h; p[i * 3 + 2] = tussen(-d / 2, d / 2); f[i] = Math.random(); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('fase', new THREE.BufferAttribute(f, 1));
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { tijd: lampUniform.tijd, schaal: lampUniform.schaal, h: { value: h }, kl: { value: new THREE.Color(o.kleur || '#ffffff') } },
+    vertexShader: `attribute float fase; uniform float tijd, schaal, h; varying float a; void main(){ vec3 p = position; p.y = mod(p.y - tijd * (0.7 + fase * 0.9), h); p.x += sin(tijd * 0.7 + fase * 40.0) * 0.6; p.z += cos(tijd * 0.5 + fase * 23.0) * 0.4; a = smoothstep(0.0, 0.6, p.y) * smoothstep(h, h * 0.8, p.y); vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp((0.05 + fase * 0.07) * schaal / -mv.z, 1.0, 30.0); }`,
+    fragmentShader: `uniform vec3 kl; varying float a; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(kl, a * 0.85 * smoothstep(1.0, 0.3, d)); }` });
+  const s = new THREE.Points(g, m); s.frustumCulled = false; s.renderOrder = 6; return s;
+}
+
+// ---------------------------------------------------------------- toneel: een scène met camera
+
+export class Toneel {
+  constructor(o = {}) {
+    this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(o.fov || 42, 16 / 9, 0.1, o.ver || 400);
+    this.deeltjes = new Deeltjes(this.scene); this.kijk = new THREE.Vector3(); this.camPlek = new THREE.Vector3(0, 5, 10); this.schud = 0; this.elk = []; this.t = 0;
+    this.camSoepel = 0;   // > 0: camera volgt camDoel/kijkDoel soepel
+    this.camDoel = this.camPlek.clone(); this.kijkDoel = this.kijk.clone(); this._r = 0;
+  }
+  zetCamera(p, k) { this.camSoepel = 0; this.camPlek.copy(p.isVector3 ? p : new THREE.Vector3(...p)); this.kijk.copy(k.isVector3 ? k : new THREE.Vector3(...k)); this.camDoel.copy(this.camPlek); this.kijkDoel.copy(this.kijk); return this; }
+  volg(p, k, soepel = 4) { this.camDoel.copy(p.isVector3 ? p : new THREE.Vector3(...p)); this.kijkDoel.copy(k.isVector3 ? k : new THREE.Vector3(...k)); this.camSoepel = soepel; }
+  async vlieg(klok, p, k, duur, ease = zacht) { this.camSoepel = 0; const a = this.camPlek.clone(), b = this.kijk.clone(), c = p.isVector3 ? p.clone() : new THREE.Vector3(...p), d = k.isVector3 ? k.clone() : new THREE.Vector3(...k); await klok.beweeg(duur, (f) => { this.camPlek.lerpVectors(a, c, f); this.kijk.lerpVectors(b, d, f); }, ease); this.camDoel.copy(c); this.kijkDoel.copy(d); }
+  update(dt) {
+    this.t += dt; for (const f of this.elk) f(dt, this.t);
+    this.deeltjes.update(dt);
+    if (this.camSoepel) { const f = 1 - Math.exp(-dt * this.camSoepel); this.camPlek.lerp(this.camDoel, f); this.kijk.lerp(this.kijkDoel, f); }
+    this.camera.position.copy(this.camPlek); if (this.schud > 0.001) { this._r += dt * 40; this.camera.position.x += Math.sin(this._r * 1.3) * this.schud; this.camera.position.y += Math.sin(this._r * 1.7 + 1) * this.schud * 0.7; this.schud *= Math.exp(-dt * 3.2); }
+    this.camera.lookAt(this.kijk);
+  }
+  weg() { ruimOp(this.scene); }
+}
+
+// ---------------------------------------------------------------- motor
+
+export class Motor {
+  constructor(canvas) {
+    this.canvas = canvas; this.r = maakTekenaar(canvas); this.klok = new Klok(); this.toneel = null; this.snelheid = 1; this.tekenen = true; this.elk = [];
+    this.kwaliteit = 1; this.metingen = []; this.laatst = 0; this.env = omgeving(this.r);
+    this.maat(); addEventListener('resize', () => this.maat());
+    const lus = (t) => { requestAnimationFrame(lus); this.beeld(t); }; requestAnimationFrame(lus);
+    document.addEventListener('visibilitychange', () => { this.laatst = 0; this.metingen.length = 0; });
+  }
+  maat() {
+    const w = Math.max(320, innerWidth), h = Math.max(180, innerHeight), max = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1920 * 1080 * 1.35 / (w * h)));
+    this.b = w; this.h = h; this.pr = Math.max(0.45, max * this.kwaliteit); this.r.setPixelRatio(this.pr); this.r.setSize(w, h, false);
+  }
+  zet(toneel) { this.toneel = toneel; if (toneel && !toneel.scene.environment) { toneel.scene.environment = this.env; toneel.scene.environmentIntensity = toneel.omgevingSterk ?? 0.45; } }
+  beeld(t) {
+    if (this.handmatig) return;
+    const echt = this.laatst ? Math.min(0.25, (t - this.laatst) / 1000) : 0.016; this.laatst = t; this.meet(echt); this.stap(echt * this.snelheid); this.teken();
+  }
+  stap(dt) {   // grote sprongen in stukjes, zodat botsingen en bewegingen blijven kloppen
+    let n = Math.max(1, Math.ceil(dt / 0.034)); if (n > 60) n = 60; const d = dt / n;
+    for (let i = 0; i < n; i++) { this.klok.tik(d); if (this.klok.pauze) break; for (const f of this.elk) f(d); lampUniform.tijd.value += d; if (this.toneel) this.toneel.update(d); }
+  }
+  teken() {
+    const s = this.toneel; if (!s || !this.tekenen) return; const r = this.r; r.setScissorTest(false); r.setViewport(0, 0, this.b, this.h);
+    lampUniform.schaal.value = this.h * this.pr / (2 * Math.tan(s.camera.fov * Math.PI / 360));
+    if (s.teken) { s.teken(r, this.b, this.h, this); return; }
+    const a = this.b / this.h; if (s.camera.aspect !== a) { s.camera.aspect = a; s.camera.updateProjectionMatrix(); } r.render(s.scene, s.camera);
+  }
+  // Eén vak van een gedeeld scherm (x, y vanaf linksboven, in schermpixels).
+  tekenVak(scene, camera, x, y, w, h) {
+    const r = this.r; r.setViewport(x, this.h - y - h, w, h); r.setScissor(x, this.h - y - h, w, h); r.setScissorTest(true);
+    lampUniform.schaal.value = h * this.pr / (2 * Math.tan(camera.fov * Math.PI / 360)); const a = w / h; if (Math.abs(camera.aspect - a) > 0.001) { camera.aspect = a; camera.updateProjectionMatrix(); } r.render(scene, camera);
+  }
+  meet(dt) {   // haalt deze computer het niet, dan gaat de resolutie stapsgewijs omlaag
+    if (document.hidden || this.vastKwaliteit) return; const m = this.metingen; m.push(dt); if (m.length < 90) return; const s = m.slice().sort((a, b) => a - b)[Math.floor(m.length * 0.6)]; m.length = 0;
+    if (s > 0.026 && this.kwaliteit > 0.5) { this.kwaliteit -= 0.12; this.maat(); } else if (s > 0.04 && this.r.shadowMap.enabled) { this.r.shadowMap.enabled = false; this.toneel?.scene.traverse((n) => { if (n.material) [].concat(n.material).forEach((x) => { x.needsUpdate = true; }); }); }
+  }
+}
+
+export { THREE, klem, meng, zacht, tussen, kies, kleur, textuur, doek, ruimOp, gloedPlaatje };

@@ -1,0 +1,92 @@
+// Spelers beheren: verbinding met de server, telefoonschermen, vragen stellen en computerspelers.
+import { Lijn } from '../gedeeld/netwerk.js';
+import { willekeurig, schoonPop, schoonNaam } from '../gedeeld/onderdelen.js';
+import { SPELERKLEUR, kies, schud } from '../gedeeld/hulp.js';
+
+const BOTNAMEN = ['Geesje', 'Harm', 'Jantje', 'Roelof', 'Trijntje', 'Berend', 'Aaltje', 'Klaas-Jan', 'Hillechien', 'Geert-Jan', 'Lammie', 'Siebrand'];
+
+export class Speler {
+  constructor(groep, sid, bot) {
+    this.groep = groep; this.sid = sid; this.bot = bot; this.verbonden = !bot; this.wegSinds = 0; this.naam = ''; this.pop = null; this.kleur = '#fff'; this.nr = 0;
+    this.joy = { x: 0, y: 0 }; this.knop = {}; this.druk = {}; this.klaar = false; this.scherm = null; this.patch = null; this.munten = 0; this.nieuw();
+  }
+  nieuw() { this.munten = 0; this.tegel = 0; this.rondjes = 0; this.dubbelDobbel = false; this.dubbelMunt = 0; this.stat = { minigames: 0, quizgoed: 0, gokwinst: 0, gokken: 0, stappen: 0, gestolen: 0, verloren: 0 }; }
+  get auto() { return this.bot || (!this.verbonden && this.groep.klok.t - this.wegSinds > 4); }      // speelt de computer nu voor deze speler?
+  neem(k) { const d = this.druk[k]; this.druk[k] = false; return !!d; }                                // is knop k ingedrukt sinds de vorige keer?
+  stilte() { this.joy.x = this.joy.y = 0; this.knop = {}; this.druk = {}; this.richting = null; }
+}
+
+export class Groep {
+  constructor(klok) { this.klok = klok; this.lijst = []; this.lijn = null; this.code = null; this.sleutel = null; this.max = 4; this.vragen = new Map(); this.volg = 1; this.luister = {}; this.laatsteStatus = new Map(); }
+
+  // ------------------------------------------------------------ verbinding
+  open(max) {
+    this.max = max; let oud = null; try { oud = JSON.parse(sessionStorage.getItem('nowe-kamer') || 'null'); } catch { /* mag */ } this.oud = oud;
+    return new Promise((ok) => {
+      this.lijn = new Lijn({ open: () => { this.lijn.stuur({ t: 'maak', max: this.max, code: this.code || undefined, sleutel: this.sleutel || undefined }); this.luister.verbinding?.(true); }, dicht: () => this.luister.verbinding?.(false), bericht: (m) => { if (m.t === 'kamer') { const nieuw = this.code && this.code !== m.code; this.code = m.code; this.sleutel = m.sleutel; if (nieuw) this.luister.nieuweCode?.(); ok(m.code); } this.bericht(m); } });
+    });
+  }
+  sluit() { this.lijn?.stop(); this.lijn = null; this.code = this.sleutel = null; }
+  slot(dicht) { this.lijn?.stuur({ t: 'slot', dicht }); }
+  bericht(m) {
+    if (m.t === 'speler') {
+      let s = this.lijst.find((x) => x.sid === m.id); if (!s) { s = new Speler(this, m.id, false); this.lijst.push(s); this.nummer(); this.luister.erbij?.(s); }
+      s.verbonden = true; s.wegSinds = 0; this.laatsteStatus.delete(s); this.stuurStatus(s); if (s.scherm) { this.naar(s, { t: 'scherm', ...s.scherm }); if (s.patch) this.naar(s, { t: 'bij', ...s.patch }); } this.luister.terug?.(s);
+    } else if (m.t === 'speler_weg') { const s = this.lijst.find((x) => x.sid === m.id); if (s) { s.verbonden = false; s.wegSinds = this.klok.t; s.stilte(); this.luister.weg?.(s); } }
+    else if (m.t === 'speler_eruit') { const s = this.lijst.find((x) => x.sid === m.id); if (s) this.eruit(s, false); }
+    else if (m.t === 'van') { const s = this.lijst.find((x) => x.sid === m.id); if (s) this.invoer(s, m.d); }
+    else if (m.t === 'overgenomen' || m.t === 'fout') this.luister.fout?.(m);
+  }
+  invoer(s, d) {
+    if (!d || typeof d !== 'object') return; const n = (v) => (Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0);
+    switch (d.a) {
+      case 'joy': s.joy.x = n(d.x); s.joy.y = n(d.y); break;
+      case 'knop': { const k = String(d.k).slice(0, 2); s.knop[k] = !!d.neer; if (d.neer) { s.druk[k] = true; this.luister.knop?.(s, k); } else this.luister.los?.(s, k); break; }
+      case 'richt': this.luister.richt?.(s, n(d.x), n(d.y)); break;
+      case 'pop': { const naam = schoonNaam(d.naam); if (!naam) return; s.naam = this.uniek(naam, s); s.pop = schoonPop(d.pop); this.laatsteStatus.delete(s); this.stuurStatus(s); this.luister.pop?.(s); break; }
+      case 'emote': this.luister.emote?.(s, String(d.id)); break;
+      case 'ready': this.luister.ready?.(s, !!d.aan); break;
+      case 'opnieuw': this.luister.opnieuw?.(s); break;
+      default: {
+        if (d.v === undefined || d.v === null) { if (d.a === 'druk') this.luister.druk?.(s); else if (d.a === 'gooi') this.luister.gooi?.(s, d); return; }
+        const q = this.vragen.get(d.v); if (q && q.s === s && q.soort === d.a) { if (q.keur && !q.keur(d)) return; if (q.elk) q.elk(d); else { this.vragen.delete(d.v); q.ok(d); } }
+      }
+    }
+  }
+  uniek(naam, s) { let x = naam, i = 2; while (this.lijst.some((q) => q !== s && q.naam.toLowerCase() === x.toLowerCase())) x = `${naam.slice(0, 10)} ${i++}`; return x; }
+
+  // ------------------------------------------------------------ telefoonschermen
+  naar(s, d) { if (!s.bot && s.verbonden) this.lijn?.stuur({ t: 'naar', id: s.sid, d }); }
+  scherm(s, d) { s.scherm = d; s.patch = null; this.naar(s, { t: 'scherm', ...d }); }
+  bij(s, d) { s.patch = { ...s.patch, ...d }; this.naar(s, { t: 'bij', ...d }); }
+  tril(s, p = 40) { this.naar(s, { t: 'tril', p }); }
+  meld(s, tekst) { this.naar(s, { t: 'melding', tekst }); }
+  allen(d, behalve = null) { for (const s of this.lijst) if (s !== behalve && s.pop) this.scherm(s, d); }
+  kijk(titel, tekst = 'Kijk naar het grote scherm.', ic = 'tv', behalve = null) { this.allen({ s: 'wacht', titel, tekst, ic }, behalve); }
+  stuurStatus(s, inSpel = this.inSpel) { if (s.bot) return; const d = { naam: s.naam, kleur: s.kleur, munten: inSpel ? s.munten : null, plek: inSpel ? this.plek(s) : 0 }, j = JSON.stringify(d); if (this.laatsteStatus.get(s) === j) return; this.laatsteStatus.set(s, j); this.naar(s, { t: 'status', ...d }); }
+  status() { for (const s of this.lijst) if (s.pop) this.stuurStatus(s); }
+  plek(s) { return 1 + this.lijst.filter((x) => x.pop && x.munten > s.munten).length; }
+
+  // Stel een vraag aan een speler. Geeft het antwoord, of na `tijd` seconden (of bij een computerspeler) het antwoord van `bot()`.
+  async vraag(s, scherm, o) {
+    const v = this.volg++; let klaar = null; const p = new Promise((ok) => { this.vragen.set(v, { s, soort: o.soort || 'kies', ok: (d) => { klaar = d; ok(d); }, keur: o.keur }); });
+    this.scherm(s, { ...scherm, v, tijd: o.toonTijd === false ? undefined : o.tijd });
+    const start = this.klok.t, denk = (o.denk ?? 1.2) + Math.random() * (o.denkPlus ?? 1.4); let autoSinds = null;
+    this.klok.tot(() => {
+      if (klaar) return true; if (o.stop?.()) { klaar = { af: true }; } else if (s.auto) { autoSinds ??= this.klok.t; if (this.klok.t - Math.max(autoSinds, start) >= denk) klaar = o.bot(); } else { autoSinds = null; if (o.tijd && this.klok.t - start > o.tijd + 0.6) klaar = { ...o.bot(), telaat: true }; }
+      if (klaar) { const q = this.vragen.get(v); this.vragen.delete(v); q?.ok(klaar); return true; } return false;
+    });
+    return p;
+  }
+  // Blijvend luisteren naar antwoorden (zoals krassen). Geeft { v, stop }.
+  stroom(s, soort, elk) { const v = this.volg++; this.vragen.set(v, { s, soort, elk, ok() {} }); return { v, stop: () => this.vragen.delete(v) }; }
+  // Wacht tot alle spelers op "klaar" hebben gedrukt (of de tijd om is).
+  async wachtKlaar(spelers, maakScherm, tijd = 25) { const klaar = new Set(); await Promise.all(spelers.map((s) => this.vraag(s, maakScherm(s), { soort: 'druk', tijd, toonTijd: false, denk: 1.5, bot: () => ({}) }).then(() => { klaar.add(s); this.luister.klaarTel?.(klaar.size, spelers.length); }))); }
+
+  // ------------------------------------------------------------ lijst
+  nummer() { const vrij = SPELERKLEUR.filter((k) => !this.lijst.some((s) => s.kleur === k)); for (const s of this.lijst) if (s.kleur === '#fff') s.kleur = vrij.shift(); this.lijst.forEach((s, i) => { s.nr = i; }); }
+  eruit(s, kick = true) { const i = this.lijst.indexOf(s); if (i < 0) return; this.lijst.splice(i, 1); if (kick && !s.bot) this.lijn?.stuur({ t: 'kick', id: s.sid }); this.nummer(); this.luister.eruit?.(s); }
+  bot() { const s = new Speler(this, null, true); const vrij = schud(BOTNAMEN).find((n) => !this.lijst.some((x) => x.naam === n)) || 'Robot'; s.naam = vrij; s.pop = willekeurig(); const v = ['Geesje', 'Jantje', 'Trijntje', 'Aaltje', 'Hillechien', 'Lammie'].includes(vrij); s.pop.g = v ? 'v' : 'm'; if (v) { s.pop.baard = 'geen'; if (['kort', 'kaal', 'kaalmetrand', 'matje'].includes(s.pop.haar)) s.pop.haar = kies(['lang', 'bob', 'staart']); } this.lijst.push(s); this.nummer(); this.luister.erbij?.(s); this.luister.pop?.(s); return s; }
+  get mensen() { return this.lijst.filter((s) => !s.bot); }
+  get spelend() { return this.lijst.filter((s) => s.pop); }
+}

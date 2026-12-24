@@ -1,0 +1,74 @@
+// Eigen iconen in de huisstijl (SVG, 64x64). Gebruikt op de telefoon, het grote scherm en op de tegels van het bord.
+const R = '#e0263c', D = '#9c1023', G = '#ffc53d', g = '#c98a12', W = '#fff4dc', Z = '#2b1418', N = '#1fa35c', n = '#0f6a3a', B = '#2f8fe8', b = '#0b4ea2', P = '#ff7ac0', H = '#8a5530', S = '#c5cede', s = '#7d8896';
+const c = (x, y, r, k, e = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${k}" ${e}/>`;
+const r = (x, y, w, h, k, q = 3, e = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${k}" ${e}/>`;
+const p = (d, k, e = '') => `<path d="${d}" fill="${k}" ${e}/>`;
+const l = (d, k, w = 4) => `<path d="${d}" fill="none" stroke="${k}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const t = (x, y, m, k, tekst) => `<text x="${x}" y="${y}" font-family="Bungee,Impact,sans-serif" font-size="${m}" text-anchor="middle" fill="${k}">${tekst}</text>`;
+const ster = (x, y, q, k) => { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, z = i % 2 ? q * 0.45 : q; d += `${i ? 'L' : 'M'}${(x + Math.cos(a) * z).toFixed(1)} ${(y + Math.sin(a) * z).toFixed(1)}`; } return p(d + 'Z', k, `stroke="${k}" stroke-width="2" stroke-linejoin="round"`); };
+const blad = (x, y, q, k) => `<g transform="translate(${x} ${y}) scale(${q})">${p('M0 1C-.55 .62-.95 .15-.88-.38-.8-.95-.18-.98 0-.42.18-.98.8-.95.88-.38.95.15.55.62 0 1Z', k)}</g>`;
+
+const I = {
+  // kersticonen voor de quiz
+  boom: p('M32 5 47 25H40L52 41H43L56 55H8L21 41H12L24 25H17Z', N) + p('M32 5 47 25H40L52 41H43L56 55H32Z', n) + r(27, 54, 10, 7, H, 1) + c(28, 24, 3, G) + c(38, 35, 3, R) + c(24, 40, 3, P) + c(42, 49, 3, G) + c(29, 49, 3, B) + ster(32, 7, 7, G),
+  ster: ster(32, 34, 28, G) + ster(32, 34, 17, '#ffe08a'),
+  bal: r(26, 4, 12, 9, S, 3) + l('M32 5V2', S, 3) + c(32, 37, 25, R) + p('M8 31Q32 42 56 31L57 41Q32 53 7 41Z', W) + c(23, 27, 5, '#ff8f9b') + ster(32, 43, 5, G),
+  klok: p('M32 6C17 6 17 24 15 36L8 47H56L49 36C47 24 47 6 32 6Z', G) + p('M32 6C47 6 47 24 49 36L56 47H32Z', g) + c(32, 53, 6, D) + c(32, 6, 4, G) + p('M18 12Q32 0 32 10 32 0 46 12 40 20 32 13 24 20 18 12Z', R),
+  // tegels
+  neutraal: c(32, 32, 20, 'none', `stroke="${W}" stroke-width="6"`) + c(32, 32, 7, W),
+  quiz: t(32, 53, 58, W, '?'),
+  pompeblad: blad(32, 32, 27, R) + c(24, 24, 3.5, W) + c(40, 24, 3.5, W) + l('M20 17 27 21M44 17 37 21', W, 3) + l('M24 40Q32 33 40 40', W, 3.5),
+  minigame: r(6, 20, 52, 28, W, 14) + r(15, 31, 14, 5, Z, 1) + r(19.5, 26.5, 5, 14, Z, 1) + c(42, 38, 4, R) + c(49, 30, 4, N) + l('M32 20Q32 10 40 9', W, 4),
+  munt: c(32, 32, 25, g) + c(32, 32, 21, G) + t(32, 44, 32, g, 'N') + l('M17 24Q22 14 32 13', '#fff0b8', 4),
+  minmunt: c(32, 32, 24, g) + c(32, 32, 20, G) + r(18, 27, 28, 10, R, 3),
+  powerup: p('M37 3 12 36H28L23 61 52 25H35Z', G) + p('M37 3 35 25H52L23 61 28 36H12Z', g, 'opacity=".45"'),
+  start: p('M14 4H19V61H14Z', S) + p('M19 7H54L46 18 54 30H19Z', R) + t(33, 25, 15, W, 'MOI'),
+  // powerups
+  stelen: c(38, 40, 17, g) + c(38, 40, 13, G) + t(38, 47, 18, g, 'N') + p('M4 22Q14 8 28 16L38 24Q42 29 36 31L26 27 30 36Q28 41 23 38L6 34Z', W) + r(0, 18, 9, 18, D, 3),
+  ruilen: l('M12 24H46M38 13 50 24 38 35', G, 6) + l('M52 42H18M26 31 14 42 26 53', R, 6),
+  nogeens: r(13, 17, 34, 34, W, 7) + c(22, 26, 3.6, R) + c(38, 26, 3.6, R) + c(30, 34, 3.6, R) + c(22, 42, 3.6, R) + c(38, 42, 3.6, R) + l('M46 9A27 27 0 0 1 59 28M59 28 62 19M59 28 50 24', G, 4),
+  dubbeldobbel: r(5, 9, 30, 30, W, 6) + r(28, 26, 31, 31, R, 6) + c(14, 18, 3.3, R) + c(26, 30, 3.3, R) + c(37, 35, 3.3, W) + c(50, 35, 3.3, W) + c(37, 48, 3.3, W) + c(50, 48, 3.3, W),
+  dubbelmunt: c(24, 37, 19, g) + c(24, 37, 15, G) + c(40, 27, 19, g) + c(40, 27, 15, G) + t(40, 34, 20, g, 'x2'),
+  // casino
+  blackjack: r(8, 14, 28, 40, W, 4, 'transform="rotate(-10 22 34)"') + t(20, 42, 24, Z, 'A') + r(27, 10, 28, 42, W, 4, 'transform="rotate(8 41 31)"') + p('M42 40C33 32 28 25 34 20 38 17 41 20 42 23 43 20 46 17 50 20 56 25 51 32 42 40Z', R),
+  slot: r(6, 10, 46, 46, D, 7) + r(11, 20, 36, 20, W, 3) + r(22.5, 20, 1.5, 20, s, 0) + r(34, 20, 1.5, 20, s, 0) + t(17, 36, 16, R, '7') + t(29, 36, 16, R, '7') + t(41, 36, 16, R, '7') + r(16, 45, 26, 5, G, 2) + l('M54 40V22', S, 4) + c(54, 18, 5, R),
+  kraslot: r(6, 12, 52, 40, G, 5) + r(11, 24, 42, 22, S, 3) + p('M14 40 24 27 32 42 40 28 50 39V46H14Z', W) + c(22, 38, 4, R) + c(33, 38, 4, R) + r(12, 15, 28, 5, D, 2) + c(49, 50, 10, g) + c(49, 50, 7, '#ffe08a'),
+  dobbelen: r(5, 24, 30, 30, R, 6, 'transform="rotate(-9 20 39)"') + c(13, 34, 3, W) + c(27, 46, 3, W) + c(20, 40, 3, W) + r(31, 9, 28, 28, W, 6, 'transform="rotate(12 45 23)"') + c(39, 16, 3, R) + c(52, 19, 3, R) + c(38, 28, 3, R) + c(50, 31, 3, R),
+  paarden: p('M14 58C14 40 20 33 27 28L24 20 31 23C38 12 47 11 52 17L58 32Q58 38 51 37L42 34Q38 38 42 58Z', H) + p('M31 23C24 26 13 35 10 52L14 58C14 40 20 33 27 28Z', Z) + c(45, 23, 2.6, Z) + l('M42 34 51 24M34 40 50 33', G, 3) + p('M26 22 27 10 35 19Z', H),
+  toto: r(5, 9, 54, 38, Z, 5) + r(9, 13, 46, 30, N, 2) + c(32, 28, 9, W) + p('M32 23 37 27 35 33H29L27 27Z', Z) + r(26, 47, 12, 6, s, 0) + r(18, 53, 28, 5, s, 2) + l('M14 19H22M42 19H50M14 37H22M42 37H50', W, 3),
+  roulette: c(32, 32, 28, g) + c(32, 32, 25, Z) + Array.from({ length: 8 }, (_, i) => `<path d="M32 32 32 8A24 24 0 0 1 49 15Z" fill="${i === 0 ? N : i % 2 ? R : Z}" transform="rotate(${i * 45} 32 32)"/>`).join('') + c(32, 32, 11, g) + c(32, 32, 7, G) + c(42, 14, 4, W),
+  rad: c(32, 34, 27, g) + Array.from({ length: 6 }, (_, i) => `<path d="M32 34 32 11A23 23 0 0 1 52 22.5Z" fill="${[R, W, N, G, b, P][i]}" transform="rotate(${i * 60} 32 34)"/>`).join('') + c(32, 34, 6, Z) + p('M25 2H39L32 15Z', Z),
+  // minigames
+  race: r(14, 14, 36, 42, R, 10) + r(18, 23, 28, 12, '#bfe6ff', 4) + r(20, 42, 24, 8, D, 3) + r(9, 18, 7, 13, Z, 3) + r(48, 18, 7, 13, Z, 3) + r(9, 40, 7, 13, Z, 3) + r(48, 40, 7, 13, Z, 3) + r(29, 14, 6, 42, W, 0, 'opacity=".85"') + r(16, 6, 32, 6, Z, 3),
+  ballon: p('M24 6C8 6 7 30 24 38 41 30 40 6 24 6Z', R) + p('M44 14C32 14 31 33 44 39 57 33 56 14 44 14Z', B) + l('M24 38Q20 48 28 60M44 39Q48 48 40 60', W, 2.5) + c(18, 17, 4, '#ff9ba6') + c(40, 22, 3, '#a8d6ff'),
+  ring: `<ellipse cx="32" cy="46" rx="29" ry="13" fill="${g}"/><ellipse cx="32" cy="43" rx="25" ry="10" fill="${W}"/>` + c(21, 24, 9, R) + c(43, 24, 9, B) + p('M12 42Q12 30 21 30 30 30 30 42Z', R) + p('M34 42Q34 30 43 30 52 30 52 42Z', B) + ster(32, 18, 7, G),
+  vissen: l('M8 56 40 6', H, 4) + l('M40 6Q56 14 52 30', W, 2) + p('M36 40C44 28 56 32 60 40 56 49 44 52 36 40L28 48V32Z', B) + c(53, 38, 2.5, Z) + l('M4 60Q10 55 16 60T28 60 40 60 52 60 62 58', '#8fd3ff', 3),
+  voetbal: c(32, 32, 26, W) + p('M32 21 42 28.5 38 40H26L22 28.5Z', Z) + p('M32 6 40 9 32 14 24 9ZM8 24 12 16 16 25 11 32ZM56 24 52 16 48 25 53 32ZM17 51 14 43 23 45 26 54ZM47 51 50 43 41 45 38 54Z', Z) + l('M32 21V14M42 28 48 25M38 40 41 45M26 40 23 45M22 28 16 25', Z, 2),
+  western: p('M8 40Q4 34 14 35L20 36C20 20 24 14 32 18 40 14 44 20 44 36L50 35Q60 34 56 40 46 48 32 48 18 48 8 40Z', H) + p('M20 31H44V37Q32 41 20 37Z', R) + ster(32, 34, 5, G) + c(47, 54, 7, Z) + c(47, 54, 3, S),
+  skeeball: r(13, 4, 38, 56, H, 5) + c(32, 20, 14, W) + c(32, 20, 10, R) + c(32, 20, 5, Z) + p('M22 60 27 36H37L42 60Z', g) + c(32, 51, 6, W),
+  // overig
+  kroon: p('M7 20 18 32 32 10 46 32 57 20 52 52H12Z', G) + r(12, 47, 40, 8, g, 2) + c(7, 18, 4, R) + c(32, 8, 5, R) + c(57, 18, 4, R),
+  dobbel: r(9, 9, 46, 46, W, 10) + c(22, 22, 5, R) + c(42, 22, 5, R) + c(32, 32, 5, R) + c(22, 42, 5, R) + c(42, 42, 5, R),
+  tv: r(5, 12, 54, 36, Z, 5) + r(9, 16, 46, 28, B, 2) + r(22, 50, 20, 5, s, 2) + ster(32, 30, 9, G),
+  dans: c(38, 10, 7, W) + l('M36 20 30 36 40 46 36 60M30 36 20 46 10 44M34 24 48 26 54 16M34 24 22 26 16 18', W, 6),
+  klaar: l('M12 34 26 48 53 17', W, 9),
+  onweer: p('M16 38Q4 38 6 28 8 20 17 21 21 8 35 11 45 13 46 22 59 22 58 32 57 38 48 38Z', S) + p('M34 34 22 50H31L27 62 43 45H34L39 34Z', G),
+  wifi: l('M8 26Q32 4 56 26M17 36Q32 22 47 36M25 45Q32 38 39 45', W, 5) + c(32, 54, 4, W),
+  blad: p('M10 54C6 24 24 6 56 8 58 40 40 58 14 50Z', N) + p('M56 8C58 40 40 58 14 50Z', n) + l('M8 60Q20 34 44 20M22 38 20 24M30 31 30 17M25 42 40 42M33 33 47 31', W, 3),
+  muziek: l('M22 48V14L52 8V42', W, 6) + p('M20 11 54 4V18L20 25Z', G) + `<ellipse cx="15" cy="49" rx="10" ry="8" fill="${R}" transform="rotate(-18 15 49)"/><ellipse cx="45" cy="43" rx="10" ry="8" fill="${R}" transform="rotate(-18 45 43)"/>`,
+  computer: r(6, 8, 52, 35, Z, 5) + r(10, 12, 44, 27, B, 2) + l('M17 20 24 26 17 32M28 33H38', W, 4) + p('M10 48H54L60 58H4Z', S) + r(14, 50, 36, 3, s, 1),
+  loop: l('M10 40Q10 14 32 14 54 14 54 34 54 52 34 52H22M30 42 20 52 30 62', G, 6),
+  links: p('M42 8 14 32 42 56Z', W), rechts: p('M22 8 50 32 22 56Z', W), omhoog: p('M8 44 32 14 56 44Z', W),
+  hendel: r(18, 48, 28, 12, D, 4) + l('M32 50V20', S, 7) + c(32, 15, 11, R) + c(28, 11, 3.5, '#ff9ba6'),
+  gas: r(20, 8, 24, 48, S, 6) + l('M26 18H38M26 27H38M26 36H38M26 45H38', s, 4),
+  rem: r(8, 18, 48, 28, S, 7) + l('M18 24V40M27 24V40M37 24V40M46 24V40', s, 4),
+  schieten: c(32, 32, 20, 'none', `stroke="${W}" stroke-width="5"`) + l('M32 4V18M32 46V60M4 32H18M46 32H60', W, 5) + c(32, 32, 4, R),
+  trap: p('M8 12H24V34Q38 38 54 40 60 44 58 52H8Z', W) + r(8, 50, 51, 7, Z, 3) + l('M28 34 33 28M36 37 40 31', R, 4),
+  beuk: p('M14 26Q14 14 28 14H44Q54 14 54 28 54 44 42 46H22Q12 46 12 36Z', R) + l('M24 16V28M33 15V28M42 15V28', D, 3) + r(20, 45, 24, 11, W, 3),
+  hengel: l('M8 58 44 8', H, 5) + l('M44 8V36', W, 2) + l('M44 36Q44 46 37 46 31 46 31 40', S, 4) + c(20, 42, 7, R),
+};
+export function icoon(naam, maat) { return `<svg class="ic" viewBox="0 0 64 64" ${maat ? `width="${maat}" height="${maat}"` : ''} aria-hidden="true">${I[naam] || I.ster}</svg>`; }
+export function svgBron(naam, maat = 256) { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${maat}" height="${maat}">${I[naam]}</svg>`); }
+export function laadPlaatje(naam, maat = 256) { return new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = svgBron(naam, maat); }); }
+export const ICONEN = Object.keys(I);
+export const QUIZ_ICONEN = [['boom', '#14804a'], ['ster', '#c9820a'], ['bal', '#c21d36'], ['klok', '#1d63b8']];
