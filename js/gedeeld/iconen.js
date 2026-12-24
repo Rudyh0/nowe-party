@@ -4,7 +4,7 @@ const c = (x, y, r, k, e = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${
 const r = (x, y, w, h, k, q = 3, e = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${k}" ${e}/>`;
 const p = (d, k, e = '') => `<path d="${d}" fill="${k}" ${e}/>`;
 const l = (d, k, w = 4) => `<path d="${d}" fill="none" stroke="${k}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-const t = (x, y, m, k, tekst) => `<text x="${x}" y="${y}" font-family="Bungee,Impact,sans-serif" font-size="${m}" text-anchor="middle" fill="${k}">${tekst}</text>`;
+const t = (x, y, m, k, tekst) => `<text x="${x}" y="${y}" font-family="Lilita,Impact,sans-serif" font-size="${m}" text-anchor="middle" fill="${k}">${tekst}</text>`;
 const ster = (x, y, q, k) => { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, z = i % 2 ? q * 0.45 : q; d += `${i ? 'L' : 'M'}${(x + Math.cos(a) * z).toFixed(1)} ${(y + Math.sin(a) * z).toFixed(1)}`; } return p(d + 'Z', k, `stroke="${k}" stroke-width="2" stroke-linejoin="round"`); };
 const blad = (x, y, q, k) => `<g transform="translate(${x} ${y}) scale(${q})">${p('M0 1C-.55 .62-.95 .15-.88-.38-.8-.95-.18-.98 0-.42.18-.98.8-.95.88-.38.95.15.55.62 0 1Z', k)}</g>`;
 
@@ -46,6 +46,13 @@ const I = {
   voetbal: c(32, 32, 26, W) + p('M32 21 42 28.5 38 40H26L22 28.5Z', Z) + p('M32 6 40 9 32 14 24 9ZM8 24 12 16 16 25 11 32ZM56 24 52 16 48 25 53 32ZM17 51 14 43 23 45 26 54ZM47 51 50 43 41 45 38 54Z', Z) + l('M32 21V14M42 28 48 25M38 40 41 45M26 40 23 45M22 28 16 25', Z, 2),
   western: p('M8 40Q4 34 14 35L20 36C20 20 24 14 32 18 40 14 44 20 44 36L50 35Q60 34 56 40 46 48 32 48 18 48 8 40Z', H) + p('M20 31H44V37Q32 41 20 37Z', R) + ster(32, 34, 5, G) + c(47, 54, 7, Z) + c(47, 54, 3, S),
   skeeball: r(13, 4, 38, 56, H, 5) + c(32, 20, 14, W) + c(32, 20, 10, R) + c(32, 20, 5, Z) + p('M22 60 27 36H37L42 60Z', g) + c(32, 51, 6, W),
+  teken: r(8, 10, 40, 34, W, 4) + l('M14 36Q20 20 27 30T41 20', '#2380e8', 4) + p('M30 50L50 24 58 30 38 56 28 59Z', G) + p('M50 24L54 19 62 25 58 30Z', R) + p('M28 59L30 50 38 56Z', '#2b1418'),
+  chat: p('M12 8H52Q58 8 58 14V38Q58 44 52 44H30L18 56V44H12Q6 44 6 38V14Q6 8 12 8Z', W) + c(21, 26, 4, '#2b1418') + c(32, 26, 4, '#2b1418') + c(43, 26, 4, '#2b1418'),
+  spring: c(22, 47, 13, R) + p('M9.5 44Q22 50 34.5 44L35 50Q22 56 9 50Z', W) + r(19, 31, 6, 5, G, 1) + c(41, 11, 7, W) + l('M41 19V33M41 23 29 17M41 23 53 17M41 33 32 40 24 33M41 33 50 38 57 31', W, 6) + l('M50 56H58M44 50H60', G, 4),
+  // quizonderwerpen
+  minecraft: r(8, 8, 48, 48, '#5fae4d', 2) + r(8, 26, 48, 30, H, 2) + r(8, 26, 8, 6, '#5fae4d', 0) + r(24, 26, 8, 10, '#5fae4d', 0) + r(40, 26, 8, 6, '#5fae4d', 0) + r(16, 40, 8, 8, '#6b3f20', 0) + r(36, 44, 8, 8, '#a87048', 0) + r(48, 36, 8, 8, '#6b3f20', 0) + r(16, 12, 8, 8, '#7fd06a', 0) + r(40, 14, 8, 6, '#4a9239', 0),
+  sport: p('M18 6H46V24Q46 40 32 42 18 40 18 24Z', G) + l('M18 11H8Q8 27 20 29M46 11H56Q56 27 44 29', G, 5) + r(28, 41, 8, 9, g, 0) + r(18, 50, 28, 8, R, 3) + ster(32, 22, 8, W),
+  youtube: r(4, 13, 56, 38, W, 9) + r(8, 17, 48, 30, Z, 6) + p('M26 23 43 32 26 41Z', G) + r(4, 54, 56, 5, s, 2) + r(4, 54, 30, 5, R, 2),
   // overig
   kroon: p('M7 20 18 32 32 10 46 32 57 20 52 52H12Z', G) + r(12, 47, 40, 8, g, 2) + c(7, 18, 4, R) + c(32, 8, 5, R) + c(57, 18, 4, R),
   dobbel: r(9, 9, 46, 46, W, 10) + c(22, 22, 5, R) + c(42, 22, 5, R) + c(32, 32, 5, R) + c(22, 42, 5, R) + c(42, 42, 5, R),

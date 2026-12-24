@@ -1,9 +1,17 @@
 // De hoofdpersonen: Eppo Eierbal (spelleider) en Douwe Rijtsma (de schurk).
 import { THREE, bouw, KLEUR, tint, doek, textuur, pompeblad, vlagTextuur, gloed, klem, TAU, zaadje, vlekSchaduw } from '../gedeeld/hulp.js';
 
+// Zweefplatforms: Douwe vliegt op een reusachtig pompeblêd, Eppo op een bakje van de snackbar.
+function zweefding(soort) {
+  const g = new THREE.Group(); if (soort === 'blad') { const s = new THREE.Shape(); s.moveTo(0, -1.5); s.bezierCurveTo(-0.9, -1.0, -1.55, -0.2, -1.42, 0.6); s.bezierCurveTo(-1.28, 1.5, -0.3, 1.56, 0, 0.72); s.bezierCurveTo(0.3, 1.56, 1.28, 1.5, 1.42, 0.6); s.bezierCurveTo(1.55, -0.2, 0.9, -1.0, 0, -1.5); g.add(bouw((b) => { b.vorm(s, 0.16, '#d8232f', { rx: Math.PI / 2, y: -0.11, r: 0.06, laag: 'glans' }); b.vorm(s, 0.05, '#ff6a78', { rx: Math.PI / 2, y: 0.0, sx: 0.84, sy: 0.84, laag: 'glans' }); for (let i = 0; i < 5; i++) b.tussen(new THREE.Vector3(0, 0.03, 0.9), new THREE.Vector3((i - 2) * 0.55, 0.03, -0.75 + Math.abs(i - 2) * 0.16), 0.03, '#ffd0d4', { seg: 5 }); })); }
+  else g.add(bouw((b) => { b.doos(2.0, 0.1, 1.5, '#fffaf0', { y: -0.08, r: 0.03 }); for (const q of [-1, 1]) { b.doos(2.2, 0.36, 0.09, '#fffaf0', { y: 0.06, z: q * 0.8, rx: q * 0.35, r: 0.03 }); b.doos(0.09, 0.36, 1.6, '#fffaf0', { y: 0.06, x: q * 1.06, rz: -q * 0.35, r: 0.03 }); } for (let i = 0; i < 8; i++) b.doos(0.16, 0.12, 0.1, i % 2 ? KLEUR.rood : '#fff', { x: -0.9 + i * 0.257, y: 0.0, z: 0.85, rx: 0.35, r: 0 }); b.tussen(new THREE.Vector3(0.9, 0.1, 0.5), new THREE.Vector3(1.35, 0.55, 0.8), 0.03, '#e8c98a', { seg: 5 }); }));
+  g.add(gloed(soort === 'blad' ? '#ff4d66' : '#ffe08a', 3.6, { y: -0.35, sterk: 0.5 })); g.visible = false; return g;
+}
 class Figuur {
   constructor() { this.obj = new THREE.Group(); this.t = 0; this.praat = false; this.gebaar = null; this.gebaarT = 0; this.stem = {}; }
   doe(g) { this.gebaar = g; this.gebaarT = 0; }
+  zweef(aan) { this.zweeft = !!aan; if (aan && !this.vliegding) { this.vliegding = zweefding(this.naam.startsWith('Douwe') ? 'blad' : 'bakje'); this.obj.add(this.vliegding); } if (this.vliegding) this.vliegding.visible = !!aan; }
+  zweefUpdate(dt) { this.zt = (this.zt || 0) + dt; const y = this.zweeft ? 0.16 + Math.sin(this.zt * 1.9) * 0.09 : 0, k = this.zweeft ? Math.sin(this.zt * 1.3) * 0.03 : 0; this.wip.position.y += y; if (this.vliegding) { this.vliegding.position.y = y; this.vliegding.rotation.z = k; this.vliegding.rotation.x = k * 0.7; if (this.zweeft) for (const c of this.obj.children) if (c.renderOrder === 1 && c !== this.vliegding) c.visible = false; } }
 }
 
 // ---------------------------------------------------------------- Eppo: een gefrituurde eierbal met een hap eruit
@@ -46,7 +54,7 @@ export class Eppo extends Figuur {
     let L = [-1.15, 0, -0.12], R = [0, 0, 0.35 + Math.sin(t * 4) * 0.1];
     if (g === 'wijs') R = [-0.5, 0, 1.85 + Math.sin(t * 9) * 0.06]; else if (g === 'juich') { R = [0, 0, 2.7 + Math.sin(t * 14) * 0.2]; this.wip.position.y += Math.abs(Math.sin(t * 9)) * 0.22; } else if (g === 'schrik') { R = [-0.3, 0, 2.5]; L = [-0.3, 0, -2.5]; this.lijf.position.x = Math.sin(t * 60) * 0.02; this.ogen.forEach((o) => o.scale.set(1.2, 1.25, 1)); } else if (g === 'schud') this.lijf.rotation.y = Math.sin(t * 8) * 0.35; else if (this.praat) R = [-0.6 + Math.sin(t * 4.3) * 0.35, 0, 0.75 + Math.sin(t * 5.1) * 0.35];
     if (g !== 'schrik') { this.lijf.position.x = 0; this.ogen.forEach((o) => { o.scale.x = 1; }); }
-    const f = 1 - Math.exp(-dt * 12), z = (a, d) => { a.rotation.x += (d[0] - a.rotation.x) * f; a.rotation.y += (d[1] - a.rotation.y) * f; a.rotation.z += (d[2] - a.rotation.z) * f; }; z(this.arm[0], L); z(this.arm[1], R);
+    const f = 1 - Math.exp(-dt * 12), z = (a, d) => { a.rotation.x += (d[0] - a.rotation.x) * f; a.rotation.y += (d[1] - a.rotation.y) * f; a.rotation.z += (d[2] - a.rotation.z) * f; }; z(this.arm[0], L); z(this.arm[1], R); this.zweefUpdate(dt);
   }
 }
 
@@ -83,16 +91,16 @@ export class Douwe extends Figuur {
     this.mond = new THREE.Group(); this.mond.position.set(0, 0.015, 0.505); this.mond.add(bouw((b) => { b.bol(0.14, '#4d0d14', { sy: 0.6, sz: 0.4 }); b.doos(0.17, 0.035, 0.03, '#fff', { y: 0.05, z: 0.035, r: 0.01 }); b.doos(0.04, 0.036, 0.034, KLEUR.goud, { x: 0.04, y: 0.05, z: 0.037, r: 0.008, laag: 'metaal' }); })); hoofd.add(this.mond);
     hoofd.add(bouw((b) => { b.cil(0.034, 0.03, 0.26, '#6b3d1e', { x: -0.17, y: 0.0, z: 0.62, rx: 1.35, rz: 0.25 }); b.bol(0.036, '#ff5a1f', { x: -0.235, y: 0.03, z: 0.745, laag: 'gloei' }); })); this.vuur = gloed('#ff7a2f', 0.3, { x: -0.235, y: 0.03, z: 0.76, sterk: 0.8 }); hoofd.add(this.vuur);
     // armen met witte handschoenen; links een wandelstok
-    const am = stof(0.8, 0.8); this.arm = [-1, 1].map((s) => { const g = new THREE.Group(); g.position.set(s * 0.86, 0.95, 0.05); const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.52, 6, 16), am); m.position.y = -0.36; m.castShadow = true; g.add(m); g.add(bouw((b) => { b.cil(0.17, 0.17, 0.1, '#fff', { y: -0.74 }); b.bol(0.16, '#fdfdfd', { y: -0.88 }); b.bol(0.06, '#fdfdfd', { x: -s * 0.12, y: -0.82, z: 0.08 }); b.bol(0.05, ['#ffc53d', '#ff3d6a'][s > 0 ? 1 : 0], { x: s * 0.03, y: -0.92, z: 0.14, laag: 'glans' }); if (s < 0) { b.cil(0.026, 0.026, 1.15, '#17161c', { y: -0.95, z: 0.16, rx: -0.12, laag: 'glans' }); b.bol(0.09, KLEUR.goud, { y: -0.4, z: 0.1, laag: 'metaal' }); } })); lijf.add(g); return g; });
+    const am = stof(0.8, 0.8); this.arm = [-1, 1].map((s) => { const g = new THREE.Group(); g.position.set(s * 0.93, 0.93, 0.08); const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.52, 6, 16), am); m.position.y = -0.36; m.castShadow = true; g.add(m); g.add(bouw((b) => { b.cil(0.17, 0.17, 0.1, '#fff', { y: -0.74 }); b.bol(0.16, '#fdfdfd', { y: -0.88 }); b.bol(0.06, '#fdfdfd', { x: -s * 0.12, y: -0.82, z: 0.08 }); b.bol(0.05, ['#ffc53d', '#ff3d6a'][s > 0 ? 1 : 0], { x: s * 0.03, y: -0.92, z: 0.14, laag: 'glans' }); if (s < 0) { b.cil(0.026, 0.026, 1.15, '#17161c', { y: -0.95, z: 0.16, rx: -0.12, laag: 'glans' }); b.bol(0.09, KLEUR.goud, { y: -0.4, z: 0.1, laag: 'metaal' }); } })); lijf.add(g); return g; });
     this.been = [-1, 1].map((s) => { const g = new THREE.Group(); g.position.set(s * 0.36, 0.6, 0); g.add(bouw((b) => { b.staaf(0.2, 0.2, '#17161c', { y: -0.2 }); b.doos(0.34, 0.2, 0.52, '#17161c', { y: -0.49, z: 0.08, r: 0.09, laag: 'glans' }); b.doos(0.3, 0.09, 0.2, '#fff', { y: -0.44, z: 0.02, r: 0.03 }); })); wip.add(g); return g; });
     this.obj.add(vlekSchaduw(1.35)); this.rook = 0;
   }
   update(dt, deeltjes) {
     this.t += dt; this.gebaarT += dt; const t = this.t, g = this.gebaarT < 3 ? this.gebaar : null, lach = g === 'lach', p = this.praat ? 0.5 + 0.5 * Math.sin(t * 15) * Math.sin(t * 5.3) : lach ? 0.5 + 0.5 * Math.sin(t * 34) : 0;
     this.lijf.scale.set(1 + Math.sin(t * 2.2) * 0.014, 1 - Math.sin(t * 2.2) * 0.01, 1 + Math.sin(t * 2.2) * 0.014); this.wip.position.y = lach ? Math.abs(Math.sin(t * 17)) * 0.06 : 0; this.lijf.rotation.z = Math.sin(t * 1.4) * 0.03; this.hoofd.rotation.set(lach ? -0.28 : 0.04 + p * 0.05, Math.sin(t * 0.8) * 0.16, Math.sin(t * 1.1) * 0.05); this.mond.scale.y = 0.3 + (this.praat || lach ? p * 1.15 : 0.12); const kn = t % 4.3 < 0.12 ? 0.1 : 1; this.ogen.forEach((o) => { o.scale.y = lach ? 0.35 : kn; });
-    let L = [-0.55, 0, -0.35], R = [0, 0, 0.45 + Math.sin(t * 2) * 0.05]; if (g === 'wijs') R = [-1.5, 0, 0.15 + Math.sin(t * 8) * 0.04]; else if (g === 'boos') { R = [-2.4 + Math.sin(t * 22) * 0.2, 0, 0.3]; this.lijf.position.x = Math.sin(t * 50) * 0.02; } else if (g === 'spreid') { R = [-0.4, 0, 1.5]; L = [-0.4, 0, -1.5]; } else if (this.praat) R = [-0.8 + Math.sin(t * 3.3) * 0.4, 0, 0.55 + Math.sin(t * 2.7) * 0.25]; if (g !== 'boos') this.lijf.position.x = 0;
+    let L = [-0.6, 0, -0.52], R = [0, 0, 0.62 + Math.sin(t * 2) * 0.05]; if (g === 'wijs') R = [-1.5, 0, 0.15 + Math.sin(t * 8) * 0.04]; else if (g === 'boos') { R = [-2.4 + Math.sin(t * 22) * 0.2, 0, 0.3]; this.lijf.position.x = Math.sin(t * 50) * 0.02; } else if (g === 'spreid') { R = [-0.4, 0, 1.5]; L = [-0.4, 0, -1.5]; } else if (this.praat) R = [-0.8 + Math.sin(t * 3.3) * 0.4, 0, 0.55 + Math.sin(t * 2.7) * 0.25]; if (g !== 'boos') this.lijf.position.x = 0;
     const f = 1 - Math.exp(-dt * 10), z = (a, d) => { a.rotation.x += (d[0] - a.rotation.x) * f; a.rotation.z += (d[2] - a.rotation.z) * f; }; z(this.arm[0], L); z(this.arm[1], R); this.brauw.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * (g === 'boos' ? 0.6 : lach ? 0.1 : 0.36); });
-    this.vuur.material.opacity = 0.55 + Math.sin(t * 9) * 0.25; this.rook -= dt; if (deeltjes && this.rook < 0 && this.obj.visible) { this.rook = 0.22; const v = new THREE.Vector3(); this.vuur.getWorldPosition(v); deeltjes.spuit({ pos: v, soort: 'rook', n: 1, snel: 0.12, maat: 0.22 * this.obj.scale.x, kleur: '#c9d2dd', leven: 1.8, op: 0.35, alfa: 0.3 }); }
+    this.vuur.material.opacity = 0.55 + Math.sin(t * 9) * 0.25; this.rook -= dt; if (deeltjes && this.rook < 0 && this.obj.visible) { this.rook = 0.22; const v = new THREE.Vector3(); this.vuur.getWorldPosition(v); deeltjes.spuit({ pos: v, soort: 'rook', n: 1, snel: 0.12, maat: 0.22 * this.obj.scale.x, kleur: '#c9d2dd', leven: 1.8, op: 0.35, alfa: 0.3 }); } this.zweefUpdate(dt);
   }
 }
 export { vlagTextuur, klem };

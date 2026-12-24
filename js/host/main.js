@@ -13,7 +13,7 @@ import { Spel } from './spel.js';
 
 class App {
   constructor() {
-    this.motor = new Motor($('doek')); this.klok = this.motor.klok; ui.klok = this.klok; this.groep = new Groep(this.klok); this.dialoog = new Dialoog(this.klok, this.groep); this.fase = 'titel'; this.qrZicht = false;
+    this.motor = new Motor($('doek')); this.klok = this.motor.klok; ui.klok = this.klok; this.groep = new Groep(this.klok); this.dialoog = new Dialoog(this.klok, this.groep); this.fase = 'titel'; this.qrZicht = false; try { this.potjes = Number(localStorage.getItem('nowe-potjes')) || 0; } catch { this.potjes = 0; }
     this.regels = standaardRegels(); this.luisteraars(); this.knoppen(); this.titel();
   }
 
@@ -24,8 +24,8 @@ class App {
     L.eruit = (s) => { this.lobby?.haalWeg(s); if (this.fase === 'lobby') this.plekken(); this.spel?.eruit?.(s); };
     L.weg = () => { if (this.fase === 'lobby') this.plekken(); this.spel?.strip?.(); }; L.terug = () => { if (this.fase === 'lobby') this.plekken(); this.spel?.strip?.(); };
     L.ready = (s, aan) => { if (this.fase !== 'lobby' || !s.pop || !this.lobby.magKlaar) return; s.klaar = aan; geluid.fx(aan ? 'klaar' : 'klik'); this.groep.bij(s, { klaar: aan }); this.plekken(); };
-    L.knop = (s, k) => { if (this.fase === 'lobby') this.lobby.knop(s, k); else this.spel?.knop?.(s, k); }; L.los = (s, k) => this.spel?.los?.(s, k); L.richt = (s, x, y) => this.spel?.richt?.(s, x, y); L.gooi = (s, d) => this.spel?.actief?.gooi?.(s, d);
-    L.emote = (s, id) => { if (this.fase === 'lobby') this.lobby.emote(s, id); }; L.druk = (s) => { if (this.dialoog.leider === s) this.dialoog.druk(); };
+    L.knop = (s, k) => { if (this.fase === 'lobby') this.lobby.knop(s, k); else this.spel?.knop?.(s, k); }; L.los = (s, k) => this.spel?.los?.(s, k); L.richt = (s, x, y) => this.spel?.richt?.(s, x, y); L.gooi = (s, d) => this.spel?.actief?.gooi?.(s, d); L.teken = (s, d) => this.spel?.actief?.streek?.(s, d); L.raad = (s, t) => this.spel?.actief?.raad?.(s, t);
+    L.emote = (s, id) => { if (this.fase === 'lobby') this.lobby.emote(s, id); else this.spel?.emote?.(s, id); }; L.over = (s) => { if (this.dialoog.leider === s) this.spel?.overslaan?.(); }; L.druk = (s) => { if (this.dialoog.leider === s) this.dialoog.druk(); };
     L.verbinding = (aan) => { $('offline').hidden = aan; }; L.opnieuw = () => this.spel?.opnieuw?.(); L.nieuweCode = () => { if (this.fase === 'lobby') this.toonCode(); };
     L.fout = (m) => { if (m.t === 'overgenomen') { this.groep.lijn?.stop(); this.klok.pauze = true; ui.banner('Geopend in een ander venster', 'Het spel loopt daar verder.', Infinity); } else alert(m.melding); }; L.klaarTel = (n, van) => ui.uitlegVoet(`${n} van ${van} klaar`);
   }
@@ -34,6 +34,7 @@ class App {
     const fx = () => geluid.fx('klik'); addEventListener('pointerdown', () => geluid.start()); addEventListener('keydown', (e) => { geluid.start(); if (e.target.tagName === 'INPUT') return; if (e.key === 'm') { geluid.stil = !geluid.stil; geluid.zetVolume(); } else if (e.key === 'f') this.vol(); else if (e.key === ' ' || e.key === 'Enter') { if (e.target.tagName !== 'BUTTON') this.dialoog.druk(); } });
     $('nieuw').onclick = () => { fx(); this.kiesRegels(); }; $('terug').onclick = () => { fx(); this.titel(); }; $('open').onclick = () => { fx(); this.openLobby(); };
     $('botbij').onclick = () => { fx(); if (this.ruimte() > 0) this.groep.bot(); this.plekken(); };
+    $('overslaan').onclick = () => { fx(); this.spel?.overslaan?.(); };
     const M = $('menu'); $('tandwiel').onclick = () => { fx(); $('volMuziek').value = geluid.vol.muziek; $('volEffect').value = geluid.vol.effect; this.menuSpelers(); $('stoppen').hidden = this.fase === 'titel'; this.klok.pauze = this.fase === 'spel'; M.showModal(); }; M.addEventListener('close', () => { this.klok.pauze = false; }); $('menuDicht').onclick = () => M.close(); $('volMuziek').oninput = (e) => geluid.zetVolume({ muziek: Number(e.target.value) }); $('volEffect').oninput = (e) => { geluid.zetVolume({ effect: Number(e.target.value) }); fx(); }; $('volscherm').onclick = () => this.vol();
     let zeker = false; $('stoppen').onclick = () => { if (!zeker) { zeker = true; $('stoppen').textContent = 'Zeker weten?'; setTimeout(() => { zeker = false; $('stoppen').textContent = 'Spel stoppen'; }, 3000); return; } location.reload(); };
     addEventListener('beforeunload', (e) => { if (this.fase === 'spel' && !zeker) e.preventDefault(); });
@@ -57,7 +58,7 @@ class App {
 
   // ---------------------------------------------------------------- lobby
   async openLobby() {
-    this.fase = 'lobby'; this.laag('lobbyhud'); this.lobby.vasteCamera = false; this.qrZicht = true; geluid.muziek('lobby'); geluid.sfeer('casino'); this.plekken(); $('code').textContent = '····';
+    this.fase = 'lobby'; this.laag('lobbyhud'); this.lobby.vasteCamera = false; this.qrZicht = true; geluid.muziek('lobby'); geluid.sfeer('casino'); setTimeout(() => geluid.alvast('bord', 'show', 'spanning', 'douwe', 'quiz', 'gok'), 6000); this.plekken(); $('code').textContent = '····';
     if (!this.groep.lijn) await this.groep.open(this.regels.spelers); else this.groep.lijn.stuur({ t: 'max', max: this.regels.spelers });
     this.groep.slot(false); await this.toonCode(); for (let i = 0; i < this.regels.bots; i++) { await this.klok.wacht(0.5); if (this.fase === 'lobby' && this.ruimte() > 0) this.groep.bot(); } this.wachtLobby();
   }
@@ -82,5 +83,5 @@ class App {
   async terugNaarLobby() { await ui.gordijn(async () => { this.spel.weg(); this.spel = null; ui.alles_weg(); ui.stripUit(); ui.ronde(null); this.groep.inSpel = false; this.lobby.weg(); this.lobby = new Lobby(this); this.motor.zet(this.lobby); this.fase = 'lobby'; this.laag('lobbyhud'); this.qrZicht = true; this.groep.slot(false); this.lobby.magKlaar = false; geluid.muziek('lobby'); geluid.sfeer('casino'); for (const s of this.groep.lijst.slice()) { s.klaar = false; s.nieuw(); if (s.pop) this.lobby.zetSpeler(s); } this.groep.laatsteStatus.clear(); this.groep.status(); this.plekken(); }); this.wachtLobby(); }
 }
 
-async function start() { await Promise.all([document.fonts.load('40px Bungee'), document.fonts.load('600 20px Fredoka')].map((p) => p.catch(() => {}))); window.nowe = new App(); }
+async function start() { await Promise.all([document.fonts.load('40px Lilita')].map((p) => p.catch(() => {}))); window.nowe = new App(); }
 start();

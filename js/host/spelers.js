@@ -46,6 +46,9 @@ export class Groep {
       case 'pop': { const naam = schoonNaam(d.naam); if (!naam) return; s.naam = this.uniek(naam, s); s.pop = schoonPop(d.pop); this.laatsteStatus.delete(s); this.stuurStatus(s); this.luister.pop?.(s); break; }
       case 'emote': this.luister.emote?.(s, String(d.id)); break;
       case 'ready': this.luister.ready?.(s, !!d.aan); break;
+      case 'teken': this.luister.teken?.(s, d); break;
+      case 'raad': this.luister.raad?.(s, String(d.tekst ?? '').slice(0, 60)); break;
+      case 'over': this.luister.over?.(s); break;
       case 'opnieuw': this.luister.opnieuw?.(s); break;
       default: {
         if (d.v === undefined || d.v === null) { if (d.a === 'druk') this.luister.druk?.(s); else if (d.a === 'gooi') this.luister.gooi?.(s, d); return; }
@@ -62,7 +65,7 @@ export class Groep {
   tril(s, p = 40) { this.naar(s, { t: 'tril', p }); }
   meld(s, tekst) { this.naar(s, { t: 'melding', tekst }); }
   allen(d, behalve = null) { for (const s of this.lijst) if (s !== behalve && s.pop) this.scherm(s, d); }
-  kijk(titel, tekst = 'Kijk naar het grote scherm.', ic = 'tv', behalve = null) { this.allen({ s: 'wacht', titel, tekst, ic }, behalve); }
+  kijk(titel, tekst = 'Kijk naar het grote scherm.', ic = 'tv', behalve = null) { this.allen({ s: 'wacht', titel, tekst, ic, dans: this.inSpel ? 1 : undefined }, behalve); }
   stuurStatus(s, inSpel = this.inSpel) { if (s.bot) return; const d = { naam: s.naam, kleur: s.kleur, munten: inSpel ? s.munten : null, plek: inSpel ? this.plek(s) : 0 }, j = JSON.stringify(d); if (this.laatsteStatus.get(s) === j) return; this.laatsteStatus.set(s, j); this.naar(s, { t: 'status', ...d }); }
   status() { for (const s of this.lijst) if (s.pop) this.stuurStatus(s); }
   plek(s) { return 1 + this.lijst.filter((x) => x.pop && x.munten > s.munten).length; }

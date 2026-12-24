@@ -12,6 +12,7 @@ let lijn = null, huidig = null, laatsteJson = '', meldTimer = null, hostWeg = fa
 
 function toon(d) {
   const j = JSON.stringify(d); if (j === laatsteJson && huidig) return; laatsteJson = j;
+  if (d.s === 'wacht' && d.dans && huidig?.dans) { huidig.bij({ titel: '', tekst: '', ...d }); return; }   // blijf lekker dansen als alleen de tekst verandert
   try { huidig?.weg?.(); } catch (e) { console.error(e); }
   $('scherm').innerHTML = ''; const f = SCHERMEN[d.s]; if (!f) return; huidig = f($('scherm'), d, (m) => lijn?.stuur({ t: 'in', ...m })) || {};
 }

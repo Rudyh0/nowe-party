@@ -4,24 +4,40 @@ import { icoon, QUIZ_ICONEN } from '../gedeeld/iconen.js';
 import { EMOTES } from '../gedeeld/onderdelen.js';
 import { el, esc, joystick, knop, veeg, tril } from './bediening.js';
 import { maker } from './maker.js';
+import { podiumpje } from './podiumpje.js';
+import { teken, raad } from './tekenen.js';
 
 const kop = (d) => (d.titel || d.sub ? `<div class="kop">${d.titel ? `<h2>${esc(d.titel)}</h2>` : ''}${d.sub ? `<p>${esc(d.sub)}</p>` : ''}</div>` : '');
 const tijdbalk = (s) => (s ? `<div class="balkje"><i></i></div>` : '');
 function loopTijd(root, s) { const i = root.querySelector('.balkje i'); if (i && s) i.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: s * 1000, fill: 'forwards' }); }
 
-function wacht(root, d) {
+function wacht(root, d, stuur) {
+  if (d.dans) return wachtdans(root, d, stuur);
   const b = el(`<div class="blad midden"><div class="groot-ic">${icoon(d.ic || 'tv')}</div><h1></h1><p></p></div>`); root.append(b); const zet = (q) => { if (q.titel !== undefined) b.querySelector('h1').textContent = q.titel; if (q.tekst !== undefined) b.querySelector('p').textContent = q.tekst; if (q.ic) b.querySelector('.groot-ic').innerHTML = icoon(q.ic); }; zet({ titel: '', tekst: '', ...d });
   return { bij: zet };
 }
+// Wachten met iets te doen: je eigen poppetje laten dansen. Iedereen ziet het op het grote scherm.
+function wachtdans(root, d, stuur) {
+  const b = el(`<div class="blad wachtdans"><div class="wd-kop"><div class="wd-ic"></div><div><h2></h2><p></p></div></div><div class="wd-podium"></div><div class="wd-dansjes"></div></div>`); root.append(b); const zet = (q) => { if (q.titel !== undefined) b.querySelector('h2').textContent = q.titel; if (q.tekst !== undefined) b.querySelector('p').textContent = q.tekst; if (q.ic) b.querySelector('.wd-ic').innerHTML = icoon(q.ic); }; zet({ titel: '', tekst: '', ic: 'tv', ...d });
+  let P = null, weg = false; const later = setTimeout(() => { if (!weg) P = podiumpje(b.querySelector('.wd-podium')); }, 350);
+  for (const [id, naam] of EMOTES) { const k = el(`<button>${esc(naam)}</button>`); k.onclick = () => { tril(18); stuur({ a: 'emote', id }); P?.dans(id); b.querySelectorAll('.aan').forEach((x) => x.classList.remove('aan')); k.classList.add('aan'); setTimeout(() => k.classList.remove('aan'), 4000); }; b.querySelector('.wd-dansjes').append(k); }
+  return { dans: true, bij: zet, weg() { weg = true; clearTimeout(later); P?.weg(); } };
+}
+// Dobbelen: de grote knop, plus een joystick om eerst over het bord te kijken.
+function gooi(root, d, stuur) {
+  const b = el(`<div class="blad gooi"><div class="kop"><h2>${esc(d.titel || '')}</h2><p>${esc(d.sub || '')}</p></div><button class="mega">${icoon(d.ic || 'dobbel')}<span>${esc(d.tekst || 'Gooi!')}</span></button><div class="kijkrij"><div class="stickzone"></div><button class="knop stil terug" disabled>Terug naar mij</button></div><p class="hint">Kijk eerst rond met de joystick</p></div>`); root.append(b); let klaar = false; const t = b.querySelector('.terug');
+  const js = joystick(b.querySelector('.stickzone'), (x, y) => { if (klaar) return; if (x || y) t.disabled = false; stuur({ a: 'joy', x, y }); }); t.onclick = () => { t.disabled = true; tril(12); stuur({ a: 'knop', k: 'B', neer: 1 }); };
+  knop(b.querySelector('.mega'), () => { if (klaar) return; klaar = true; b.querySelector('.mega').style.filter = 'saturate(.4) brightness(.8)'; tril(25); stuur({ a: 'druk', v: d.v }); }); return { weg() { js.stop(); } };
+}
 function drukknop(root, d, stuur) {   // één grote knop
-  const b = el(`<div class="blad midden zij"><div><h1>${esc(d.titel || '')}</h1><p style="margin-top:10px">${esc(d.sub || '')}</p></div><button class="mega">${d.ic ? icoon(d.ic) : ''}<span>${esc(d.tekst || 'Druk!')}</span></button></div>`); root.append(b); let klaar = false;
+  const b = el(`<div class="blad midden zij"><div><h1>${esc(d.titel || '')}</h1><p style="margin-top:10px">${esc(d.sub || '')}</p></div><button class="mega">${d.ic ? icoon(d.ic) : ''}<span>${esc(d.tekst || 'Druk!')}</span></button>${d.over ? '<button class="knop stil over">Uitleg overslaan</button>' : ''}</div>`); root.append(b); let klaar = false; const ov = b.querySelector('.over'); if (ov) ov.onclick = () => { ov.disabled = true; tril(20); stuur({ a: 'over' }); };
   knop(b.querySelector('.mega'), () => { if (klaar) return; if (!d.vaak) { klaar = true; b.querySelector('.mega').style.filter = 'saturate(.4) brightness(.8)'; } tril(d.vaak ? 8 : 25); stuur({ a: 'druk', v: d.v }); });
   return { bij(q) { if (q.sub !== undefined) b.querySelector('p').textContent = q.sub; if (q.titel !== undefined) b.querySelector('h1').textContent = q.titel; } };
 }
 function keuze(root, d, stuur) {
-  const n = d.opties.length, b = el(`<div class="blad">${kop(d)}<div class="opties ${d.twee ? 'twee' : n < 3 ? 'een' : n < 6 ? 'vier' : 'veel'}"></div>${tijdbalk(d.tijd)}</div>`), l = b.querySelector('.opties'); root.append(b); let klaar = false;
+  const n = d.opties.length, b = el(`<div class="blad">${kop(d)}<div class="opties ${d.twee ? 'twee' : n < 3 ? 'een' : n < 6 ? 'vier' : 'veel'}"></div>${d.stick ? '<div class="kijkrij klein"><div class="stickzone"></div><p class="hint">Kijk rond voor je kiest</p></div>' : ''}${tijdbalk(d.tijd)}</div>`), l = b.querySelector('.opties'); root.append(b); let klaar = false; const js = d.stick ? joystick(b.querySelector('.stickzone'), (x, y) => stuur({ a: 'joy', x, y })) : null;
   d.opties.forEach((o, i) => { const k = el(`<button class="optie">${o.ic || o.kleur ? `<span class="vak" ${o.kleur ? `style="background:${esc(o.kleur)}"` : ''}>${o.ic ? icoon(o.ic) : ''}</span>` : ''}<span><b>${esc(o.naam)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span></button>`); k.onclick = () => { if (klaar) return; klaar = true; tril(20); [...l.children].forEach((x, j) => x.classList.add(j === i ? 'raak' : 'weg')); stuur({ a: 'kies', i, v: d.v }); }; l.append(k); });
-  loopTijd(b, d.tijd); return {};
+  loopTijd(b, d.tijd); return { weg() { js?.stop(); } };
 }
 function quiz(root, d, stuur) {
   const b = el(`<div class="blad"><div class="quizvraag">${esc(d.vraag)}</div><div class="opties twee"></div>${tijdbalk(d.tijd)}</div>`), l = b.querySelector('.opties'); root.append(b); let klaar = false; l.style.maxHeight = 'none';
@@ -79,7 +95,7 @@ function slot(root, d, stuur) {
 }
 function kras(root, d, stuur) {
   const b = el(`<div class="blad">${kop(d)}<div class="krasveld"><div class="kraslot"><div class="onder">${d.vakken.map((v) => `<div>${icoon(v)}</div>`).join('')}</div><canvas></canvas></div></div></div>`); root.append(b); const lot = b.querySelector('.kraslot'), c = lot.querySelector('canvas'), x = c.getContext('2d', { willReadFrequently: true }), open = new Set(d.open || []); let vorig = null;
-  requestAnimationFrame(() => { const n = c.clientWidth || 300, pr = Math.min(2, devicePixelRatio || 1); c.width = c.height = n * pr; x.scale(pr, pr); const g = x.createLinearGradient(0, 0, n, n); g.addColorStop(0, '#dfe5ec'); g.addColorStop(0.5, '#aab4c0'); g.addColorStop(1, '#d5dce4'); x.fillStyle = g; x.fillRect(0, 0, n, n); x.fillStyle = 'rgba(40,50,70,.28)'; x.font = `${n * 0.066}px Bungee, Impact`; x.textAlign = 'center'; for (let i = 0; i < 7; i++) x.fillText('DOUWE  DOUWE  DOUWE', n / 2 + (i % 2 ? 18 : -18), n * (0.1 + i * 0.145)); x.globalCompositeOperation = 'destination-out'; x.lineWidth = n * 0.145; x.lineCap = 'round'; open.forEach(maakOpen); });
+  requestAnimationFrame(() => { const n = c.clientWidth || 300, pr = Math.min(2, devicePixelRatio || 1); c.width = c.height = n * pr; x.scale(pr, pr); const g = x.createLinearGradient(0, 0, n, n); g.addColorStop(0, '#dfe5ec'); g.addColorStop(0.5, '#aab4c0'); g.addColorStop(1, '#d5dce4'); x.fillStyle = g; x.fillRect(0, 0, n, n); x.fillStyle = 'rgba(40,50,70,.28)'; x.font = `${n * 0.066}px Lilita, Impact`; x.textAlign = 'center'; for (let i = 0; i < 7; i++) x.fillText('DOUWE  DOUWE  DOUWE', n / 2 + (i % 2 ? 18 : -18), n * (0.1 + i * 0.145)); x.globalCompositeOperation = 'destination-out'; x.lineWidth = n * 0.145; x.lineCap = 'round'; open.forEach(maakOpen); });
   function maakOpen(i) { const n = c.clientWidth, s = n / 3; x.clearRect((i % 3) * s, Math.floor(i / 3) * s, s, s); }
   function check() { const n = c.width, s = Math.floor(n / 3); for (let i = 0; i < 9; i++) { if (open.has(i)) continue; const im = x.getImageData((i % 3) * s, Math.floor(i / 3) * s, s, s).data; let leeg = 0, tot = 0; for (let q = 3; q < im.length; q += 4 * 31) { tot++; if (im[q] < 40) leeg++; } if (leeg / tot > 0.42) { open.add(i); maakOpen(i); tril(20); stuur({ a: 'kras', i, v: d.v }); } } }
   const pt = (e) => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }; c.addEventListener('pointerdown', (e) => { vorig = pt(e); try { c.setPointerCapture(e.pointerId); } catch { /* mag */ } e.preventDefault(); }); let tel = 0; c.addEventListener('pointermove', (e) => { if (!vorig) return; const p = pt(e); x.beginPath(); x.moveTo(...vorig); x.lineTo(...p); x.stroke(); vorig = p; if (++tel % 4 === 0) { tril(4); check(); } }); for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, () => { if (vorig) { vorig = null; check(); } });
@@ -92,4 +108,4 @@ function eind(root, d, stuur) {
   const b = el(`<div class="blad midden"><div class="groot-ic">${icoon(d.plek === 1 ? 'kroon' : 'munt')}</div><h1>${esc(d.titel)}</h1><p>${esc(d.tekst)}</p>${d.leider ? '<div style="display:grid;gap:14px;margin-top:10px"><button class="knop">Nog een potje</button></div>' : ''}</div>`); root.append(b); const k = b.querySelector('.knop'); if (k) k.onclick = () => { k.disabled = true; stuur({ a: 'opnieuw' }); }; return {};
 }
 
-export const SCHERMEN = { maker, wacht, knop: drukknop, keuze, quiz, uitleg, pad, richt, veeg: veegscherm, blackjack, slot, kras, toto, eind };
+export const SCHERMEN = { maker, wacht, gooi, knop: drukknop, keuze, quiz, uitleg, pad, richt, veeg: veegscherm, blackjack, slot, kras, toto, eind, teken, raad };

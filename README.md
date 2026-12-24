@@ -60,7 +60,9 @@ Op het grote scherm: `F` volledig scherm, `M` geluid uit, spatie of Enter om een
 | Teksten van Eppo en Douwe | `js/host/teksten.js` |
 | Spelregels en standaardwaarden | `js/host/regels.js` |
 | Route en tegels van het bord | `js/host/bordplan.js` |
-| Muziek | `js/host/liedjes.js` |
+| Melodieën | `js/host/liedjes.js` |
+| Arrangementen | `gereedschap/geluid/arrangementen.py` |
+| Geluidsbestanden | `assets/geluid/` |
 | Kleding, haar, objecten, dansjes | `js/gedeeld/onderdelen.js` |
 | Nieuwe minigame | een klasse in `js/host/minigames/`, en een regel in `index.js` daar |
 
@@ -76,6 +78,6 @@ Open `http://localhost:8000`. De QR-code gebruikt dan het adres van je computer 
 
 - HTML, CSS en JavaScript-modules zonder bouwstap. Het hele spel draait in de browser van het grote scherm.
 - `server/nowe_party.py`: Python 3 zonder extra pakketten en zonder database. Geeft alleen berichten door tussen het grote scherm en de telefoons.
-- Muziek en geluiden worden ter plekke gemaakt met WebAudio. De kerstmelodieën zijn rechtenvrij, de rest is voor dit spel geschreven.
+- Muziek en geluiden staan in `assets/geluid/`. Herkomst en naamsvermelding staan in [GELUID.md](GELUID.md). Lukt het laden niet, dan speelt een ingebouwde synthesizer.
 - `lib/three.js` is three.js met een paar uitbreidingen, samengevoegd met esbuild. Licenties staan in `lib/`.
 - Tests: `python3 tests/test_server.py`

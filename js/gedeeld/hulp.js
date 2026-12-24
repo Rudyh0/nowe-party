@@ -35,6 +35,12 @@ export const KLEUR = {
 export const MAX_SPELERS = 12;
 export const SPELERKLEUR = ['#ff3d4f', '#2f9bff', '#ffc21f', '#23c268', '#ff7ac0', '#ff8a24', '#9a6bff', '#18d3d0', '#a7dd2f', '#a8623a', '#8fa3b8', '#2a3f9e'];
 
+// Zachte lichtrand langs alle ronde vormen (niet op vloeren): geeft alles een speelgoedachtige, knusse look.
+THREE.MeshStandardMaterial.prototype.onBeforeCompile = function (s) {
+  s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ vec3 op_ = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); float rand_ = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.4) * (1.0 - smoothstep(0.7, 0.98, dot(normal, op_))); outgoingLight += (diffuseColor.rgb * 0.55 + vec3(0.10, 0.09, 0.13)) * rand_ * 0.6; }
+#include <opaque_fragment>`);
+};
+
 // ---------------------------------------------------------------- materialen (gedeeld)
 
 export const MAT = {
@@ -70,6 +76,7 @@ function geo(sleutel, maak) {
 
 const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _v = new THREE.Vector3(), _n3 = new THREE.Matrix3();
 
+export const DETAIL = { grof: false };   // grof: minder vlakjes, voor decor dat je nooit van heel dichtbij ziet
 export class Bouwer {
   constructor() { this.lagen = {}; this.stapel = [new THREE.Matrix4()]; this.detail = 1; }
 
@@ -119,12 +126,12 @@ export class Bouwer {
   doos(w, h, d, k, o = {}) {
     const r = o.r ?? Math.min(w, h, d) * 0.14;
     const g = r > 0
-      ? geo(`rd${w.toFixed(3)},${h.toFixed(3)},${d.toFixed(3)},${r.toFixed(3)}`, () => new THREE.RoundedBoxGeometry(w, h, d, 2, r))
+      ? geo(`rd${DETAIL.grof ? 1 : 2},${w.toFixed(3)},${h.toFixed(3)},${d.toFixed(3)},${r.toFixed(3)}`, () => new THREE.RoundedBoxGeometry(w, h, d, DETAIL.grof ? 1 : 2, r))
       : geo(`d${w.toFixed(3)},${h.toFixed(3)},${d.toFixed(3)}`, () => new THREE.BoxGeometry(w, h, d));
     return this.voeg(g, k, o);
   }
   bol(r, k, o = {}) {
-    const seg = o.seg || (r > 0.5 ? 28 : r > 0.12 ? 18 : 10);
+    const seg = o.seg ? (DETAIL.grof ? Math.min(o.seg, r > 0.6 ? 12 : r > 0.2 ? 10 : r > 0.09 ? 8 : 6) : o.seg) : DETAIL.grof ? (r > 0.9 ? 20 : r > 0.35 ? 13 : r > 0.12 ? 9 : 6) : r > 0.5 ? 28 : r > 0.12 ? 18 : 10;
     const g = geo(`b${seg}`, () => new THREE.SphereGeometry(1, seg, Math.max(6, Math.round(seg * 0.7))));
     return this.voeg(g, k, { ...o, sx: (o.sx ?? 1) * r, sy: (o.sy ?? 1) * r, sz: (o.sz ?? 1) * r });
   }
@@ -133,17 +140,17 @@ export class Bouwer {
     return this.voeg(g, k, { ...o, sx: (o.sx ?? 1) * r, sy: (o.sy ?? 1) * r, sz: (o.sz ?? 1) * r });
   }
   cil(rb, ro, h, k, o = {}) {
-    const seg = o.seg || (Math.max(rb, ro) > 0.4 ? 28 : 14);
+    const seg = o.seg || (Math.max(rb, ro) > 0.4 ? (DETAIL.grof ? 18 : 28) : DETAIL.grof ? 8 : 14);
     const g = geo(`c${rb.toFixed(3)},${ro.toFixed(3)},${h.toFixed(3)},${seg},${o.open ? 1 : 0}`, () => new THREE.CylinderGeometry(rb, ro, h, seg, 1, !!o.open));
     return this.voeg(g, k, o);
   }
   kegel(r, h, k, o = {}) { return this.cil(0, r, h, k, o); }
   staaf(r, l, k, o = {}) {     // capsule, l = lengte zonder de bolle uiteinden
-    const g = geo(`s${r.toFixed(3)},${l.toFixed(3)}`, () => new THREE.CapsuleGeometry(r, l, 5, 12));
+    const g = geo(`s${DETAIL.grof ? 1 : 0},${r.toFixed(3)},${l.toFixed(3)}`, () => new THREE.CapsuleGeometry(r, l, DETAIL.grof ? 3 : 5, DETAIL.grof ? 7 : 12));
     return this.voeg(g, k, o);
   }
   ring(r, dik, k, o = {}) {
-    const g = geo(`r${r.toFixed(3)},${dik.toFixed(3)},${(o.boog || TAU).toFixed(2)}`, () => new THREE.TorusGeometry(r, dik, 10, r > 1 ? 48 : 24, o.boog || TAU));
+    const g = geo(`r${DETAIL.grof ? 1 : 0},${r.toFixed(3)},${dik.toFixed(3)},${(o.boog || TAU).toFixed(2)}`, () => new THREE.TorusGeometry(r, dik, DETAIL.grof ? 6 : 10, r > 1 ? (DETAIL.grof ? 32 : 48) : DETAIL.grof ? 12 : 24, o.boog || TAU));
     return this.voeg(g, k, o);
   }
   draai(punten, k, o = {}) {   // omwentelingsvorm uit [r, y]-punten
@@ -284,7 +291,14 @@ export function vlag(naam, b = 1.5, h = 1, o = {}) {
   return g;
 }
 
-// Neonbord: tekst op een donkere plaat met gloed. Geeft een mesh (MeshBasicMaterial).
+// Stripletters: gekleurde vulling, zwarte rand en een schaduwrandje eronder. Donkere tekst blijft zonder rand.
+const licht = (k) => { const c = new THREE.Color(k); return c.r * 0.3 + c.g * 0.6 + c.b * 0.1; };
+export function dikkeLetters(x, tekst, px, py, maat, k = '#fff', achter = null) {
+  if (licht(k) > 0.16 && !(achter && licht(achter) > 0.5)) { x.lineJoin = 'round'; x.strokeStyle = '#17060a'; x.lineWidth = maat * 0.2; x.strokeText(tekst, px, py + maat * 0.06); x.strokeText(tekst, px, py); }
+  x.fillStyle = k; x.fillText(tekst, px, py);
+}
+
+// Bord: tekst op een donkere plaat met een lichtrand. Geeft een mesh (MeshBasicMaterial).
 export function bord(tekst, o = {}) {
   const w = o.w || 512, h = o.h || 160;
   const c = doek(w, h, (x) => {
@@ -293,14 +307,12 @@ export function bord(tekst, o = {}) {
     const regels = String(tekst).split('\n');
     let maat = o.maat || h * 0.62 / regels.length;
     x.textAlign = 'center'; x.textBaseline = 'middle';
-    const zet = () => { x.font = `${o.dik || ''} ${maat}px ${o.lettertype || 'Bungee, Impact, sans-serif'}`; };
+    const zet = () => { x.font = `${o.dik || ''} ${maat}px ${o.lettertype || 'Lilita, Impact, sans-serif'}`; };
     zet(); while (maat > 12 && regels.some((r) => x.measureText(r).width > w - 64)) { maat *= 0.94; zet(); }
     regels.forEach((r, i) => {
       const y = h / 2 + (i - (regels.length - 1) / 2) * maat * 1.12 + maat * 0.05;
       const k = Array.isArray(o.kleur) ? o.kleur[i % o.kleur.length] : (o.kleur || KLEUR.goud);
-      if (o.gloed !== false) { x.shadowColor = k; x.shadowBlur = maat * 0.45; }
-      x.fillStyle = k; x.fillText(r, w / 2, y); x.shadowBlur = 0;
-      if (o.gloed !== false) { x.globalAlpha = 0.55; x.fillStyle = '#fff'; x.font = x.font; x.fillText(r, w / 2, y); x.globalAlpha = 1; }
+      dikkeLetters(x, r, w / 2, y, maat, k, o.achter);
     });
     if (o.extra) o.extra(x, w, h);
   });

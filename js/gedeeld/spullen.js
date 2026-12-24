@@ -75,11 +75,11 @@ function alien() {
 function sapInBoevenpak() {   // een pak sinaasappelsap in een gestreept boevenpak, met bal aan de ketting
   const g = new THREE.Group(), lijf = new THREE.Group(); g.add(lijf);
   const c = doek(256, 320, (x, w, h) => {
-    x.fillStyle = '#ff9a1f'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.fillRect(0, 0, w, 52); x.fillStyle = '#ff7a00'; x.font = '38px Bungee, Impact'; x.textAlign = 'center'; x.fillText('SAP', w / 2, 40);
+    x.fillStyle = '#ff9a1f'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.fillRect(0, 0, w, 52); x.fillStyle = '#ff7a00'; x.font = '38px Lilita, Impact'; x.textAlign = 'center'; x.fillText('SAP', w / 2, 40);
     for (const s of [-1, 1]) { x.fillStyle = '#fff'; x.beginPath(); x.ellipse(w / 2 + s * 34, 96, 21, 25, 0, 0, TAU); x.fill(); x.fillStyle = '#1c1418'; x.beginPath(); x.arc(w / 2 + s * 34 + 6, 100, 11, 0, TAU); x.fill(); }
     x.strokeStyle = '#7a2a00'; x.lineWidth = 7; x.lineCap = 'round'; x.beginPath(); x.moveTo(w / 2 - 22, 138); x.quadraticCurveTo(w / 2 + 6, 158, w / 2 + 28, 132); x.stroke();
     for (let y = 172; y < h; y += 37) { x.fillStyle = '#f6f2e6'; x.fillRect(0, y, w, 19); x.fillStyle = '#22222a'; x.fillRect(0, y + 19, w, 18); }
-    x.fillStyle = '#fff'; x.fillRect(w / 2 - 44, 212, 88, 32); x.strokeStyle = '#22222a'; x.lineWidth = 4; x.strokeRect(w / 2 - 44, 212, 88, 32); x.fillStyle = '#22222a'; x.font = '24px Bungee, Impact'; x.fillText('0050', w / 2, 237);
+    x.fillStyle = '#fff'; x.fillRect(w / 2 - 44, 212, 88, 32); x.strokeStyle = '#22222a'; x.lineWidth = 4; x.strokeRect(w / 2 - 44, 212, 88, 32); x.fillStyle = '#22222a'; x.font = '24px Lilita, Impact'; x.fillText('0050', w / 2, 237);
   });
   const m = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.38, 0.22), new THREE.MeshStandardMaterial({ map: textuur(c), roughness: 0.5 })); m.position.y = 0.35; m.castShadow = true; lijf.add(m);
   lijf.add(bouw((b) => { const s = new THREE.Shape(); s.moveTo(-0.11, 0); s.lineTo(0.11, 0); s.lineTo(0.012, 0.1); s.lineTo(-0.012, 0.1); b.vorm(s, 0.3, '#fff', { y: 0.54, ry: Math.PI / 2 }); b.doos(0.3, 0.05, 0.02, '#ff7a00', { y: 0.65 }); b.cil(0.03, 0.03, 0.03, '#ff7a00', { y: 0.6, z: 0.075, rx: 0.85, x: 0.07 }); for (const k of [-1, 1]) { b.staaf(0.022, 0.12, '#ff9a1f', { x: k * 0.185, y: 0.33, rz: k * 0.45 }); b.bol(0.036, '#fff', { x: k * 0.22, y: 0.25 }); } }));

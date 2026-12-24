@@ -1,14 +1,15 @@
 /* Huisstijl van NoWe Party!: fluweel, goud, dennengroen en sneeuw. Gedeeld door het grote scherm en de telefoon. */
-@font-face { font-family: Bungee; src: url(../lib/fonts/bungee.woff2) format('woff2'); font-display: swap; }
-@font-face { font-family: Fredoka; src: url(../lib/fonts/fredoka.woff2) format('woff2'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: Lilita; src: url(../lib/fonts/lilita.woff2) format('woff2'); font-weight: 400; font-display: swap; }
 :root {
   --nacht: #0a1f2b; --nacht2: #12384a; --fluweel: #b3122b; --fluweel-diep: #6f0a1d; --rood: #e0263c; --goud: #ffc53d; --goud-diep: #b8730a;
   --room: #fff4dc; --sneeuw: #f2f8ff; --den: #14693f; --groen: #1fa35c; --fries: #0b4ea2; --inkt: #2b1418; --speler: #ff3d4f;
-  --kop: Bungee, Impact, sans-serif; --tekst: Fredoka, 'Trebuchet MS', sans-serif;
+  --kop: Lilita, Impact, sans-serif; --tekst: Lilita, 'Trebuchet MS', sans-serif;
+  /* Stripletters: een zwarte rand rondom en een dikkere onderkant. Lichte vlakken zetten --rand uit. */
+  --z: #17060a; --rand-aan: .055em 0 var(--z), -.055em 0 var(--z), 0 -.055em var(--z), .04em .04em var(--z), -.04em .04em var(--z), .04em -.04em var(--z), -.04em -.04em var(--z), .05em .09em var(--z), -.05em .09em var(--z), 0 .13em var(--z); --rand: var(--rand-aan);
 }
-* { box-sizing: border-box; }
+* { box-sizing: border-box; text-shadow: var(--rand); font-synthesis: none; }
 [hidden] { display: none !important; }
-body { margin: 0; font-family: var(--tekst); font-weight: 500; color: var(--room); background: var(--nacht); -webkit-font-smoothing: antialiased; }
+body { margin: 0; font-family: var(--tekst); font-weight: 400; letter-spacing: .01em; color: #fff; background: var(--nacht); -webkit-font-smoothing: antialiased; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 :focus-visible { outline: 4px solid #fff; outline-offset: 3px; }

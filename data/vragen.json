@@ -1,5 +1,5 @@
 {
-  "uitleg": "Voeg gerust onderwerpen en vragen toe. Per onderwerp: naam, icoon (zie js/gedeeld/iconen.js, bijvoorbeeld boom, ster, bal, klok, munt, kroon, tv, voetbal, muziek, computer, blad, minigame) en vragen. Per vraag: v = vraag, a = precies 4 antwoorden waarvan het EERSTE goed is; het spel husselt ze zelf. Minstens 3 vragen per onderwerp.",
+  "uitleg": "Voeg gerust onderwerpen en vragen toe. Per onderwerp: naam, icoon (zie js/gedeeld/iconen.js, bijvoorbeeld boom, ster, bal, klok, munt, kroon, tv, voetbal, muziek, computer, blad, minigame, minecraft, sport, youtube) en vragen. Per vraag: v = vraag, a = precies 4 antwoorden waarvan het EERSTE goed is; het spel husselt ze zelf. Minstens 3 vragen per onderwerp.",
   "onderwerpen": [
     { "naam": "Biologie", "icoon": "blad", "vragen": [
       {"v": "Welk orgaan pompt je bloed rond?", "a": ["Het hart", "De longen", "De lever", "De maag"]},
@@ -98,6 +98,69 @@
       {"v": "Hoeveel spelers starten er in een gewone Battle Royale van Fortnite?", "a": ["100", "50", "64", "200"]},
       {"v": "Hoe heet de taal die de Sims spreken?", "a": ["Simlish", "Simmers", "Klingon", "Simlisch Plat"]},
       {"v": "Op welke telefoons werd Snake beroemd?", "a": ["Nokia", "iPhone", "BlackBerry", "Samsung"]}
+    ] },
+    { "naam": "Kerst", "icoon": "boom", "vragen": [
+      {"v": "Welke kleur heeft de neus van rendier Rudolf?", "a": ["Rood", "Blauw", "Goud", "Groen"]},
+      {"v": "Op welke datum is het eerste kerstdag?", "a": ["25 december", "24 december", "26 december", "31 december"]},
+      {"v": "Onder welke plant geef je elkaar met kerst een kus?", "a": ["De maretak", "De klimop", "De kerstroos", "De hulst"]},
+      {"v": "Uit welk land komt de traditie van de kerstboom?", "a": ["Duitsland", "Frankrijk", "Spanje", "Ierland"]},
+      {"v": "Wat gaven de drie wijzen, naast goud en wierook?", "a": ["Mirre", "Zilver", "Honing", "Zout"]},
+      {"v": "In welk land ligt Rovaniemi, de officiële woonplaats van de Kerstman?", "a": ["Finland", "Zweden", "Canada", "IJsland"]},
+      {"v": "Wie zingt All I Want for Christmas Is You?", "a": ["Mariah Carey", "Whitney Houston", "Céline Dion", "Madonna"]},
+      {"v": "Welk groen wezen wil kerst stelen?", "a": ["De Grinch", "Shrek", "De Hulk", "Yoda"]},
+      {"v": "Hoeveel kaarsen horen er op een adventskrans?", "a": ["Vier", "Drie", "Zes", "Twaalf"]},
+      {"v": "Wie schreef A Christmas Carol, over de gierige Scrooge?", "a": ["Charles Dickens", "Roald Dahl", "William Shakespeare", "Hans Christian Andersen"]},
+      {"v": "Wat voor dier is Flappie in het kerstlied van Youp van 't Hek?", "a": ["Een konijn", "Een hond", "Een kalkoen", "Een kat"]},
+      {"v": "Hoeveel vakjes heeft een gewone adventskalender?", "a": ["24", "12", "31", "20"]},
+      {"v": "Welke warme rode drank met kruiden drink je op de kerstmarkt?", "a": ["Glühwein", "Ranja", "Sangria", "Sherry"]},
+      {"v": "Welk kerstlied heet in het Engels Silent Night?", "a": ["Stille nacht", "De herdertjes lagen bij nachte", "O denneboom", "Jingle Bells"]}
+    ] },
+    { "naam": "Minecraft", "icoon": "minecraft", "vragen": [
+      {"v": "Wat doet een Creeper als hij dichtbij je komt?", "a": ["Ontploffen", "Pijlen schieten", "Teleporteren", "Je eten stelen"]},
+      {"v": "Welk pikhouweel heb je minstens nodig voor obsidiaan?", "a": ["Diamant", "IJzer", "Goud", "Steen"]},
+      {"v": "Hoe heet de vurige wereld die je via een portaal bereikt?", "a": ["De Nether", "De Overworld", "De Vulkaan", "De Hel van Steve"]},
+      {"v": "Waarmee tem je een wolf?", "a": ["Botten", "Vis", "Appels", "Tarwe"]},
+      {"v": "Welk bedrijf maakte Minecraft?", "a": ["Mojang", "Ubisoft", "Rockstar", "Epic Games"]},
+      {"v": "Wie is de eindbaas in The End?", "a": ["De Ender Dragon", "De Wither", "De Warden", "Herobrine"]},
+      {"v": "Hoe heet het standaardpoppetje met het blauwe shirt?", "a": ["Steve", "Bob", "Max", "Notch"]},
+      {"v": "Hoeveel planken heb je nodig voor een werkbank?", "a": ["Vier", "Negen", "Twee", "Acht"]},
+      {"v": "Waarmee betaal je dorpelingen?", "a": ["Smaragden", "Goudstaven", "Diamanten", "Redstone"]},
+      {"v": "Waar zijn Endermen niet tegen bestand?", "a": ["Water", "Zand", "Duisternis", "Hout"]},
+      {"v": "Voor welk dier zijn Creepers bang?", "a": ["De kat", "De kip", "Het varken", "Het schaap"]},
+      {"v": "Hoeveel blokken steen passen er in één vakje van je rugzak?", "a": ["64", "99", "50", "16"]},
+      {"v": "Wat gebeurt er als je in de Nether in een bed gaat liggen?", "a": ["Het bed ontploft", "Je slaapt heerlijk", "Het wordt dag", "Er komt een varken"]},
+      {"v": "Waarvan maak je TNT?", "a": ["Zand en buskruit", "Kolen en steen", "Lava en ijzer", "Redstone en hout"]}
+    ] },
+    { "naam": "Sport", "icoon": "sport", "vragen": [
+      {"v": "Hoeveel ringen staan er op de olympische vlag?", "a": ["Vijf", "Vier", "Zes", "Zeven"]},
+      {"v": "In welke sport werd Max Verstappen wereldkampioen?", "a": ["Formule 1", "MotoGP", "Rally", "Karten"]},
+      {"v": "Hoe lang is een marathon ongeveer?", "a": ["42 kilometer", "21 kilometer", "50 kilometer", "35 kilometer"]},
+      {"v": "In welke stad wordt de TT gereden?", "a": ["Assen", "Zandvoort", "Emmen", "Zwolle"]},
+      {"v": "Welke sport doet Michael van Gerwen?", "a": ["Darten", "Snooker", "Golf", "Tennis"]},
+      {"v": "Wat is de hoogste score met drie darts?", "a": ["180", "150", "200", "120"]},
+      {"v": "Welke schaatstocht gaat door Friesland?", "a": ["De Elfstedentocht", "De Vierdaagse", "De Tour de Fries", "De Waddentocht"]},
+      {"v": "In welk jaar was de laatste Elfstedentocht?", "a": ["1997", "1986", "2005", "1963"]},
+      {"v": "Welke kleur band heeft een beginner bij judo?", "a": ["Wit", "Zwart", "Blauw", "Bruin"]},
+      {"v": "Op welk toestel won turner Epke Zonderland olympisch goud?", "a": ["De rekstok", "De ringen", "De brug", "Het paard"]},
+      {"v": "Welke trui draagt de leider in de Tour de France?", "a": ["De gele trui", "De groene trui", "De rode trui", "De witte trui"]},
+      {"v": "Hoeveel spelers van één team staan er bij volleybal in het veld?", "a": ["Zes", "Vijf", "Zeven", "Elf"]},
+      {"v": "Wat gooi je om bij bowlen?", "a": ["Kegels", "Ringen", "Flessen", "Blokken"]},
+      {"v": "Hoeveel punten krijg je bij basketbal voor een schot van achter de grote lijn?", "a": ["Drie", "Twee", "Vier", "Eén"]}
+    ] },
+    { "naam": "YouTube Nederland", "icoon": "youtube", "vragen": [
+      {"v": "Hoe heet het kledingmerk van Enzo Knol?", "a": ["Knolpower", "Knolwear", "Enzo Style", "Vette Knol"]},
+      {"v": "In welk Drents dorp werd Enzo Knol geboren?", "a": ["Rolde", "Roden", "Norg", "Borger"]},
+      {"v": "Hoe heet de broer van Enzo Knol?", "a": ["Milan", "Lars", "Kevin", "Thomas"]},
+      {"v": "Welk kanaal maakt Het Jachtseizoen?", "a": ["StukTV", "Bankzitters", "Furtjuh", "BOOS"]},
+      {"v": "Wie zitten er in StukTV?", "a": ["Giel, Thomas en Stefan", "Koen, Milo en Raoul", "Enzo, Milan en Lars", "Dylan, Marit en Rick"]},
+      {"v": "Uit hoeveel jongens bestaan de Bankzitters?", "a": ["Vijf", "Drie", "Vier", "Zeven"]},
+      {"v": "Wie presenteert BOOS?", "a": ["Tim Hofman", "Filemon Wesselink", "Arjen Lubach", "Rutger Castricum"]},
+      {"v": "Waar gaan de filmpjes van NikkieTutorials over?", "a": ["Make-up", "Koken", "Gamen", "Klussen"]},
+      {"v": "Welk groot liedjesfeest presenteerde NikkieTutorials mee in 2021?", "a": ["Het Eurovisiesongfestival", "The Voice", "TopPop", "De Vrienden van Amstel"]},
+      {"v": "Met wie maakt Dylan Haegens zijn video's en is hij getrouwd?", "a": ["Marit", "Monica", "Nina", "Sophie"]},
+      {"v": "Wie is Kwebbelkop?", "a": ["Jordi van den Bussche", "Enzo Erkelens", "Stefan Jurriens", "Dylan Haegens"]},
+      {"v": "Welke kleur YouTube-knop krijg je bij 1 miljoen abonnees?", "a": ["Goud", "Zilver", "Brons", "Rood"]},
+      {"v": "Welke kleur YouTube-knop krijg je bij 100.000 abonnees?", "a": ["Zilver", "Goud", "Wit", "Zwart"]}
     ] }
   ]
 }
