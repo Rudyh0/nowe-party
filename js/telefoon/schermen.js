@@ -66,6 +66,11 @@ function emotes(b, stuur) {
   const e = el('<div class="emotes"><div class="kop"><h2>Dansjes</h2></div><div class="rooster"></div><button class="knop stil">Terug</button></div>'); dansjes(e.querySelector('.rooster'), stuur, () => e.remove()); e.querySelector('.stil').onclick = () => e.remove(); b.append(e);
 }
 
+function twee(root, d, stuur) {   // zombies: links lopen, rechts richten en schieten
+  const b = el(`<div class="pad twee"><div class="boven"><h2></h2><div class="stand"></div><div class="tw-lev"></div></div><div class="tw-mid"><div class="tw-wapen" hidden></div><button class="knop tw-bom">${icoon('bom')}<span></span></button></div><div class="vloer"><div class="stickzone"><small>Lopen</small></div><div class="stickzone schiet"><small>Schieten</small></div></div></div>`); root.append(b); const z = b.querySelectorAll('.stickzone'), A = joystick(z[0], (x, y) => stuur({ a: 'joy', x, y })), B = joystick(z[1], (x, y) => stuur({ a: 'mik', x, y })); let st = { ...d };
+  knop(b.querySelector('.tw-bom'), () => { if (st.bom) stuur({ a: 'knop', k: 'B', neer: 1 }); });
+  const zet = (q) => { st = { ...st, ...q }; if (q.titel !== undefined) b.querySelector('h2').textContent = q.titel; if (q.stand !== undefined) b.querySelector('.stand').textContent = q.stand; if (q.levens !== undefined) b.querySelector('.tw-lev').innerHTML = Array.from({ length: 3 }, (_, i) => `<i class="${i < q.levens ? '' : 'op'}">♥</i>`).join(''); if (q.bom !== undefined) { const k = b.querySelector('.tw-bom'); k.classList.toggle('uit', !q.bom); k.querySelector('span').textContent = q.bom ? `Bom ${q.bom}x` : 'Op'; } if (q.wapen !== undefined) { const w = b.querySelector('.tw-wapen'); w.hidden = !q.wapen; w.textContent = q.wapen; w.style.background = q.wk || ''; } }; zet({ levens: 3, bom: 1, stand: 0, ...d }); return { bij: zet, weg() { A.stop(); B.stop(); } };
+}
 function richt(root, d, stuur) {   // western: richten door te slepen, met een grote vuurknop
   const b = el(`<div class="pad richtpad"><div class="boven"><h2></h2><div class="stand"></div><div class="kogels"></div></div><div class="richtveld">Sleep hier om te richten</div><div class="vuurrij"><button class="knop vuur" style="background:var(--rood);color:#fff;box-shadow:0 8px 0 #7d0b1d">${icoon('schieten')}Vuur!</button></div></div>`); root.append(b); const v = b.querySelector('.richtveld'); let id = null, x0, y0, X = 0, Y = 0, vuil = false, tm = null, stip = null;
   // We sturen steeds de hele afgelegde weg met het tijdstip erbij. Het grote scherm speelt dat vloeiend na, ook als het netwerk hapert.
@@ -109,4 +114,4 @@ function eind(root, d, stuur) {
   const b = el(`<div class="blad midden"><div class="groot-ic">${icoon(d.plek === 1 ? 'kroon' : 'munt')}</div><h1>${esc(d.titel)}</h1><p>${esc(d.tekst)}</p>${d.leider ? '<div style="display:grid;gap:14px;margin-top:10px"><button class="knop">Nog een potje</button></div>' : ''}</div>`); root.append(b); const k = b.querySelector('.knop'); if (k) k.onclick = () => { k.disabled = true; stuur({ a: 'opnieuw' }); }; return {};
 }
 
-export const SCHERMEN = { maker, wacht, gooi, knop: drukknop, keuze, quiz, uitleg, pad, richt, veeg: veegscherm, blackjack, slot, kras, toto, eind, teken, raad };
+export const SCHERMEN = { maker, wacht, gooi, knop: drukknop, keuze, quiz, uitleg, pad, twee, richt, veeg: veegscherm, blackjack, slot, kras, toto, eind, teken, raad };

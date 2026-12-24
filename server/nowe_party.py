@@ -27,16 +27,21 @@ import argparse
 import asyncio
 import base64
 import hashlib
+import hmac
 import json
 import mimetypes
 import os
+import re
 import secrets
 import signal
 import socket
 import struct
 import sys
 import time
-from urllib.parse import unquote, urlsplit
+import unicodedata
+import urllib.error
+import urllib.request
+from urllib.parse import unquote, urlencode, urlsplit
 
 VERSIE = "1.0.0"
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
@@ -361,9 +366,233 @@ def lokale_adressen():
     return [a for a in gevonden if not a.startswith("127.")]
 
 
+# --------------------------------------------------------------------------- pauzemuziek
+
+# Eigen muziek voor in de pauze. muziek.sh zet de map en de sleutel klaar. Alleen een gekoppeld scherm (met de sleutel
+# in een cookie) mag de nummers ophalen, want de site zelf staat open voor iedereen.
+MUZIEK_CONFIG = os.environ.get("NOWE_MUZIEK", "/etc/nowe-party/muziek.json")
+MUZIEK_SOORT = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".aac": "audio/aac", ".ogg": "audio/ogg", ".opus": "audio/ogg",
+                ".flac": "audio/flac", ".wav": "audio/wav"}
+HOES_SOORT = {b"\xff\xd8\xff": "image/jpeg", b"\x89PNG": "image/png", b"RIFF": "image/webp"}
+MAX_NUMMERS = 3000
+
+
+class Muziek:
+    def __init__(self):
+        self.nummers = {}       # id -> gegevens
+        self.bekend = {}        # (pad, tijd, grootte) -> gegevens, zodat tags maar één keer gelezen worden
+
+    @staticmethod
+    def instelling():
+        try:
+            with open(MUZIEK_CONFIG, encoding="utf-8") as f:
+                d = json.load(f)
+            if isinstance(d.get("sleutel"), str) and len(d["sleutel"]) >= 20 and os.path.isdir(d.get("map", "")):
+                return d
+        except (OSError, ValueError, AttributeError):
+            pass
+        return None
+
+    @staticmethod
+    def klopt(inst, sleutel):
+        return bool(inst) and hmac.compare_digest(inst["sleutel"].encode(), (sleutel or "").encode("utf-8", "replace"))
+
+    @staticmethod
+    def cookie(koppen):
+        for deel in koppen.get("cookie", "").split(";"):
+            naam, _, waarde = deel.strip().partition("=")
+            if naam == "nowe_muziek":
+                return waarde
+        return ""
+
+    @staticmethod
+    def lees_tags(pad):
+        """Titel, artiest en album. Zonder tags kijken we naar de bestandsnaam: "Artiest - Titel"."""
+        titel = artiest = album = ""
+        try:
+            import mutagen          # komt mee met muziek.sh
+            m = mutagen.File(pad, easy=True)
+            if m is not None and m.tags:
+                def tag(gewoon, id3):       # wav-bestanden gebruiken de korte id3-namen
+                    w = m.tags.get(gewoon) or m.tags.get(id3) or []
+                    return [str(x).strip() for x in (getattr(w, "text", w) or [])]
+                titel = "".join(tag("title", "TIT2")[:1])
+                artiest = ", ".join(tag("artist", "TPE1")[:3])
+                album = "".join(tag("album", "TALB")[:1])
+        except Exception:           # een kapot bestand mag de lijst niet stukmaken
+            pass
+        if not titel and pad.lower().endswith(".wav"):
+            info = Muziek.wav_info(pad)
+            titel, artiest, album = info.get("INAM", ""), artiest or info.get("IART", ""), album or info.get("IPRD", "")
+        if not titel:
+            naam = re.sub(r"^\d{1,3}[\s._-]+", "", os.path.splitext(os.path.basename(pad))[0]).replace("_", " ").strip()
+            delen = [d.strip() for d in naam.split(" - ", 1)]
+            titel = delen[-1] or "Naamloos"
+            artiest = artiest or (delen[0] if len(delen) == 2 else "")
+        return titel[:120], artiest[:120], album[:120]
+
+    @staticmethod
+    def wav_info(pad):
+        """De ouderwetse tags in een wav-bestand (RIFF INFO), zoals veel programma's ze wegschrijven."""
+        uit = {}
+        try:
+            with open(pad, "rb") as f:
+                if f.read(12)[8:] != b"WAVE":
+                    return uit
+                for _ in range(60):
+                    kop = f.read(8)
+                    if len(kop) < 8:
+                        break
+                    n = struct.unpack("<I", kop[4:])[0]
+                    if kop[:4] != b"LIST" or n > 1_000_000:
+                        f.seek(n + (n & 1), 1)
+                        continue
+                    blok = f.read(n + (n & 1))
+                    plek = 4 if blok[:4] == b"INFO" else len(blok)
+                    while plek + 8 <= len(blok):
+                        lang = struct.unpack("<I", blok[plek + 4:plek + 8])[0]
+                        ruw = blok[plek + 8:plek + 8 + lang].split(b"\0")[0]
+                        try:
+                            tekst = ruw.decode("utf-8")
+                        except UnicodeDecodeError:
+                            tekst = ruw.decode("cp1252", "replace")
+                        uit[blok[plek:plek + 4].decode("latin-1")] = tekst.strip()
+                        plek += 8 + lang + (lang & 1)
+        except (OSError, struct.error):
+            pass
+        return uit
+
+    def zoek(self, map_):
+        uit, bekend, nu = {}, {}, time.time()
+        for basis, mappen, bestanden in os.walk(map_):
+            mappen[:] = sorted(m for m in mappen if not m.startswith("."))
+            for naam in sorted(bestanden):
+                pad = os.path.join(basis, naam)
+                if naam.startswith(".") or os.path.splitext(naam)[1].lower() not in MUZIEK_SOORT or os.path.islink(pad):
+                    continue
+                try:
+                    st = os.stat(pad)
+                except OSError:
+                    continue
+                if st.st_size < 1000 or nu - st.st_mtime < 4:       # leeg, of wordt net geüpload
+                    continue
+                merk = (pad, st.st_mtime_ns, st.st_size)
+                g = self.bekend.get(merk)
+                if g is None:
+                    titel, artiest, album = self.lees_tags(pad)
+                    g = {"id": hashlib.sha256(repr(merk).encode()).hexdigest()[:20], "pad": pad, "titel": titel, "artiest": artiest, "album": album}
+                bekend[merk] = uit[g["id"]] = g
+                if g["id"] and len(uit) >= MAX_NUMMERS:
+                    break
+            if len(uit) >= MAX_NUMMERS:
+                break
+        self.bekend, self.nummers = bekend, uit
+        return [{k: g[k] for k in ("id", "titel", "artiest")} for g in uit.values()]
+
+
+class Hoezen:
+    """Zoekt de hoes bij artiest en titel op via MusicBrainz en het Cover Art Archive (gratis, zonder sleutel)."""
+
+    ZOEK = "https://musicbrainz.org/ws/2/recording"
+    HOES = "https://coverartarchive.org/release-group/%s/front-500"
+    WIE = "NoWeParty/%s ( https://github.com/Rudyh0/nowe-party )" % VERSIE     # MusicBrainz wil weten wie er belt
+    TUSSEN = 1.1            # en hooguit één vraag per seconde
+    BEWAAR = 120            # zoveel hoezen in het geheugen
+
+    def __init__(self):
+        self.klaar = {}     # (artiest, titel, album) -> (tot wanneer, hoes of None)
+        self.slot = asyncio.Lock()
+        self.vorige = 0.0
+
+    async def geef(self, artiest, titel, album):
+        if not artiest or not titel:
+            return None
+        wat = (artiest.lower(), titel.lower(), album.lower())
+        for ronde in (0, 1):
+            al = self.klaar.pop(wat, None)
+            if al and al[0] > time.time():
+                self.klaar[wat] = al            # achteraan zetten: laatst gebruikt
+                return al[1]
+            if ronde:
+                break
+            await self.slot.acquire()           # tijdens het wachten kan een ander hem al gevonden hebben
+        try:
+            try:
+                hoes = await asyncio.to_thread(self.zoek, artiest, titel, album)
+                tot = time.time() + 30 * 86400 if hoes else time.time() + 86400
+            except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                hoes, tot = None, time.time() + 300         # geen internet of te druk: straks nog eens
+            self.klaar[wat] = (tot, hoes)
+            while len(self.klaar) > self.BEWAAR:
+                self.klaar.pop(next(iter(self.klaar)))
+            return hoes
+        finally:
+            self.slot.release()
+
+    def haal(self, url, grens):
+        """Geeft de inhoud, of None als hij niet bestaat."""
+        vraag = urllib.request.Request(url, headers={"User-Agent": self.WIE, "Accept": "*/*"})
+        try:
+            with urllib.request.urlopen(vraag, timeout=8) as antwoord:
+                if not antwoord.geturl().startswith("https://"):
+                    return None
+                inhoud = antwoord.read(grens + 1)
+                return inhoud if len(inhoud) <= grens else None
+        except urllib.error.HTTPError as e:
+            if e.code in (400, 404):
+                return None
+            raise
+
+    @staticmethod
+    def kaal(tekst):
+        return re.sub(r"[^a-z0-9]+", "", unicodedata.normalize("NFKD", tekst.lower().replace("&", "and")).encode("ascii", "ignore").decode())
+
+    @staticmethod
+    def schoon(titel):
+        """Haalt weg wat niet bij de echte titel hoort: (Official Video), [Remastered 2011], feat. iemand."""
+        kort = re.sub(r"\s*[(\[][^)\]]*(official|video|audio|lyric|remaster|feat|ft\.|live|radio|edit|version|versie|hd|hq)[^)\]]*[)\]]", "", titel, flags=re.I)
+        kort = re.sub(r"\s+-\s+[^-]*(remaster|version|edit|mono|stereo)[^-]*$", "", kort, flags=re.I)
+        kort = re.sub(r"\s+(feat\.?|ft\.?|featuring)\s.*$", "", kort, flags=re.I)
+        return kort.strip() or titel
+
+    def zoek(self, artiest, titel, album):
+        titel = self.schoon(titel)
+        eerste = re.split(r"\s*(?:,|;|/|\s(?:feat\.?|ft\.?|featuring|vs\.?|x)\s)\s*", artiest, maxsplit=1, flags=re.I)[0].strip() or artiest
+        veilig = lambda t: re.sub(r'(["\\])', r"\\\1", t)
+        wacht = self.vorige + self.TUSSEN - time.monotonic()
+        if wacht > 0:
+            time.sleep(wacht)
+        self.vorige = time.monotonic()
+        vraag = 'recording:"%s" AND artist:"%s" AND status:official' % (veilig(titel), veilig(eerste))
+        ruw = self.haal(self.ZOEK + "?" + urlencode({"query": vraag, "fmt": "json", "limit": 25}), 4_000_000)
+        groepen = {}
+        for opname in json.loads(ruw or b"{}").get("recordings", []):
+            if int(opname.get("score", 0)) < 70 or self.kaal(titel) not in self.kaal(opname.get("title", "")):
+                continue
+            namen = [self.kaal(a.get("name", "")) for a in opname.get("artist-credit", []) if isinstance(a, dict)]
+            if not any(n and (n in self.kaal(artiest) or self.kaal(eerste) in n) for n in namen):
+                continue
+            for uitgave in opname.get("releases", []):
+                g = uitgave.get("release-group") or {}
+                if not re.fullmatch(r"[0-9a-f-]{36}", g.get("id", "")):
+                    continue
+                # het album uit de tags eerst, dan gewone albums en singles, verzamelaars en liveplaten achteraan; oudste eerst
+                rang = (0 if album and self.kaal(album) == self.kaal(uitgave.get("title", "")) else 1, len(g.get("secondary-types") or []),
+                        {"Album": 0, "Single": 1, "EP": 2}.get(g.get("primary-type"), 3), uitgave.get("date") or "9999")
+                groepen[g["id"]] = min(rang, groepen.get(g["id"], rang))
+        for wie in sorted(groepen, key=groepen.get)[:5]:
+            beeld = self.haal(self.HOES % wie, 3_000_000)
+            for begin, soort in HOES_SOORT.items():
+                if beeld and beeld.startswith(begin):
+                    return soort, beeld
+        return None
+
+
 class Server:
     def __init__(self, statisch=None):
         self.kamers = Kamers()
+        self.muziek = Muziek()
+        self.hoezen = Hoezen()
         self.statisch = os.path.realpath(statisch) if statisch else None
         self.taken = set()
 
@@ -412,7 +641,9 @@ class Server:
         if methode not in ("GET", "HEAD"):
             self.antwoord(schrijver, 405, b"", "text/plain", methode)
             return False
-        if pad.startswith("/api/"):
+        if pad.startswith("/api/muziek"):
+            await self.pauzemuziek(schrijver, pad, koppen, methode)
+        elif pad.startswith("/api/"):
             status, data = self.api(pad)
             self.antwoord(schrijver, status, json.dumps(data).encode(), "application/json", methode, {"Cache-Control": "no-store"})
         elif self.statisch:
@@ -421,6 +652,71 @@ class Server:
             self.antwoord(schrijver, 404, b"Niet gevonden", "text/plain", methode)
         await schrijver.drain()
         return blijf
+
+    async def pauzemuziek(self, schrijver, pad, koppen, methode):
+        inst = Muziek.instelling()
+        nee = {"Cache-Control": "no-store"}
+        if pad == "/api/muziek/koppel":         # de sleutel komt in een eigen kop, zodat hij in geen enkel logboek belandt
+            if not Muziek.klopt(inst, koppen.get("x-muziek-sleutel")):
+                self.antwoord(schrijver, 403, b'{"ok":false}', "application/json", methode, nee)
+                return
+            veilig = "; Secure" if koppen.get("referer", "").startswith("https:") else ""
+            self.antwoord(schrijver, 200, b'{"ok":true}', "application/json", methode, {
+                **nee, "Set-Cookie": "nowe_muziek=%s; Path=/api/muziek; Max-Age=34560000; HttpOnly; SameSite=Strict%s" % (inst["sleutel"], veilig)})
+            return
+        if not Muziek.klopt(inst, Muziek.cookie(koppen)):
+            self.antwoord(schrijver, 200 if pad == "/api/muziek" else 403, b'{"gekoppeld":false,"nummers":[]}', "application/json", methode, nee)
+            return
+        if pad == "/api/muziek":
+            lijst = await asyncio.to_thread(self.muziek.zoek, inst["map"])
+            self.antwoord(schrijver, 200, json.dumps({"gekoppeld": True, "nummers": lijst}, ensure_ascii=False).encode(), "application/json", methode, nee)
+            return
+        soort, _, wie = pad[len("/api/muziek/"):].partition("/")
+        g = self.muziek.nummers.get(wie)
+        if g is None or soort not in ("nummer", "hoes"):
+            self.antwoord(schrijver, 404, b"{}", "application/json", methode, nee)
+            return
+        if soort == "hoes":
+            hoes = await self.hoezen.geef(g["artiest"], g["titel"], g["album"])
+            if hoes is None:
+                self.antwoord(schrijver, 404, b"{}", "application/json", methode, nee)
+            else:
+                self.antwoord(schrijver, 200, hoes[1], hoes[0], methode, {"Cache-Control": "private, max-age=2592000"})
+            return
+        try:
+            f = open(g["pad"], "rb")
+        except OSError:
+            self.antwoord(schrijver, 404, b"{}", "application/json", methode, nee)
+            return
+        with f:
+            groot = os.fstat(f.fileno()).st_size
+            van, tot, status = 0, groot - 1, 200
+            m = re.fullmatch(r"bytes=(\d*)-(\d*)", koppen.get("range", ""))
+            if m and (m[1] or m[2]):
+                if m[1]:
+                    van, tot = int(m[1]), min(int(m[2] or groot - 1), groot - 1)
+                else:
+                    van = max(0, groot - int(m[2]))
+                status = 206
+                if van > tot:
+                    schrijver.write(("HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */%d\r\nContent-Length: 0\r\n\r\n" % groot).encode())
+                    return
+            kop = ["HTTP/1.1 %d %s" % (status, STATUS[status]), "Content-Type: " + MUZIEK_SOORT[os.path.splitext(g["pad"])[1].lower()],
+                   "Content-Length: %d" % (tot - van + 1), "Accept-Ranges: bytes", "Cache-Control: private, max-age=86400", "X-Content-Type-Options: nosniff"]
+            if status == 206:
+                kop.append("Content-Range: bytes %d-%d/%d" % (van, tot, groot))
+            schrijver.write(("\r\n".join(kop) + "\r\n\r\n").encode())
+            if methode == "HEAD":
+                return
+            f.seek(van)
+            over = tot - van + 1
+            while over > 0:
+                stuk = f.read(min(over, 128 * 1024))
+                if not stuk:
+                    raise Dicht()               # bestand werd korter: verbinding verbreken in plaats van te weinig sturen
+                schrijver.write(stuk)
+                over -= len(stuk)
+                await asyncio.wait_for(schrijver.drain(), 120)
 
     def api(self, pad):
         if pad == "/api/status":

@@ -320,6 +320,20 @@ def spleef():   # spleef: blokkerige spelcomputermuziek met een spannend randje
         if k%4==3: s.vul(i,[3,2][k//4],.8)
         if k==0: s.crash(i,'c' if c else 'S',86)
     return s.maak(s.ak*4,f,-17.5)
+@bouw('zombie')
+def zombie():   # zombies: vieze surfgitaar en een spookorgel op volle snelheid
+    s=Lied('zombie'); K=s.o.k; bas=K(PBAS,64,116,10); gt=K(30,46,58,36); gt2=K(30,82,56,30); surf=K(27,72,96,34); org=K(18,40,72,44); org2=K(19,90,60,62); st=K(TREM,64,76,58); koor=K(52,64,70,72); tb=K(TBN,40,90,40); tpt=K(TPT,84,86,40); glk=K(GLOCK,100,58,58); N=8
+    def f(s,i):
+        c,k=divmod(i,N); m=s.mel[k]; s.bas(i,['1.1.8.1.1.8.7.8.','1.1.8.1.5.7.8.7.'][k%2],bas,106,.7); s.arp(i,'0121012101210121',surf,60,70,.5)
+        s.drums(i,{'k':['X..XX...','X..XX..X'][k%2],'s':'..X...X.','h':'x,x,x,x,x,x,x,x,','f':'x...x...' if c==0 else '........','o':'.......x' if k%2 else '........','r':'xxxxxxxx' if c==2 else '........'},.92)
+        s.ritme(i,['x.xx.xx.','x.xx.x.x'][k%2],gt,52,72,.35,n=3)
+        if c==0: s.melodie(i,m,[(org,0,84,.8)]); s.pad(i,koor,62,40)
+        elif c==1: s.melodie(i,m,[(surf,0,98,.7),(org,0,62,.8)]); s.lijn(i,st,57,58); s.ritme(i,['X.......','X..X....'][k%2],tb,50,88,.4)
+        elif c==2: s.melodie(i,m,[(org2,0,78,.9),(glk,1,54,1)]); s.pad(i,koor,64,66); s.pad(i,st,60,58)
+        else: s.melodie(i,m,[(tpt,0,92,.7),(gt2,0,70,.7)],1); s.melodie(i,m,[(org,1,60,.8)]); s.pad(i,koor,64,58); s.ritme(i,['X..X..X.','X.....XX'][k%2],tb,52,90,.4)
+        if k%4==3: s.vul(i,[3,0][k//4],.9)
+        if k==0: s.crash(i,'c',94)
+    return s.maak(s.ak*4,f,-17)
 if __name__=='__main__':
     kies=sys.argv[1:] or list(F); p='uit/muziek.json'; info=json.load(open(p)) if os.path.exists(p) else {}
     for n in kies: info[n]=F[n](); json.dump(info,open(p,'w'))

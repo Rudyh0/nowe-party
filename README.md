@@ -52,6 +52,8 @@ Langs Start komen levert 10 munten op. Het spel stopt als iemand alle rondjes he
 
 **Spleef:** voor 2 tot 12 spelers. Hak de sneeuwblokken onder de anderen weg. Een geraakt blok scheurt eerst en valt dan in de lava. Je hebt 3 levens.
 
+**Zombies in Roden:** voor 2 tot 12 spelers, met twee joysticks op je telefoon: links lopen, rechts richten en schieten. Elke ronde komen er meer. In de kisten zitten betere wapens, bommen, snelheid en extra levens, en rode tonnen ontploffen.
+
 Na elke minigame staat de top drie eerst op het podium, daarna volgt de hele lijst. Is een minigametegel gespeeld, dan is hij op tot de eerstvolgende speler zijn rondje afmaakt. Wie niet was ingeloot krijgt 2 munten.
 
 De quiz eindigt met een uitzending bij RTV Zulthe en de reclame van Van Slooten Tweewielers. De jingle staat in `assets/geluid/reclame.mp3`; op welke seconden het aapje slaat, staat bovenin `js/host/reclame.js`.
@@ -59,6 +61,26 @@ De quiz eindigt met een uitzending bij RTV Zulthe en de reclame van Van Slooten 
 **In de lobby** kun je dansen op de discovloer, een drankje halen, gokken, een eierbal trekken, muziek kiezen, optreden, voetballen, de Kop van Jut slaan en jezelf uit het kanon laten schieten. Knop A op je telefoon laat zien wat er kan.
 
 **Plaspauze:** elke speler mag het spel twee keer stilzetten (instelbaar van 0 tot 5) voor een plasje, poepje, peukje of drankje. Dat kan alleen als er gedobbeld moet worden, met de gele knop bovenin je telefoon. Je krijgt 7 minuten, en met "Ik ben er weer!" gaat het spel eerder verder.
+
+### Je eigen muziek in de pauze
+
+Tijdens een plaspauze kan het spel nummers uit je eigen bibliotheek draaien, door elkaar, met een kaartje met titel, artiest en hoes. Instellen doe je één keer op de server:
+
+```
+sudo bash /opt/nowe-party/bron/muziek.sh
+```
+
+1. Het commando maakt de map `/srv/nowe-party/muziek`, start een kleine ftp-server en toont de gegevens. Bewaar het wachtwoord, want dat zie je maar één keer.
+2. Open FileZilla, ga naar Bestand > Sitebeheer en vul de gegevens in. Kies bij Versleuteling "Expliciete FTP over TLS vereist". Je komt meteen in de muziekmap uit, dus sleep je nummers erin. Submappen mogen. Geschikt zijn mp3, m4a, aac, ogg, opus, flac en wav, zonder kopieerbeveiliging.
+3. Open de koppellink die het commando toont één keer op de laptop of tv waarop je speelt. Alleen gekoppelde schermen kunnen bij je muziek.
+
+Titel en artiest komen uit de tags in het bestand. Staan die er niet in, dan leest het spel de bestandsnaam als `Artiest - Titel.mp3`. De hoes zoekt de server er zelf bij via MusicBrainz en het Cover Art Archive. Dat is gratis en je hebt er geen account of sleutel voor nodig. Vindt hij niets, dan zie je een muzieknoot. Nieuwe nummers doen vanaf de volgende pauze mee.
+
+| Later | Commando |
+|---|---|
+| Nieuw ftp-wachtwoord | `sudo nowe-party-muziek --nieuw-wachtwoord` |
+| Nieuwe koppellink, oude schermen eraf | `sudo nowe-party-muziek --nieuwe-link` |
+| Ftp-server weghalen, muziek blijft staan | `sudo nowe-party-muziek --verwijder` |
 
 **Muziek bij het laden:** browsers houden geluid tegen tot je ergens klikt. Zet je in Chrome of Edge bij de site-instellingen Geluid op Toestaan, of installeer je het spel als app via het menu, dan begint de muziek meteen.
 

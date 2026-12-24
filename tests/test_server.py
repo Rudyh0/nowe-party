@@ -7,6 +7,7 @@ import socket
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -164,6 +165,44 @@ def main():
         klopt("te veel berichten worden afgeknepen (%d van 400)" % aantal, aantal < 200)
         h3.stuur({"t": "kick", "id": sp[9].welkom["id"]})
         klopt("speler verwijderen", sp[9].tot("gekickt")["t"] == "gekickt")
+        # pauzemuziek: alleen met de sleutel, met stukjes (Range) en zonder uitstapjes buiten de map
+        klopt("zonder muziekmap is de lijst gewoon leeg", json.load(api("/api/muziek")) == {"gekoppeld": False, "nummers": []})
+        with tempfile.TemporaryDirectory() as d:
+            sleutel, conf, lied = "s" * 32, os.path.join(d, "muziek.json"), os.path.join(d, "Jan Klaassen - Moi.wav")
+            with open(lied, "wb") as f:
+                f.write(b"RIFF" + bytes(range(250)) * 40)
+            os.utime(lied, (time.time() - 60,) * 2)
+            with open(os.path.join(d, "geheim.txt"), "w") as f:
+                f.write("x" * 5000)
+            with open(conf, "w") as f:
+                json.dump({"sleutel": sleutel, "map": d}, f)
+            p2 = subprocess.Popen([sys.executable, SERVER, "serveer", "--adres", "127.0.0.1", "--poort", str(poort + 1)], env={**os.environ, "NOWE_MUZIEK": conf}, stdout=subprocess.DEVNULL)
+            try:
+                def haal(pad, **kop):
+                    for _ in range(50):
+                        try:
+                            a = urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:%d%s" % (poort + 1, pad), headers={k.replace("_", "-"): v for k, v in kop.items()}), timeout=5)
+                            return a.status, a.headers, a.read()
+                        except urllib.error.HTTPError as e:
+                            return e.code, e.headers, b""
+                        except OSError:
+                            time.sleep(0.1)
+                klopt("verkeerde sleutel wordt geweigerd", haal("/api/muziek/koppel", X_Muziek_Sleutel="fout")[0] == 403 and haal("/api/muziek/koppel")[0] == 403)
+                st, koppen, _ = haal("/api/muziek/koppel", X_Muziek_Sleutel=sleutel, Referer="https://x.nl/")
+                koek = koppen["Set-Cookie"]
+                klopt("juiste sleutel geeft een veilige cookie", st == 200 and "HttpOnly" in koek and "SameSite=Strict" in koek and "Secure" in koek)
+                koek = koek.split(";")[0]
+                lijst = json.loads(haal("/api/muziek", Cookie=koek)[2])["nummers"]
+                klopt("lijst toont alleen muziek, met naam uit het bestand", [(x["artiest"], x["titel"]) for x in lijst] == [("Jan Klaassen", "Moi")])
+                nr = "/api/muziek/nummer/" + lijst[0]["id"]
+                klopt("zonder cookie geen muziek", haal(nr)[0] == 403)
+                st, koppen, stuk = haal(nr, Cookie=koek, Range="bytes=4-13")
+                klopt("een stukje opvragen werkt", st == 206 and stuk == bytes(range(10)) and koppen["Content-Range"] == "bytes 4-13/10004")
+                klopt("het hele nummer klopt", len(haal(nr, Cookie=koek)[2]) == 10004)
+                klopt("buiten het bestand of de map kan niet", haal(nr, Cookie=koek, Range="bytes=99999-")[0] == 416 and haal("/api/muziek/nummer/../../geheim.txt", Cookie=koek)[0] == 404)
+            finally:
+                p2.terminate()
+                p2.wait(5)
         print("Alles goed: %d controles." % n)
         return 0
     finally:

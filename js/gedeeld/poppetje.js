@@ -157,6 +157,7 @@ const HOUDING = {
   duw(p, t) { p.romp = [0.35, 0, 0]; p.aL = [-1.5, 0, 0.1]; p.aR = [-1.5, 0, -0.1]; p.eL = [-0.05, 0, 0]; p.eR = [-0.05, 0, 0]; p.bL = [-0.5, 0, 0]; p.kL = [0.5, 0, 0]; p.bR = [0.5, 0, 0]; p.kR = [0.1, 0, 0]; },
   gooi(p, t, z) { const f = klem(z.poseTijd / 0.35, 0, 1); p.aR = [meng(1.2, -2.0, f), 0, -0.1]; p.eR = [-0.2, 0, 0]; p.romp = [meng(-0.1, 0.45, f), meng(-0.3, 0.2, f), 0]; p.bL = [-0.5, 0, 0]; p.bR = [0.4, 0, 0]; p.kL = [0.3, 0, 0]; p.aL = [0.3, 0, 0.4]; },
   richt(p) { p.aR = [-1.5, 0, 0.05]; p.eR = [-0.05, 0, 0]; p.aL = [0.1, 0, 0.5]; p.eL = [0, 0, -1.4]; p.bL = [0, 0, 0.18]; p.bR = [0, 0, -0.18]; p.romp = [0, 0.15, 0]; },
+  schutter(p, t, z) { if (z.snelheid > 0.1) HOUDING.lopen(p, t, z); else HOUDING.staan(p, t, z); p.aR = [-1.5, 0, 0.1]; p.eR = [-0.05, 0, 0]; p.aL = [-1.3, 0, -0.55]; p.eL = [-0.25, 0, 0]; p.hoofd = [0, 0, 0]; },
   hengel(p, t) { p.aL = [-1.0, 0, -0.18]; p.aR = [-1.05, 0, 0.18]; p.eL = [-0.75, 0, 0]; p.eR = [-0.7, 0, 0]; p.romp = [0.06, 0, 0]; p.hoofd = [0.18, 0, 0]; },
   roei(p, t, z) { HOUDING.zit(p); const s = S(z.stap * 0.7); p.romp = [0.15 + s * 0.3, 0, 0]; p.aL = [-1.1 - s * 0.4, 0, 0.2]; p.aR = [-1.1 - s * 0.4, 0, -0.2]; p.eL = [-0.6 + s * 0.4, 0, 0]; p.eR = [-0.6 + s * 0.4, 0, 0]; },
   schop(p, t, z) { const f = klem(z.poseTijd / 0.25, 0, 1); p.bR = [meng(0.8, -1.5, f), 0, 0]; p.kR = [meng(1.2, 0.05, f), 0, 0]; p.romp = [-0.18, 0, 0]; p.aL = [-0.7, 0, 0.6]; p.aR = [0.7, 0, -0.6]; },

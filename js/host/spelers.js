@@ -16,7 +16,7 @@ export class Speler {
   // De telefoon stuurt zo'n 30 standen per seconde. Beginnen, stoppen en omkeren telt direct, de rest glijdt vloeiend over.
   stuur(x, y) { const j = this.joy, d = (this.joyDoel ??= { x: 0, y: 0 }); d.x = x; d.y = y; if ((!x && !y) || Math.hypot(j.x, j.y) < 0.05 || x * j.x + y * j.y < 0) { j.x = x; j.y = y; } }
   glij(dt) { const d = this.joyDoel, j = this.joy; if (!d || this.auto || (j.x === d.x && j.y === d.y)) return; const f = 1 - Math.exp(-dt * 38); j.x += (d.x - j.x) * f; j.y += (d.y - j.y) * f; if (Math.abs(d.x - j.x) + Math.abs(d.y - j.y) < 0.004) { j.x = d.x; j.y = d.y; } }
-  stilte() { this.joyDoel = null; this.joy.x = this.joy.y = 0; this.knop = {}; this.druk = {}; this.richting = null; }
+  stilte() { if (this.mik) this.mik.x = this.mik.y = 0; this.joyDoel = null; this.joy.x = this.joy.y = 0; this.knop = {}; this.druk = {}; this.richting = null; }
 }
 
 export class Groep {
@@ -47,6 +47,7 @@ export class Groep {
       case 'knop': { const k = String(d.k).slice(0, 2); s.knop[k] = !!d.neer; if (d.neer) { s.druk[k] = true; this.luister.knop?.(s, k); } else this.luister.los?.(s, k); break; }
       case 'richt': this.luister.richt?.(s, n(d.x), n(d.y), d); break;
       case 'pauze': this.luister.pauze?.(s, String(d.soort)); break;
+      case 'mik': { const m = (s.mik ??= { x: 0, y: 0 }); m.x = n(d.x); m.y = n(d.y); break; }
       case 'verder': this.luister.verder?.(s); break;
       case 'pop': { const naam = schoonNaam(d.naam); if (!naam) return; s.naam = this.uniek(naam, s); s.pop = schoonPop(d.pop); this.laatsteStatus.delete(s); this.stuurStatus(s); this.luister.pop?.(s); break; }
       case 'emote': this.luister.emote?.(s, String(d.id)); break;

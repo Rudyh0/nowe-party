@@ -2,6 +2,7 @@
 import { THREE, bouw, KLEUR, bord as neon } from '../gedeeld/hulp.js';
 import { geluid } from './geluid.js';
 import { ui, esc } from './ui.js';
+import { pauzemuziek } from './pauzemuziek.js';
 import { icoon } from '../gedeeld/iconen.js';
 import { kies } from '../gedeeld/hulp.js';
 
@@ -33,8 +34,8 @@ export class Pauze {
   mag(s) { return this.spel.spelers.includes(s) && !s.bot && s.pauzes > 0; }
   vraag(s, soort) { if (!PAUZES[soort] || this.nu || !this.mag(s)) return; if (this.moment) this.start(s, soort); else if (!this.wens) { this.wens = [s, soort]; this.groep.meld(s, 'Er is al gedobbeld. Je pauze begint bij de volgende beurt.'); } }
   start(s, soort) {
-    const S = this.spel, B = S.bord, p = B.poppen.get(s), P = PAUZES[soort], n = this.nu = { s, soort, eind: Date.now() + PAUZEDUUR * 1000, terug: null }; s.pauzes--; S.klok.rust = true; this.knoppen(); geluid.fx('plof'); geluid.muziek('lobby'); ui.stripWeg(true); document.getElementById('banner').innerHTML = '';
-    if (p) { const h = n.hok = hokje(soort), o = p.obj.position; h.position.copy(o); h.position.y -= 0.05; B.scene.add(h); n.y = h.position.y; n.val = 0; n.dixi = soort === 'plas' || soort === 'poep'; n.p = p; n.stap = (dt) => this.beweeg(dt); B.elk.push(n.stap); B.kijkNaar(o.clone(), { soepel: 2.6, af: 8.4, hoog: 4.2, kijk: 0.7 }); } for (const d of B.stenen || []) d.obj.visible = false;
+    const S = this.spel, B = S.bord, p = B.poppen.get(s), P = PAUZES[soort], n = this.nu = { s, soort, eind: Date.now() + PAUZEDUUR * 1000, terug: null }; s.pauzes--; S.klok.rust = true; this.knoppen(); geluid.fx('plof'); if (!S.regels.pauzemuziek || pauzemuziek.start()) { geluid.muziek(null); geluid.sfeer(null); } else geluid.muziek('lobby'); ui.stripWeg(true); document.getElementById('banner').innerHTML = '';
+    if (p) { const h = n.hok = hokje(soort), o = p.obj.position; h.position.copy(o); h.position.y -= 0.05; B.scene.add(h); n.y = h.position.y; n.val = 0; n.dixi = soort === 'plas' || soort === 'poep'; n.p = p; n.stap = (dt) => this.beweeg(dt); B.elk.push(n.stap); B.kijkNaar(o.clone(), { soepel: 2.6, af: 8.4, hoog: 4.2, kijk: 0.7, x: 1.9 }); } for (const d of B.stenen || []) d.obj.visible = false;
     const D = this.doos; D.hidden = false; D.querySelector('.pz-ic').innerHTML = icoon(soort); D.querySelector('h1').innerHTML = `<i style="background:${s.kleur}"></i>${esc(s.naam)} ${P.doet}`; this.praat(); this.klok(); n.tik = setInterval(() => this.klok(), 200); for (const x of S.spelers) this.stuur(x); this.groep.tril(s, 60);
   }
   praat() { const n = this.nu, l = PAUZES[n.soort].praat; let t; do t = kies(l); while (t === n.tekst && l.length > 1); n.tekst = t; n.praatT = Date.now() + 9000; this.doos.querySelector('p').textContent = t; }
@@ -50,6 +51,6 @@ export class Pauze {
   verder(s) { if (this.nu?.s === s) this.stop(); }
   stop() {
     const n = this.nu, S = this.spel, B = S.bord; if (!n) return; this.nu = null; for (const d of B?.stenen || []) d.obj.visible = true; clearInterval(n.tik); this.doos.hidden = true; if (n.hok && B) { B.scene.remove(n.hok); n.hok.traverse((m) => m.geometry?.dispose()); B.elk.splice(B.elk.indexOf(n.stap), 1); n.p.obj.visible = true; B.deeltjes.spuit({ pos: n.hok.position.clone().setY(n.y + 1.2), soort: 'rook', n: 26, snel: 3.4, maat: 1, kleur: '#fff' }); geluid.fx('plof'); }
-    if (S.beurtVan && B?.poppen.get(S.beurtVan)) { B.kijkNaar(S.beurtVan, { soepel: 3 }); this.groep.tril(S.beurtVan, [40, 60, 40]); } geluid.muziek('bord'); ui.stripWeg(false); S.klok.rust = false; for (const x of S.spelers) this.stuur(x); this.knoppen(); ui.banner('We gaan weer verder!', S.beurtVan ? `${S.beurtVan.naam} is aan de beurt` : '', 1.6);
+    if (S.beurtVan && B?.poppen.get(S.beurtVan)) { B.kijkNaar(S.beurtVan, { soepel: 3 }); this.groep.tril(S.beurtVan, [40, 60, 40]); } pauzemuziek.stop(); geluid.muziek('bord'); geluid.sfeer('dorp'); ui.stripWeg(false); S.klok.rust = false; for (const x of S.spelers) this.stuur(x); this.knoppen(); ui.banner('We gaan weer verder!', S.beurtVan ? `${S.beurtVan.naam} is aan de beurt` : '', 1.6);
   }
 }

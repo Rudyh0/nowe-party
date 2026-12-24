@@ -151,6 +151,7 @@ if [ "$VERWIJDER" = 1 ]; then
   if [ "$ALLES_JA" = 0 ]; then
     ja_nee "Weet je het zeker? De website en de instellingen worden verwijderd" "n" || { info "Niets gedaan."; exit 0; }
   fi
+  if [ -r "$CONFIG_DIR/ftp.json" ] && [ -r "$BRON_DIR/muziek.sh" ]; then bash "$BRON_DIR/muziek.sh" --verwijder | sed 's/^/  /' || true; fi
   for unit in "$NAAM-update.timer" "$NAAM-server.service"; do
     systemctl disable --now "$unit" >/dev/null 2>&1 || true
   done
@@ -714,5 +715,6 @@ else
 fi
 echo "  Open die pagina op de tv of laptop. Telefoons doen mee via de QR-code (of $URL/speel)."
 echo "  Nu meteen bijwerken:   sudo $NAAM-update"
+echo "  Eigen pauzemuziek:     sudo bash $BRON_DIR/muziek.sh"
 echo "  Instellingen wijzigen: draai de installer opnieuw (of pas $CONFIG aan)."
 echo "  Verwijderen:           curl -fsSL https://raw.githubusercontent.com/Rudyh0/nowe-party/main/install.sh | sudo bash -s -- --verwijder"
