@@ -32,11 +32,12 @@ class Geluid extends Synth {
     let i = Math.floor(Math.random() * n); if (i === this.vorige[naam]) i = (i + 1) % n; this.vorige[naam] = i; return i;
   }
   fx(naam, o = {}) {
-    if (!this.ctx || this.stil || this.ctx.state !== 'running') return; if (!this.pak || !this.pak.aantal[naam]) return super.fx(naam, o);
+    if (!this.ctx || this.stil || this.alleenMuziek || this.ctx.state !== 'running') return; if (!this.pak || !this.pak.aantal[naam]) return super.fx(naam, o);
     const nu = this.ctx.currentTime; if (nu - (this.laatst[naam] || 0) < (o.min ?? 0.03)) return; this.laatst[naam] = nu;
     const b = this.monster(naam + ':' + this.kies(naam, o)); if (!b) return;
     if (b.then) b.then((x) => { if (this.ctx.currentTime - nu < 0.5) this.speelAf(x, naam, o); }).catch(() => {}); else this.speelAf(b, naam, o);
   }
+  rustig(aan) { this.alleenMuziek = aan; if (this.ctx) this.zetVolume(); }   // plaspauze: geen enkel geluidje van het spel, alleen muziek
   // De jingle van de reclame. Het beeld vraagt met reclameTijd() hoe ver het geluid is, zodat het precies gelijk loopt.
   async reclame() {
     this.reclameVan = null; if (!this.ctx) return; try { const b = await Promise.race([this.nummer('reclame'), new Promise((_, af) => setTimeout(() => af(new Error('te laat')), 4000))]), c = this.ctx, s = c.createBufferSource(), g = c.createGain(); if (c.state !== 'running') return; s.buffer = b; s.connect(g).connect(this.bus.effect); const t = c.currentTime + 0.06; s.start(t); this.reclameVan = t; s.onended = () => { g.disconnect(); }; } catch { /* dan zonder geluid */ }

@@ -33,7 +33,7 @@ class App {
   }
 
   knoppen() {
-    const fx = () => geluid.fx('klik'); geluid.start(); this.schermhint(); addEventListener('pointerdown', () => geluid.start()); addEventListener('keydown', (e) => { geluid.start(); if (e.target.tagName === 'INPUT') return; if (e.key === 'm') { geluid.stil = !geluid.stil; geluid.zetVolume(); } else if (e.key === 'f') this.vol(); else if (e.key === ' ' || e.key === 'Enter') { if (e.target.tagName !== 'BUTTON') this.dialoog.druk(); } });
+    const fx = () => geluid.fx('klik'); geluid.start(); this.schermhint(); this.versie(); addEventListener('pointerdown', () => geluid.start()); addEventListener('keydown', (e) => { geluid.start(); if (e.target.tagName === 'INPUT') return; if (e.key === 'm') { geluid.stil = !geluid.stil; geluid.zetVolume(); } else if (e.key === 'f') this.vol(); else if (e.key === ' ' || e.key === 'Enter') { if (e.target.tagName !== 'BUTTON') this.dialoog.druk(); } });
     $('nieuw').onclick = () => { fx(); this.kiesRegels(); }; $('terug').onclick = () => { fx(); this.titel(); }; $('open').onclick = () => { fx(); this.openLobby(); };
     $('botbij').onclick = () => { fx(); if (this.ruimte() > 0) this.groep.bot(); this.plekken(); };
     $('overslaan').onclick = () => { fx(); this.spel?.overslaan?.(); };
@@ -44,6 +44,11 @@ class App {
   }
   // Eigen muisaanwijzer: buiten de menu's verdwijnt hij als de muis even stilligt.
   muis() { const B = document.body; let t = null; const inMenu = () => $('menu').open || $('credits').open || this.fase === 'titel' || this.fase === 'regels', weg = () => { if (!inMenu()) B.classList.add('muisweg'); else t = setTimeout(weg, 1000); }, wek = () => { B.classList.remove('muisweg'); clearTimeout(t); t = setTimeout(weg, 2500); }; for (const n of ['pointermove', 'pointerdown']) addEventListener(n, (e) => { if (e.pointerType !== 'touch') wek(); }); for (const id of ['menu', 'credits']) $(id).addEventListener('close', wek); wek(); }
+  // Staat er een nieuwere versie op de server dan hier geladen is? Dan melden we dat, maar nooit tijdens een spel.
+  async versie() {
+    const haal = async () => { try { const r = await fetch('assets/versie.txt', { cache: 'no-store' }); return r.ok ? (await r.text()).trim().slice(0, 40) : ''; } catch { return ''; } }, hier = await haal(), K = $('nieuweversie'); if (!hier) return; $('versienr').textContent = `Versie ${hier}`; K.onclick = () => location.reload();
+    const kijk = async () => { const vrij = this.fase === 'titel' || this.fase === 'regels' || (this.fase === 'lobby' && !this.groep.mensen.length); if (!vrij) { K.hidden = true; return; } if (!this.nieuwer) { const nu = await haal(); this.nieuwer = !!nu && nu !== hier; } if (this.nieuwer && this.fase === 'titel' && !document.fullscreenElement && !$('menu').open) location.reload(); else K.hidden = !this.nieuwer; }; setInterval(kijk, 20000); this.versieKijk = kijk;
+  }
   // Linksboven op het startscherm, zolang het spel nog niet het hele scherm vult.
   schermhint() {
     const H = $('schermhint'), heel = matchMedia('(display-mode: fullscreen)'), zet = () => { H.hidden = this.fase !== 'titel' || !!document.fullscreenElement || heel.matches || !document.fullscreenEnabled; H.querySelector('small').hidden = !geluid.ctx || geluid.ctx.state === 'running'; }; this.schermhintZet = zet; H.onclick = () => { geluid.fx('klik'); this.vol(); }; document.addEventListener('fullscreenchange', zet); heel.addEventListener?.('change', zet); geluid.ctx?.addEventListener('statechange', zet); zet();
@@ -56,7 +61,7 @@ class App {
   ruimte() { return MAX_SPELERS - Math.max(this.regels.spelers, this.groep.mensen.length) - (this.groep.lijst.length - this.groep.mensen.length); }
 
   // ---------------------------------------------------------------- titel en regels
-  laag(id) { for (const x of ['titel', 'regels', 'lobbyhud']) $(x).hidden = x !== id; this.schermhintZet?.(); }
+  laag(id) { for (const x of ['titel', 'regels', 'lobbyhud']) $(x).hidden = x !== id; this.schermhintZet?.(); this.versieKijk?.(); }
   titel() { this.fase = 'titel'; if (!this.lobby) this.lobby = new Lobby(this); this.motor.zet(this.lobby); this.laag('titel'); $('telefoonhint').hidden = !matchMedia('(pointer: coarse) and (max-width: 900px)').matches; geluid.muziek('titel'); this.lobby.vasteCamera = true; const L = this.lobby; L.zetCamera([-9, 7, 17], [0, 3, -4]); this.zweef = (dt) => { const t = L.t * 0.12; L.camPlek.set(Math.sin(t) * 9, 6.5 + Math.sin(t * 0.7) * 1.2, 16.5 + Math.cos(t * 1.3) * 2); L.kijk.set(Math.sin(t) * 2, 3.4, -5); }; if (!L.elk.includes(this.zweefF)) { this.zweefF = (dt) => { if (this.fase === 'titel' || this.fase === 'regels') this.zweef(dt); }; L.elk.push(this.zweefF); } }
   kiesRegels() {
     this.fase = 'regels'; this.laag('regels'); const lijst = $('regelLijst'); lijst.innerHTML = ''; const duur = () => { $('duur').textContent = schatDuur(this.regels); };
@@ -74,7 +79,7 @@ class App {
   }
   async toonCode() {
     let basis = location.origin + location.pathname.replace(/[^/]*$/, ''); if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) { try { const a = (await (await fetch('api/adres')).json()).adressen; if (a?.length) basis = basis.replace(location.hostname, a[0]); } catch { /* dan maar localhost */ } }
-    const url = `${basis}speel?c=${this.groep.code}`, q = qrcode(0, 'M'); q.addData(url); q.make(); const n = q.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x + 3} ${y + 3}h1v1h-1z`; $('qr').innerHTML = `<svg viewBox="0 0 ${n + 6} ${n + 6}" shape-rendering="crispEdges" role="img" aria-label="QR-code om mee te doen"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#2b1418"/></svg>`; $('adres').textContent = `${basis.replace(/^https?:\/\//, '')}speel`; $('code').textContent = this.groep.code; this.url = url;
+    const url = `${basis}speel?c=${this.groep.code}`, q = qrcode(0, 'M'); q.addData(url); q.make(); const n = q.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x + 3} ${y + 3}h1v1h-1z`; $('qr').innerHTML = `<svg viewBox="0 0 ${n + 6} ${n + 6}" shape-rendering="crispEdges" role="img" aria-label="QR-code om mee te doen"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#2b1418"/></svg>`; $('adres').textContent = `${basis.replace(/^https?:\/\//, '')}speel`; ui.pas([$('adres')]); document.fonts?.ready.then(() => ui.pas([$('adres')])); $('code').textContent = this.groep.code; this.url = url;
   }
   plekken() {
     if (this.fase !== 'lobby') return; const l = this.groep.lijst, U = $('plekken'), mensen = this.groep.mensen, klaarMetPop = mensen.length > 0 && mensen.every((s) => s.pop), vol = mensen.length >= this.regels.spelers; const mag = klaarMetPop && l.length >= 2;

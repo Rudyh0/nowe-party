@@ -74,10 +74,11 @@ sudo bash /opt/nowe-party/bron/muziek.sh
 2. Open FileZilla, ga naar Bestand > Sitebeheer en vul de gegevens in. Kies bij Versleuteling "Expliciete FTP over TLS vereist". Je komt meteen in de muziekmap uit, dus sleep je nummers erin. Submappen mogen. Geschikt zijn mp3, m4a, aac, ogg, opus, flac en wav, zonder kopieerbeveiliging.
 3. Open de koppellink die het commando toont één keer op de laptop of tv waarop je speelt. Alleen gekoppelde schermen kunnen bij je muziek.
 
-Titel en artiest komen uit de tags in het bestand. Staan die er niet in, dan leest het spel de bestandsnaam als `Artiest - Titel.mp3`. De hoes zoekt de server er zelf bij via MusicBrainz en het Cover Art Archive. Dat is gratis en je hebt er geen account of sleutel voor nodig. Vindt hij niets, dan zie je een muzieknoot. Nieuwe nummers doen vanaf de volgende pauze mee.
+Titel en artiest komen uit de tags in het bestand. Staan die er niet in, dan leest het spel de bestandsnaam als `Artiest - Titel.mp3`. De hoes zoekt de server er zelf bij op Deezer, en anders bij MusicBrainz. Je hebt er geen account of sleutel voor nodig. Vindt hij niets, dan zie je een muzieknoot. Nieuwe nummers doen vanaf de volgende pauze mee.
 
 | Later | Commando |
 |---|---|
+| Kijken welke hoezen gevonden worden | `sudo nowe-party-muziek --hoezen` |
 | Nieuw ftp-wachtwoord | `sudo nowe-party-muziek --nieuw-wachtwoord` |
 | Nieuwe koppellink, oude schermen eraf | `sudo nowe-party-muziek --nieuwe-link` |
 | Ftp-server weghalen, muziek blijft staan | `sudo nowe-party-muziek --verwijder` |

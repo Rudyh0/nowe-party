@@ -426,7 +426,7 @@ class Muziek:
             titel, artiest, album = info.get("INAM", ""), artiest or info.get("IART", ""), album or info.get("IPRD", "")
         if not titel:
             naam = re.sub(r"^\d{1,3}[\s._-]+", "", os.path.splitext(os.path.basename(pad))[0]).replace("_", " ").strip()
-            delen = [d.strip() for d in naam.split(" - ", 1)]
+            delen = [d.strip() for d in re.split(r"\s+[-\u2013\u2014]\s+", naam, maxsplit=1)]
             titel = delen[-1] or "Naamloos"
             artiest = artiest or (delen[0] if len(delen) == 2 else "")
         return titel[:120], artiest[:120], album[:120]
@@ -491,8 +491,9 @@ class Muziek:
 
 
 class Hoezen:
-    """Zoekt de hoes bij artiest en titel op via MusicBrainz en het Cover Art Archive (gratis, zonder sleutel)."""
+    """Zoekt de hoes bij artiest en titel op: eerst bij Deezer, anders bij MusicBrainz. Allebei zonder account of sleutel."""
 
+    DEEZER = "https://api.deezer.com/search"
     ZOEK = "https://musicbrainz.org/ws/2/recording"
     HOES = "https://coverartarchive.org/release-group/%s/front-500"
     WIE = "NoWeParty/%s ( https://github.com/Rudyh0/nowe-party )" % VERSIE     # MusicBrainz wil weten wie er belt
@@ -505,7 +506,7 @@ class Hoezen:
         self.vorige = 0.0
 
     async def geef(self, artiest, titel, album):
-        if not artiest or not titel:
+        if not titel:
             return None
         wat = (artiest.lower(), titel.lower(), album.lower())
         for ronde in (0, 1):
@@ -556,8 +557,65 @@ class Hoezen:
         return kort.strip() or titel
 
     def zoek(self, artiest, titel, album):
+        self.bron, storing = "", None
+        for naam, manier in (("Deezer", self.zoek_deezer), ("MusicBrainz", self.zoek_musicbrainz)):
+            try:
+                hoes = manier(artiest, titel, album)
+            except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:     # deze doet het even niet: de volgende
+                storing = e
+                continue
+            if hoes:
+                self.bron = naam
+                return hoes
+        if storing:
+            raise OSError("%s: %s" % (type(storing).__name__, storing))
+        return None
+
+    def beeld(self, url):
+        inhoud = self.haal(url, 3_000_000)
+        for begin, soort in HOES_SOORT.items():
+            if inhoud and inhoud.startswith(begin):
+                return soort, inhoud
+        return None
+
+    @staticmethod
+    def eerste_artiest(artiest):
+        return re.split(r"\s*(?:,|;|/|\s(?:feat\.?|ft\.?|featuring|vs\.?|x)\s)\s*", artiest, maxsplit=1, flags=re.I)[0].strip() or artiest
+
+    def zoek_deezer(self, artiest, titel, album):
+        kort, eerste = self.schoon(titel), self.eerste_artiest(artiest)
+        los = lambda t: t.replace('"', " ")
+        vragen = ['artist:"%s" track:"%s"' % (los(eerste), los(kort)), "%s %s" % (eerste, kort)] if eerste else [kort]
+        t, a = self.kaal(kort), self.kaal(artiest)
+        for vraag in vragen:
+            data = json.loads(self.haal(self.DEEZER + "?" + urlencode({"q": vraag, "limit": 15}), 2_000_000) or b"{}")
+            if "error" in data:
+                raise ValueError("Deezer: %s" % data["error"])
+            beste = []
+            for i, lied in enumerate(data.get("data") or []):
+                lt, la = self.kaal(self.schoon(lied.get("title", ""))), self.kaal((lied.get("artist") or {}).get("name", ""))
+                plaat = lied.get("album") or {}
+                url = plaat.get("cover_big") or ""
+                adres = urlsplit(url)
+                if adres.scheme != "https" or not (adres.hostname or "").endswith((".dzcdn.net", ".deezer.com")) or "/cover//" in url or not t or not lt:
+                    continue
+                if a:
+                    goed = la and (la in a or self.kaal(eerste) in la) and (t in lt or lt in t)
+                else:                       # geen artiest bekend: alleen als de titel precies klopt, of artiest en titel in de naam staan
+                    goed = lt == t or (la and la in t and lt in t)
+                if goed:
+                    beste.append((0 if album and self.kaal(album) == self.kaal(plaat.get("title", "")) else 1, 0 if self.kaal(lied.get("title", "")) in (t, t[len(la):]) else 1, i, url))     # liever de gewone versie dan een liveversie
+            for keus in sorted(beste)[:2]:
+                hoes = self.beeld(keus[3])
+                if hoes:
+                    return hoes
+        return None
+
+    def zoek_musicbrainz(self, artiest, titel, album):
+        if not artiest:
+            return None
         titel = self.schoon(titel)
-        eerste = re.split(r"\s*(?:,|;|/|\s(?:feat\.?|ft\.?|featuring|vs\.?|x)\s)\s*", artiest, maxsplit=1, flags=re.I)[0].strip() or artiest
+        eerste = self.eerste_artiest(artiest)
         veilig = lambda t: re.sub(r'(["\\])', r"\\\1", t)
         wacht = self.vorige + self.TUSSEN - time.monotonic()
         if wacht > 0:
@@ -581,10 +639,9 @@ class Hoezen:
                         {"Album": 0, "Single": 1, "EP": 2}.get(g.get("primary-type"), 3), uitgave.get("date") or "9999")
                 groepen[g["id"]] = min(rang, groepen.get(g["id"], rang))
         for wie in sorted(groepen, key=groepen.get)[:5]:
-            beeld = self.haal(self.HOES % wie, 3_000_000)
-            for begin, soort in HOES_SOORT.items():
-                if beeld and beeld.startswith(begin):
-                    return soort, beeld
+            hoes = self.beeld(self.HOES % wie)
+            if hoes:
+                return hoes
         return None
 
 
@@ -827,6 +884,26 @@ class Server:
             self.kamers.opruimen()
 
 
+def toon_hoezen():
+    """Loopt de muziekmap langs en vertelt per nummer waar de hoes vandaan komt (sudo nowe-party-muziek --hoezen)."""
+    inst = Muziek.instelling()
+    if not inst:
+        print("Er is nog geen muziekmap. Draai eerst muziek.sh.")
+        return 1
+    muziek, hoezen, goed = Muziek(), Hoezen(), 0
+    lijst = muziek.zoek(inst["map"])
+    for x in lijst:
+        g = muziek.nummers[x["id"]]
+        try:
+            hoes, uitleg = hoezen.zoek(g["artiest"], g["titel"], g["album"]), "niet gevonden"
+        except OSError as e:
+            hoes, uitleg = None, "storing (%s)" % e
+        goed += bool(hoes)
+        print("%s  %s - %s: %s" % ("ok " if hoes else "-- ", g["artiest"] or "(geen artiest)", g["titel"], hoezen.bron if hoes else uitleg), flush=True)
+    print("%d van de %d nummers hebben een hoes." % (goed, len(lijst)))
+    return 0
+
+
 async def draai(args):
     server = Server(args.statisch)
     luister = await asyncio.start_server(server.verbinding, args.adres, args.poort, limit=64 * 1024, backlog=256)
@@ -858,10 +935,13 @@ def main():
     s.add_argument("--poort", type=int, default=8810)
     s.add_argument("--statisch", default=None, help="map met het spel (alleen om lokaal te testen)")
     sub.add_parser("versie")
+    sub.add_parser("hoezen", help="laat per nummer zien of er een hoes gevonden wordt")
     args = p.parse_args()
     if args.wat == "versie":
         print(VERSIE)
         return 0
+    if args.wat == "hoezen":
+        return toon_hoezen()
     try:
         asyncio.run(draai(args))
     except OSError as e:

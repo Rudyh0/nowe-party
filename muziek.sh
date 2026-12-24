@@ -18,6 +18,7 @@
 #  Opties:
 #    --nieuw-wachtwoord   een nieuw ftp-wachtwoord maken
 #    --nieuwe-link        een nieuwe koppellink maken (gekoppelde computers moeten dan opnieuw)
+#    --hoezen             per nummer laten zien of de hoes gevonden wordt
 #    --verwijder          de ftp-server weghalen (je muziek blijft staan)
 # =============================================================================
 set -euo pipefail
@@ -29,13 +30,14 @@ ok() { echo "  ${GROEN}✓${RESET} $*"; }
 let_op() { echo "  ${GEEL}!${RESET} $*"; }
 fout() { echo "${ROOD}${BOLD}Fout:${RESET} $*" >&2; exit 1; }
 
-NIEUW_WW=0; NIEUWE_LINK=0; VERWIJDER=0
+NIEUW_WW=0; NIEUWE_LINK=0; VERWIJDER=0; HOEZEN=0
 for a in "$@"; do
   case "$a" in
     --nieuw-wachtwoord) NIEUW_WW=1 ;;
     --nieuwe-link) NIEUWE_LINK=1 ;;
+    --hoezen) HOEZEN=1 ;;
     --verwijder) VERWIJDER=1 ;;
-    -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,27p' "$0"; exit 0 ;;
     *) fout "Onbekende optie: $a (zie --help)" ;;
   esac
 done
@@ -44,6 +46,10 @@ done
 # shellcheck disable=SC1090
 . "$CONFIG"
 FTP_PY="$CFG_BRON_DIR/server/muziek_ftp.py"
+
+if [ "$HOEZEN" = 1 ]; then
+  exec runuser -u "$NAAM" -- /usr/bin/python3 "$CFG_BRON_DIR/server/nowe_party.py" hoezen
+fi
 
 if [ "$VERWIJDER" = 1 ]; then
   systemctl disable --now "$DIENST.service" >/dev/null 2>&1 || true
