@@ -24,7 +24,7 @@ export class Skeeball extends MiniSpel {
     // kracht 0,62 komt precies in het midden uit; de hoek wordt gedempt zodat scheef vegen niet meteen mis is
     const kracht = klem(Number(d.kracht) || 0.5, 0.1, 1), hoek = klem(Number(d.hoek) || 0, -0.6, 0.6), x = klem(hoek * 2.9, -1.75, 1.75) + tussen(-0.09, 0.09), y = 0.62 + (kracht - 0.6) * 3.9 + tussen(-0.12, 0.12); w.ballen.push({ m, t: 0, x, y: klem(y, -1.6, 2.35), duur: 1.05 - kracht * 0.35, fase: 0 });
   }
-  bot(s, dt) { const w = this.w.find((x) => x.s === s); w.denk = (w.denk ?? tussen(0.5, 1.5)) - dt; if (w.denk < 0) { w.denk = tussen(1.4, 2.6); this.gooi(s, { kracht: 0.6 + (Math.random() + Math.random() - 1) * 0.26, hoek: (Math.random() + Math.random() - 1) * 0.32 }); } }
+  bot(s, dt) { const w = this.w.find((x) => x.s === s); w.denk = (w.denk ?? tussen(0.5, 1.5)) - dt; if (w.denk < 0) { const m = [1.9, 1.5, 1][this.sterkte]; w.denk = tussen(1.4, 2.6) * (0.6 + m * 0.4); this.gooi(s, { kracht: 0.6 + (Math.random() + Math.random() - 1) * 0.26 * m, hoek: (Math.random() + Math.random() - 1) * 0.32 * m }); } }
   punten(x, y) { for (const [a, b, r, p] of RINGEN) if (p === 100 && Math.hypot(x - a, y - b) < r * 1.06) return p; for (const [a, b, r, p] of RINGEN) if (Math.hypot(x - a, y - b) < r) return p; return 10; }
   update(dt) {
     for (const w of this.w) {

@@ -22,7 +22,7 @@ export class Race extends MiniSpel {
   klaarzetten() { for (const a of this.auto) a.lab = ui.label(a.s.naam, a.s.kleur); }
   knop(s, k) { const a = this.auto.find((x) => x.s === s); if (k === 'A' && a && a.lading > 0 && a.turbo <= 0 && !a.klaarOp) { a.lading--; a.turbo = 1.15; this.fx('whoosh'); this.bij(s, { uit: { A: a.lading < 1 } }); } }
   voortgang(a) { return a.ronde * this.N + a.idx; }
-  bot(s, dt) { const a = this.auto.find((x) => x.s === s); const q = this.pt[(a.idx + 9) % this.N], w = this.pt[(a.idx + 10) % this.N], dx = w.x - q.x, dz = w.z - q.z, L = Math.hypot(dx, dz) || 1; if (Math.random() < dt * 0.6) a.baan = tussen(-1.7, 1.7); const tx = q.x - dz / L * a.baan - a.x, tz = q.z + dx / L * a.baan - a.z, M = Math.hypot(tx, tz) || 1, f = 0.87 + (a.s.nr % 3) * 0.035; s.joy.x = tx / M * f; s.joy.y = -tz / M * f; if (a.lading && Math.random() < dt * 0.35) this.knop(s, 'A'); }
+  bot(s, dt) { const a = this.auto.find((x) => x.s === s); const q = this.pt[(a.idx + 9) % this.N], w = this.pt[(a.idx + 10) % this.N], dx = w.x - q.x, dz = w.z - q.z, L = Math.hypot(dx, dz) || 1; if (Math.random() < dt * 0.6) a.baan = tussen(-1.7, 1.7); const tx = q.x - dz / L * a.baan - a.x, tz = q.z + dx / L * a.baan - a.z, M = Math.hypot(tx, tz) || 1, f = [0.7, 0.78, 0.87][this.sterkte] + (a.s.nr % 3) * 0.035; s.joy.x = tx / M * f; s.joy.y = -tz / M * f; if (a.lading && Math.random() < dt * [0.1, 0.18, 0.35][this.sterkte]) this.knop(s, 'A'); }
   update(dt) {
     this.molen.beweeg(dt, this.t); for (const f of this.vl) f.wapper(this.t); for (const d of this.dozen) { d.weg -= dt; d.m.visible = d.weg <= 0; d.m.rotation.y += dt * 2; d.m.position.y = 0.8 + Math.sin(this.t * 3 + d.m.position.x) * 0.12; }
     for (const a of this.auto) {

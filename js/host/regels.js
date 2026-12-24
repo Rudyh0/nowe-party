@@ -2,9 +2,10 @@
 import { maakPlan } from './bordplan.js';
 
 export const REGELS = [
-  { id: 'spelers', hoofd: 1, naam: 'Spelers met telefoon', uitleg: 'Zoveel mensen scannen straks de QR-code.', std: 4, keuzes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => [n, String(n), n === 1 ? 'In je eentje, met computerspelers erbij.' : '']) },
-  { id: 'rondjes', hoofd: 1, naam: 'Rondjes over het bord', uitleg: 'Wie dit als eerste haalt, luidt de laatste beurten in.', std: 1, keuzes: [1, 2, 3, 4, 5].map((n) => [n, String(n)]) },
-  { id: 'bots', naam: 'Computerspelers', uitleg: 'Handig als je met weinig mensen bent.', std: 0, keuzes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((n) => [n, n ? String(n) : 'Geen', n ? 'Samen met de telefoons nooit meer dan 12.' : '']) },
+  { id: 'spelers', hoofd: 1, naam: 'Mensen', uitleg: 'Zoveel telefoons doen er mee.', std: 4, keuzes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => [n, String(n), n === 1 ? 'In je eentje, met computers erbij.' : '']) },
+  { id: 'rondjes', hoofd: 1, naam: 'Rondjes', uitleg: 'Eén rondje duurt al lekker lang.', std: 1, keuzes: [1, 2, 3, 4, 5].map((n) => [n, String(n)]) },
+  { id: 'bots', hoofd: 1, naam: 'Computers', uitleg: 'Extra spelers die vanzelf meedoen.', std: 0, keuzes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((n) => [n, String(n), n ? 'Samen met de mensen hooguit 12.' : '']) },
+  { id: 'niveau', naam: 'Niveau computer', uitleg: '', std: 1, keuzes: [[0, 'Makkelijk', 'De computer slaapt nog half.'], [1, 'Normaal', 'Doet leuk mee en maakt genoeg fouten.'], [2, 'Pittig', 'Voor wie een uitdaging wil.']] },
   { id: 'dobbel', naam: 'Dobbelsteen', uitleg: '', std: 10, keuzes: [[6, '1 t/m 6', 'Kleine stapjes, dus een langer spel.'], [10, '1 t/m 10', 'Lekker tempo.']] },
   { id: 'start', naam: 'Startmunten', uitleg: 'Waar iedereen mee begint.', std: 20, keuzes: [[10, '10'], [20, '20'], [50, '50']] },
   { id: 'minitijd', naam: 'Minigames', uitleg: 'Maximale duur per minigame.', std: 90, keuzes: [[60, '1 min'], [90, '1½ min'], [120, '2 min'], [180, '3 min']] },

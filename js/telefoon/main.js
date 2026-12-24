@@ -3,6 +3,7 @@ import { Lijn } from '../gedeeld/netwerk.js';
 import { icoon } from '../gedeeld/iconen.js';
 import { SCHERMEN } from './schermen.js';
 import { el, esc, tril } from './bediening.js';
+import { houdWakker } from '../gedeeld/wakker.js';
 
 const $ = (i) => document.getElementById(i);
 const S = (() => { try { return window.localStorage; } catch { return null; } })();
@@ -53,8 +54,7 @@ function vraagCode(fout) {
 }
 
 // scherm aan houden, en meteen herstellen als je terugkomt uit een andere app
-let slot = null; async function wakker() { try { if (!slot && document.visibilityState === 'visible') { slot = await navigator.wakeLock?.request('screen'); slot?.addEventListener('release', () => { slot = null; }); } } catch { slot = null; } }
-document.addEventListener('pointerdown', wakker); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { lijn?.meteen(); if (slot !== null || document.hasFocus()) wakker(); } });
+houdWakker(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') lijn?.meteen(); });
 addEventListener('pageshow', (e) => { if (e.persisted) lijn?.meteen(); });
 for (const n of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(n, (e) => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
 

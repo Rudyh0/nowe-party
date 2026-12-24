@@ -91,3 +91,7 @@ body:has(.quizbord) #rondeteller { visibility: hidden; }
 .chat li { background: rgba(255,255,255,.1); border-left: .7rem solid var(--k); border-radius: 1.1rem; padding: .5rem 1.1rem; font-size: 2.05rem; line-height: 1.15; overflow-wrap: anywhere; animation: vlieg .2s; } .chat li b { font-weight: 400; margin-right: .8rem; color: color-mix(in srgb, var(--k) 60%, #fff); } .chat li.goed { background: #1b9a48; } .streepjes { font-size: 3.6rem; letter-spacing: .08em; line-height: 1; white-space: nowrap; }
 #regels .paneel { padding: 1.5rem 2.4rem 1.6rem; } #regels .paneel h1 { font-size: 3.4rem; } #regelLijst { gap: .9rem 1.1rem; margin: 1.1rem 0 1.2rem; } .regel { padding: .7rem 1rem; } .regel:not(.hoofd) .stap button { width: 2.6rem; height: 2.6rem; } .regel:not(.hoofd) .stap output { min-width: 6.4rem; } .regel b { font-size: 1.65rem; } .regel small { min-height: 2.35em; }
 .sp .plek { --rand: none; }
+/* drie grote keuzes bovenin, daaronder drie rijen van drie */
+.regel.hoofd { grid-column: span 2; padding: .8rem 1.1rem; } .hoofd .stap button { width: 3.3rem; height: 3.3rem; font-size: 2.1rem; } .hoofd .stap output { min-width: 3.9rem; font-size: 3rem; } .regel:not(.hoofd) .stap output { font-size: 1.4rem; min-width: 6.6rem; }
+@media (max-aspect-ratio: 1/1) { .regel.hoofd { grid-column: 1; } }
+.regel.hoofd b { font-size: 2.3rem; } .regel.hoofd small { min-height: 1.2em; } .regel:not(.hoofd) small { min-height: 2.3em; } .hoofd .stap { gap: .3rem; }

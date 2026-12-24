@@ -13,7 +13,10 @@ export class Speler {
   nieuw() { this.munten = 0; this.tegel = 0; this.rondjes = 0; this.dubbelDobbel = false; this.dubbelMunt = 0; this.stat = { minigames: 0, quizgoed: 0, gokwinst: 0, gokken: 0, gespeeld: 0, stappen: 0, gestolen: 0, verloren: 0 }; }
   get auto() { return this.bot || (!this.verbonden && this.groep.klok.t - this.wegSinds > 4); }      // speelt de computer nu voor deze speler?
   neem(k) { const d = this.druk[k]; this.druk[k] = false; return !!d; }                                // is knop k ingedrukt sinds de vorige keer?
-  stilte() { this.joy.x = this.joy.y = 0; this.knop = {}; this.druk = {}; this.richting = null; }
+  // De telefoon stuurt zo'n 30 standen per seconde. Beginnen, stoppen en omkeren telt direct, de rest glijdt vloeiend over.
+  stuur(x, y) { const j = this.joy, d = (this.joyDoel ??= { x: 0, y: 0 }); d.x = x; d.y = y; if ((!x && !y) || Math.hypot(j.x, j.y) < 0.05 || x * j.x + y * j.y < 0) { j.x = x; j.y = y; } }
+  glij(dt) { const d = this.joyDoel, j = this.joy; if (!d || this.auto || (j.x === d.x && j.y === d.y)) return; const f = 1 - Math.exp(-dt * 38); j.x += (d.x - j.x) * f; j.y += (d.y - j.y) * f; if (Math.abs(d.x - j.x) + Math.abs(d.y - j.y) < 0.004) { j.x = d.x; j.y = d.y; } }
+  stilte() { this.joyDoel = null; this.joy.x = this.joy.y = 0; this.knop = {}; this.druk = {}; this.richting = null; }
 }
 
 export class Groep {
@@ -40,7 +43,7 @@ export class Groep {
   invoer(s, d) {
     if (!d || typeof d !== 'object') return; const n = (v) => (Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0);
     switch (d.a) {
-      case 'joy': s.joy.x = n(d.x); s.joy.y = n(d.y); break;
+      case 'joy': s.stuur(n(d.x), n(d.y)); break;
       case 'knop': { const k = String(d.k).slice(0, 2); s.knop[k] = !!d.neer; if (d.neer) { s.druk[k] = true; this.luister.knop?.(s, k); } else this.luister.los?.(s, k); break; }
       case 'richt': this.luister.richt?.(s, n(d.x), n(d.y)); break;
       case 'pop': { const naam = schoonNaam(d.naam); if (!naam) return; s.naam = this.uniek(naam, s); s.pop = schoonPop(d.pop); this.laatsteStatus.delete(s); this.stuurStatus(s); this.luister.pop?.(s); break; }

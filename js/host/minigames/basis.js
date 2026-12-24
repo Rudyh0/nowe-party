@@ -13,6 +13,7 @@ export class MiniSpel extends Toneel {
   constructor(ctx, o) { super(o); Object.assign(this, ctx); this.loopt = false; this.klaar = false; this.tijd = 0; this.omgevingSterk = 0.4; this.L = new Lampjes(); }
   lampenAf() { this.scene.add(this.L.maak()); }
   fx(n, o) { geluid.fx(n, o); }
+  get sterkte() { return this.groep.sterkte ?? 1; }   // hoe goed de computerspelers zijn: 0 makkelijk, 1 normaal, 2 pittig
   bij(s, d) { this.groep.bij(s, d); }
   update(dt) { this.sier?.beweeg(dt); super.update(dt); }
   scorebord(html, breed = false) { ui.midden(html ? `<div class="scorebord ${breed ? 'breed' : ''}">${html}</div>` : null); }

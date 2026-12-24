@@ -50,6 +50,12 @@ Langs Start komen levert 10 munten op. Het spel stopt als iemand alle rondjes he
 
 **Aan de beurt?** Kijk met de joystick eerst rond over het bord voor je gooit. Bij een splitsing zie je per route op welke tegel je landt. Wie wacht, kan zijn poppetje laten dansen op het grote scherm.
 
+**Computerspelers** hebben drie niveaus: makkelijk, normaal en pittig. Je kiest het bij de spelregels.
+
+De quiz heeft 12 onderwerpen met samen ruim 400 vragen. Gestelde vragen en teksten van Eppo worden in de browser van het grote scherm onthouden, zodat je niet steeds hetzelfde krijgt.
+
+Het scherm blijft vanzelf aan zolang het spel open staat. In het menu zie je of dat lukt.
+
 Na het eerste uitgespeelde potje kun je de uitleg vooraf overslaan, met de knop op het grote scherm of op de telefoon van de leider.
 
 **Bij Douwe:** blackjack, slotmachine, kraslot, dobbelen, paardenrace, toto, roulette en rad van fortuin. Alles met nepmunten.

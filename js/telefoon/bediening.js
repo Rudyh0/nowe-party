@@ -3,25 +3,36 @@ export const el = (html) => { const t = document.createElement('template'); t.in
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export function tril(p = 12) { try { navigator.vibrate?.(p); } catch { /* iPhone kan dit niet */ } }
 
-// Joystick. cb(x, y) met waarden van -1 tot 1 (y naar boven is positief). Verstuurt rustig (hooguit ~20x per seconde).
+// Joystick. cb(x, y) met waarden van -1 tot 1 (y naar boven is positief).
+// - het midden komt onder je duim te liggen en schuift mee als je te ver gaat, dus omkeren werkt meteen
+// - beginnen, stoppen en omkeren gaat direct de deur uit, daartussen ongeveer 30 keer per seconde
+// - zolang je hem vasthoudt wordt de stand herhaald, zodat hij ook werkt als er net een nieuw spel begint
 export function joystick(zone, cb, o = {}) {
   const basis = el(`<div class="stick ${o.lr ? 'lr' : ''}"><i></i></div>`), dop = basis.firstElementChild; zone.append(basis);
-  let id = null, x = 0, y = 0, laatst = 0, wacht = null, vx = 0, vy = 0;
-  const zend = () => { const nu = performance.now(); clearTimeout(wacht); if (nu - laatst < 48) { wacht = setTimeout(zend, 50 - (nu - laatst)); return; } if (x === vx && y === vy) return; laatst = nu; vx = x; vy = y; cb(x, y); };
-  // Het midden van de joystick is waar je duim neerkomt: zo hoef je niet naar je telefoon te kijken.
-  let mx = 0, my = 0;
-  const zet = (e) => {
-    const R = basis.offsetWidth / 2 * (o.lr ? 0.62 : 0.66); let a = (e.clientX - mx) / R, b = -(e.clientY - my) / R; if (o.lr) b = 0;
-    const L = Math.hypot(a, b); if (L > 1) { a /= L; b /= L; } dop.style.transform = `translate(${a * R}px, ${-b * R}px)`;
-    const D = 0.14, m = Math.min(1, L); if (m < D) { x = 0; y = 0; } else { const f = (m - D) / (1 - D) / (Math.hypot(a, b) || 1); x = Math.round(a * f * 50) / 50; y = Math.round(b * f * 50) / 50; } zend();
+  let id = null, x = 0, y = 0, vx = 0, vy = 0, laatst = 0, wacht = null, herhaal = null, R = 60, mx = 0, my = 0, cx = 0, cy = 0, ex = 0, ey = 0, teken = 0;
+  const stuur = () => { clearTimeout(wacht); wacht = null; laatst = performance.now(); vx = x; vy = y; cb(x, y); };
+  const zend = () => {
+    if (x === vx && y === vy) return; const nu = performance.now(), om = (!x && !y) || (!vx && !vy) || x * vx + y * vy < 0;
+    if (om || nu - laatst >= 32) stuur(); else if (!wacht) wacht = setTimeout(() => { if (x !== vx || y !== vy) stuur(); else wacht = null; }, 32 - (nu - laatst));
   };
-  const los = (e) => { if (id === null || (e && e.pointerId !== id)) return; id = null; dop.style.transform = ''; basis.style.transform = ''; x = 0; y = 0; zend(); };
-  zone.addEventListener('pointerdown', (e) => { if (id !== null) return; id = e.pointerId; try { zone.setPointerCapture(id); } catch { /* mag */ } e.preventDefault(); tril(8); const r = basis.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, dx = e.clientX - cx, dy = e.clientY - cy, L = Math.hypot(dx, dy), vrij = r.width * 0.16;
-    // vlak naast het midden telt nog als midden; verder weg schuift de joystick naar je duim toe
-    if (L > r.width / 2) { mx = e.clientX; my = e.clientY; basis.style.transform = `translate(${dx}px, ${dy}px)`; } else if (L < vrij) { mx = e.clientX; my = e.clientY; } else { mx = cx; my = cy; } zet(e); });
+  const beeld = () => { teken = 0; if (id === null) { dop.style.transform = basis.style.transform = ''; return; } let a = ex - mx, b = ey - my; if (o.lr) b = 0; dop.style.transform = `translate3d(${a}px, ${b}px, 0)`; basis.style.transform = `translate3d(${mx - cx}px, ${my - cy}px, 0)`; };
+  const zet = (e) => {
+    ex = e.clientX; ey = e.clientY; let a = ex - mx, b = o.lr ? 0 : ey - my, L = Math.hypot(a, b);
+    if (L > R) { const f = (L - R) / L; mx += a * f; if (!o.lr) my += b * f; a -= a * f; b -= b * f; L = R; }   // midden komt achter je duim aan
+    const D = R * 0.1, V = R * 0.9; if (L < D) { x = 0; y = 0; } else { let f = Math.min(1, (L - D) / (V - D)); f = f * (0.65 + 0.35 * f); x = Math.round(a / L * f * 100) / 100; y = Math.round(-b / L * f * 100) / 100; if (o.lr) y = 0; }
+    zend(); if (!teken) teken = requestAnimationFrame(beeld);
+  };
+  const los = (e) => { if (id === null || (e && e.pointerId !== id)) return; id = null; clearInterval(herhaal); basis.classList.remove('in'); x = 0; y = 0; zend(); if (!teken) teken = requestAnimationFrame(beeld); };
+  zone.addEventListener('pointerdown', (e) => {
+    if (id !== null) return; id = e.pointerId; try { zone.setPointerCapture(id); } catch { /* mag */ } e.preventDefault(); tril(8); basis.style.transform = ''; const r = basis.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; R = r.width / 2 * (o.lr ? 0.56 : 0.6);
+    // dicht bij het midden of ernaast: het midden springt naar je duim. Raak je bewust de rand, dan telt dat meteen als richting.
+    const L = Math.hypot(e.clientX - cx, o.lr ? 0 : e.clientY - cy); if (L > r.width * 0.2 && L < r.width / 2) { mx = cx; my = o.lr ? e.clientY : cy; } else { mx = e.clientX; my = e.clientY; }
+    if (o.lr) cy = my; basis.classList.add('in'); zet(e); clearInterval(herhaal); herhaal = setInterval(() => { if (id !== null && (x || y)) stuur(); }, 180);
+  });
   zone.addEventListener('pointermove', (e) => { if (e.pointerId === id) zet(e); });
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(n, los);
-  return { stop() { clearTimeout(wacht); if (vx || vy) cb(0, 0); } };
+  zone.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });   // geen terugveeg of vergrootglas op de iPhone
+  const weg = () => los(); addEventListener('blur', weg); return { stop() { removeEventListener('blur', weg); id = null; clearTimeout(wacht); clearInterval(herhaal); cancelAnimationFrame(teken); if (vx || vy) cb(0, 0); } };
 }
 
 // Knop die indrukken en loslaten doorgeeft.

@@ -144,3 +144,8 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; position: 
 .optie, .stap, .quizvraag, .antw, .emotes .rooster button, .dansrooster button, .wd-dansjes button, .rond, .mega, .tabs button { border: 3px solid var(--z); } .tabs button.aan, .wd-dansjes .aan { color: #fff; --rand: var(--rand-aan); }
 @media (max-width: 350px) { .wd-dansjes button, .dansrooster button { font-size: 12.5px; padding: 4px 2px; } }
 @media (orientation: landscape) and (max-height: 540px) { .blad:has(.kijkrij.klein) .opties { grid-template-columns: 1fr 1fr; } .blad:has(.kijkrij.klein) .optie { min-height: 54px; } }
+.opties.metic .optie { padding: 5px 8px; gap: 9px; } .opties.metic .vak { width: 44px; height: 44px; font-size: 34px; border-radius: 12px; } .opties.metic .optie b { font-size: clamp(14px, 4.2vw, 17px); overflow-wrap: break-word; hyphens: auto; } .opties.metic .optie > span:last-child { min-width: 0; }
+@media (max-width: 350px) { .opties.metic .vak { width: 34px; height: 34px; font-size: 26px; border-radius: 9px; } .opties.metic .optie { gap: 7px; padding: 4px 6px; } }
+@media (orientation: landscape) and (max-height: 540px) { .opties.metic { grid-template-columns: repeat(3, minmax(0, 1fr)); } .opties.metic .vak { width: 34px; height: 34px; font-size: 26px; } }
+.stick { transition: none; will-change: transform; } .stick i { will-change: transform; } .stick.in { border-color: #fff; }
+.tb-tijd { font-weight: 400; font-size: 20px; margin-left: 6px; } .tb-tijd.kort { color: #ff9aa4; }

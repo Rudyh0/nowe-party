@@ -8,13 +8,14 @@ import { geluid } from './geluid.js';
 import { ui, $, el, esc } from './ui.js';
 import { icoon } from '../gedeeld/iconen.js';
 import { MAX_SPELERS } from '../gedeeld/hulp.js';
+import { houdWakker, wakker } from '../gedeeld/wakker.js';
 import { REGELS, standaardRegels, schatDuur } from './regels.js';
 import { Spel } from './spel.js';
 
 class App {
   constructor() {
     this.motor = new Motor($('doek')); this.klok = this.motor.klok; ui.klok = this.klok; this.groep = new Groep(this.klok); this.dialoog = new Dialoog(this.klok, this.groep); this.fase = 'titel'; this.qrZicht = false; try { this.potjes = Number(localStorage.getItem('nowe-potjes')) || 0; } catch { this.potjes = 0; }
-    this.regels = standaardRegels(); this.luisteraars(); this.knoppen(); this.titel();
+    this.regels = standaardRegels(); this.luisteraars(); this.knoppen(); this.titel(); houdWakker(); this.motor.elk.push((dt) => { for (const s of this.groep.lijst) s.glij(dt); });
   }
 
   luisteraars() {
@@ -35,7 +36,7 @@ class App {
     $('nieuw').onclick = () => { fx(); this.kiesRegels(); }; $('terug').onclick = () => { fx(); this.titel(); }; $('open').onclick = () => { fx(); this.openLobby(); };
     $('botbij').onclick = () => { fx(); if (this.ruimte() > 0) this.groep.bot(); this.plekken(); };
     $('overslaan').onclick = () => { fx(); this.spel?.overslaan?.(); };
-    const M = $('menu'); $('tandwiel').onclick = () => { fx(); $('volMuziek').value = geluid.vol.muziek; $('volEffect').value = geluid.vol.effect; this.menuSpelers(); $('stoppen').hidden = this.fase === 'titel'; this.klok.pauze = this.fase === 'spel'; M.showModal(); }; M.addEventListener('close', () => { this.klok.pauze = false; }); $('menuDicht').onclick = () => M.close(); $('volMuziek').oninput = (e) => geluid.zetVolume({ muziek: Number(e.target.value) }); $('volEffect').oninput = (e) => { geluid.zetVolume({ effect: Number(e.target.value) }); fx(); }; $('volscherm').onclick = () => this.vol();
+    const M = $('menu'); $('tandwiel').onclick = () => { fx(); $('volMuziek').value = geluid.vol.muziek; $('volEffect').value = geluid.vol.effect; $('wakker').textContent = { aan: 'Het scherm blijft vanzelf aan.', film: 'Het scherm blijft aan via een omweg. Gaat het toch uit, zet dan de slaapstand van je computer uit.', nee: 'Deze browser kan het scherm niet aan houden. Zet de slaapstand van je computer zelf uit.', uit: 'Het scherm aan houden wordt nog geregeld. Open het menu zo nog eens.' }[wakker.staat]; this.menuSpelers(); $('stoppen').hidden = this.fase === 'titel'; this.klok.pauze = this.fase === 'spel'; M.showModal(); }; M.addEventListener('close', () => { this.klok.pauze = false; }); $('menuDicht').onclick = () => M.close(); $('volMuziek').oninput = (e) => geluid.zetVolume({ muziek: Number(e.target.value) }); $('volEffect').oninput = (e) => { geluid.zetVolume({ effect: Number(e.target.value) }); fx(); }; $('volscherm').onclick = () => this.vol();
     let zeker = false; $('stoppen').onclick = () => { if (!zeker) { zeker = true; $('stoppen').textContent = 'Zeker weten?'; setTimeout(() => { zeker = false; $('stoppen').textContent = 'Spel stoppen'; }, 3000); return; } location.reload(); };
     addEventListener('beforeunload', (e) => { if (this.fase === 'spel' && !zeker) e.preventDefault(); });
   }

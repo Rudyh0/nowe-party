@@ -44,7 +44,7 @@ export class Springen extends MiniSpel {
     this.volgende += duur;
   }
   get moeilijk() { return klem((this.el - 6) / 58, 0, 1); }
-  bot(s, dt) { const w = this.w.find((x) => x.s === s); if (w.uit || w.h > 0 || w.bes > 0.6) return; for (const g of this.golven) { if (g.langs || !g.banen.includes(w.i)) continue; const rest = g.t - this.el; if (rest > 0.7) continue; if (!w.denk.has(g.id)) w.denk.set(g.id, Math.random() < 0.075 + this.moeilijk * 0.07 ? kies([0.02, 0.62]) : tussen(0.24, 0.43)); if (rest <= w.denk.get(g.id)) { w.denk.set(g.id, -9); this.knop(s, 'A'); } return; } void dt; }
+  bot(s, dt) { const w = this.w.find((x) => x.s === s); if (w.uit || w.h > 0 || w.bes > 0.6) return; for (const g of this.golven) { if (g.langs || !g.banen.includes(w.i)) continue; const rest = g.t - this.el; if (rest > 0.7) continue; if (!w.denk.has(g.id)) w.denk.set(g.id, Math.random() < [0.24, 0.16, 0.075][this.sterkte] + this.moeilijk * [0.14, 0.11, 0.07][this.sterkte] ? kies([0.02, 0.62]) : tussen(0.24, 0.43)); if (rest <= w.denk.get(g.id)) { w.denk.set(g.id, -9); this.knop(s, 'A'); } return; } void dt; }
 
   geraakt(w, g) {
     w.levens--; w.bes = 1.5; w.vy = 5; w.h = Math.max(w.h, 0.02); this.fx(g.soort === 'pijl' ? 'knal' : 'bots'); this.fx('au', { min: 0.25 }); this.schud = Math.max(this.schud, 0.16); this.groep.tril(w.s, 160); w.p.zet('tol'); w.p.stemming = 'verbaasd'; this.deeltjes.spuit({ pos: V(w.p.obj.position.x, 0.9, 0), soort: 'vonk', n: 26, kleur: ['#fff', KLEUR.goud, g.soort === 'boom' ? '#4fe08a' : '#ff5b6e'], snel: 6, leven: 0.5, maat: 0.4 }); this.toon();

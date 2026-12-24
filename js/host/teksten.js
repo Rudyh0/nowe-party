@@ -26,7 +26,16 @@ export const INTRO_2 = [
 ];
 export const INTRO_KORT = [['Moi! Eppo Eierbal hier. Springen, lopen, munten pakken. Meeste punten wint.', 'juich'], ['Pas op voor de blauwe pompeblêden, want daar zit Douwe. Hoogste worp mag beginnen!', 'wijs']];
 
-export const BEGINT = (n) => [`${n} mag beginnen! Niet zenuwachtig worden, er kijkt maar een half dorp mee.`, `${n} gooit het hoogst en gaat eerst. Kon minder!`, `De eer is aan ${n}. In Stad noemen ze dat geluk, hier noemen we dat talent.`];
+export const BEGINT = (n) => [
+  `${n} mag beginnen! Niet zenuwachtig worden, er kijkt maar een half dorp mee.`, `${n} gooit het hoogst en gaat eerst. Kon minder!`, `De eer is aan ${n}. In Stad noemen ze dat geluk, hier noemen we dat talent.`,
+  `${n} mag los! De rest mag alvast zenuwachtig worden.`,
+  `Kijk eens aan, ${n} vooraan. Dat zag zelfs ik niet aankomen, en ik ben rond.`,
+  `${n} begint. Rustig aan, dan breekt het korstje niet.`,
+  `De dobbelsteen heeft gesproken: ${n} gaat eerst. In Assen hadden ze hier een commissie voor nodig.`,
+  `Hoogste worp voor ${n}! Onthoud dit moment, het kan ook alleen maar minder worden.`,
+  `${n} trapt af. Vlammen maar!`,
+  `En daar is ${n} al. Altijd dezelfde, zeggen ze achterin.`,
+];
 export const HALVERWEGE = [
   'Wist je dat de Martinitoren vroeger recht stond? Toen kwam de gaswinning. Grapje. Of niet.',
   'Ik ben ooit in Friesland geweest. Mooie weg terug.',
@@ -40,36 +49,204 @@ export const HALVERWEGE = [
   'Weet je hoe je een Fries aan het lachen krijgt? Ik ook niet.',
   'Om vijf uur ’s nachts in de rij voor een eierbal: dat is geen honger, dat is cultuur.',
   'Op de Grote Markt waait het zo hard dat je kapsel in Assen aankomt.',
+  'In Leek hebben ze een kasteeltje vol koetsen. Handig, want de bus was toch al laat.',
+  'Peize was vroeger beroemd om de hop. Zonder Peize geen bier. Even een momentje stilte, graag.',
+  'In Roden zeggen ze: doe maar gewoon. En daarna doen ze heel gek met de feestweek.',
+  'Ik heb ooit een fiets gekocht in Peize. Hij rijdt nog steeds. Ik niet, want ik heb korte beentjes.',
+  'Wist je dat Abel Tasman uit Lutjegast kwam? Die is zo ver mogelijk weggevaren als maar kon.',
+  'Een Drent vroeg mij laatst de weg. Hij wist hem al, maar hij wilde even praten.',
+  'Vroeger was alles beter. Behalve de frituur. Die is nu op zijn best.',
+  'Ik wilde afvallen, maar toen viel mijn korstje eraf.',
+  'De snelste weg van Zuidhorn naar Stad? Vroeg vertrekken.',
+  'Hunebedden zijn eigenlijk oude Drentse bouwpakketten. Er bleef een steen over, dus toen zijn ze gestopt.',
+  'Mijn moeder zei altijd: ga nooit met een frikandel in zee. Ze had gelijk, die drijven niet.',
+  'Als het hier mistig is, zien we Friesland niet. Zo heeft elk weer zijn voordelen.',
+  'In Marum kennen ze elkaar allemaal. Dat is gezellig, tot je een keer iets uithaalt.',
+  'Ik ben niet dik, ik ben ruim gepaneerd.',
+  'Er is een nieuwe rotonde. Iedereen is geweest om te kijken. Prachtig ding.',
+  'Een echte Groninger zegt niet dat het lekker is. Die zegt: het gaat er wel in.',
+  'Wat is het verschil tussen een pinda en een Fries? Een pinda kun je pellen.',
+  'Ik heb een hekel aan zondag. Dan is de frituur dicht en heb ik niemand om mee te praten.',
+  'Het waait hier nooit. De lucht heeft gewoon haast.',
+  'Weet je wat ik zo mooi vind aan de Vismarkt? Er ligt altijd wel iets lekkers op de grond.',
+  'Mijn opa was een scharrelei. Die had overal wel een kennis.',
+  'De trein naar Leeuwarden heeft vertraging. Niemand klaagt.',
+  'Ze zeggen dat geld niet gelukkig maakt. Die mensen hebben nog nooit een eierbal kunnen betalen op zaterdagnacht.',
+  'In Norg hebben ze meer bomen dan mensen. De bomen praten ook meer.',
+  'Ik deed ooit mee aan een schoonheidswedstrijd. Tweede plaats, achter een kroket. Doorgestoken kaart.',
+  'Kijk eens om je heen. Eén van jullie gaat verliezen. Ik weet al wie, maar ik zeg niks.',
+  'In de Poelestraat staan ze nu ook te springen, maar dan zonder dobbelsteen.',
+  'Ik ken een boer in Grootegast die zijn koeien muziek laat horen. Ze geven nu slagroom.',
+  'Wie het laatst lacht, heeft hem niet begrepen. Dat ben ik meestal zelf.',
+  'Een goed begin is het halve werk. De andere helft is wachten op de bus.',
+  'Bij ons thuis was het arm maar gezellig. We deelden één servetje.',
+  'Een Fries kan niet verdwalen. Hij heeft gewoon altijd ergens anders gelijk.',
+  'Ik heb een wekker, maar die gebruik ik niet. Ik word vanzelf warm.',
+  'Kerst in het noorden is simpel: eten, zitten, eten, en dan nog even naar buiten kijken.',
+  'Vorig jaar kreeg ik sokken. Ik heb geen voeten waar sokken op passen. Toch lief.',
+  'Zeg nou zelf: dit bord is mooier dan de ringweg. En sneller klaar ook.',
+  'Ik mag niet zeggen wie ik het leukst vind. Maar het is iemand met een mosterdvlek.',
+  'Als je heel stil bent, hoor je Douwe zijn kleingeld tellen.',
+  'In Drenthe gaan ze niet met de tijd mee. De tijd komt daar op de koffie.',
+  'Sommige mensen hebben talent. De rest heeft een dobbelsteen.',
+  'Ik heb een neefje in de muur zitten. Letterlijk. Vak zeven, warm houden graag.',
+  'Weet je wat het geheim is van een goed feestje? Een tweede ronde snacks.',
+  'Lopen is gezond, zeggen ze. Dat zeggen altijd mensen met een auto.',
+  'Eén keer in de elf jaar vriest het hard genoeg. De rest van de tijd oefenen we met klagen.',
+  'Ik was bijna een scotch egg geworden, maar mijn Engels was niet goed genoeg.',
+  'Nietap en Leek liggen naast elkaar, maar toch in een andere provincie. Romantisch hè?',
 ];
-export const LEEG = ['Niks aan de hand. Letterlijk.', 'Een rustig tegeltje. Net Niekerk op zondag.', 'Hier gebeurt niks. Kon minder!', 'Even op adem komen.', 'Mooi plekje. Niks te doen, maar mooi.'];
-export const RONDJE = (n) => [`${n} is langs Start. Alsjeblieft, reiskostenvergoeding!`, `Rondje rond! ${n} krijgt munten van de gemeente. Snel aanpakken, voor ze zich bedenken.`];
-export const LAATSTE = (n) => [`${n} heeft alle rondjes gelopen! We maken deze ronde nog af, en dan is het klaar.`, 'juich'];
-export const QUIZ_BEGIN = ['Quiztijd! Pak die telefoon er maar bij, en nee, niet googelen. Ik zie alles.', 'Vraagteken! Dat betekent dat ik even slim mag doen.', 'Hersens aan, jongens. Als je ze meegenomen hebt.'];
-export const QUIZ_EIND = ['Kijk aan, er zit toch nog wat in die koppen.', 'De een weet wat, de ander gokt wat. Net de gemeenteraad.', 'Goed gedaan! En wie niks had: meedoen is ook duur.'];
-export const MINI_BEGIN = ['Tijd voor een spelletje! Kies maar uit.', 'Minigame! Niet valsspelen, en als je het doet, doe het dan goed.', 'Paars tegeltje, dus nu wordt er gevochten. Sportief natuurlijk.'];
-export const MINI_EIND = ['Wat een spektakel. Dit was beter dan de Zuidlaardermarkt.', 'Nou, daar praten ze in Marum volgend jaar nog over.', 'Kon minder! En dat is hier het grootste compliment.'];
+export const LEEG = [
+  'Niks aan de hand. Letterlijk.', 'Een rustig tegeltje. Net Niekerk op zondag.', 'Hier gebeurt niks. Kon minder!', 'Even op adem komen.', 'Mooi plekje. Niks te doen, maar mooi.',
+  'Een neutraal tegeltje. Zwitserland, maar dan plat.',
+  'Niks. Nada. Noppes. Neudel.',
+  'Hier is het net zo druk als in de bieb op Koningsdag.',
+  'Leeg vakje. Je kunt hier wel mooi even zitten.',
+  'Dit is het vakje waar ik altijd mijn sleutels verlies.',
+  'Geen munten, geen gevaar, geen drama. Heerlijk toch?',
+  'Hier stond vroeger een bankje. Dat is ook weg.',
+  'Een rustplek. De ANWB zou trots zijn.',
+  'Tja. Ze kunnen niet allemaal raak zijn.',
+  'Voel je dat? Dat is helemaal niets.',
+  'Deze tegel is met vakantie.',
+  'Dit vakje is nog in afwachting van een vergunning.',
+];
+export const RONDJE = (n) => [
+  `${n} is langs Start. Alsjeblieft, reiskostenvergoeding!`, `Rondje rond! ${n} krijgt munten van de gemeente. Snel aanpakken, voor ze zich bedenken.`,
+  `${n} is het bord rond! Dat verdient een vergoeding en een schouderklopje. Het schouderklopje is op.`,
+  `Daar is ${n} weer bij Start. Tien munten, en niet alles in één keer aan snacks uitgeven.`,
+  `Langs Start! ${n} krijgt loon naar lopen.`,
+  `${n} heeft een heel rondje gelopen. Dokter blij, portemonnee blij.`,
+  `Salaris voor ${n}! Bruto is netto vandaag, dus geniet ervan.`,
+  `Kijk, ${n} heeft de weg teruggevonden. Hier, tien munten voor de moeite.`,
+  `Rondje vol! ${n} mag even bij de kassa langs.`,
+  `${n} passeert Start. In Monopoly was je nu rijk geweest, hier krijg je tien.`,
+];
+export const QUIZ_BEGIN = [
+  'Quiztijd! Pak die telefoon er maar bij, en nee, niet googelen. Ik zie alles.', 'Vraagteken! Dat betekent dat ik even slim mag doen.', 'Hersens aan, jongens. Als je ze meegenomen hebt.',
+  'Vragenvuur! Wie het weet mag het zeggen, wie het niet weet mag gokken.',
+  'Quiz! Eindelijk krijgt die ene die altijd alles beter weet zijn moment.',
+  'Blauw vakje, dus het is tijd voor kennis. Of voor heel veel geluk.',
+  'Drie vragen! Spieken bij de buurman mag, maar die weet het ook niet.',
+  'Zet je denkpet op. Heb je die niet? Een theemuts werkt ook.',
+  'Tijd om te laten zien wat je op school had moeten onthouden.',
+  'Hier scheiden we de eierballen van de gehaktballen.',
+  'Pak je telefoon! Voor een vraag dan hè, niet voor je appjes.',
+];
+export const QUIZ_EIND = [
+  'Kijk aan, er zit toch nog wat in die koppen.', 'De een weet wat, de ander gokt wat. Net de gemeenteraad.', 'Goed gedaan! En wie niks had: meedoen is ook duur.',
+  'Nou, daar moeten we het maar mee doen.',
+  'Sommigen van jullie verrasten mij. Anderen precies niet.',
+  'Knap hoor! Dat krijgen ze bij de provincie niet voor elkaar.',
+  'Dat was slim. Of geluk. We vragen niet verder.',
+  'Zo, dat waren de hersens. Die mogen nu weer uit.',
+  'Ik heb antwoorden gezien waar ik een vlekje van kreeg.',
+  'Weer wat geleerd. Morgen zijn we het vergeten, maar toch.',
+];
+export const MINI_BEGIN = [
+  'Tijd voor een spelletje! Kies maar uit.', 'Minigame! Niet valsspelen, en als je het doet, doe het dan goed.', 'Paars tegeltje, dus nu wordt er gevochten. Sportief natuurlijk.',
+  'Minigame! Mouwen omhoog, telefoon vast.',
+  'Paars! Dat is de kleur van blauwe plekken en van plezier.',
+  'Tijd om uit te zoeken wie hier de baas is. Ik in ieder geval niet.',
+  'Kies wijs. Of kies waar je buurman slecht in is.',
+  'Actie! Vingers losmaken, schouders eronder.',
+  'Er staan munten op het spel, dus vriendschap telt even niet.',
+  'Een spelletje! Wie verliest, haalt de snacks.',
+  'Kom maar op. Ik houd de EHBO-doos wel vast.',
+];
+export const MINI_EIND = [
+  'Wat een spektakel. Dit was beter dan de Zuidlaardermarkt.', 'Nou, daar praten ze in Marum volgend jaar nog over.', 'Kon minder! En dat is hier het grootste compliment.',
+  'Poeh, ik werd al moe van het kijken.',
+  'Dat was me een potje. Ik heb er kruimels van op mijn sjaal.',
+  'Sportief hoor. Nou ja, bijna iedereen.',
+  'Prachtig! Dit gaan we thuis navertellen, maar dan net iets mooier.',
+  'Goed gespeeld! En de verliezer: iemand moet het doen.',
+  'Dat was spannender dan de bingo in het dorpshuis.',
+  'Netjes! Ik geef het een acht. De negen bewaar ik voor mezelf.',
+];
 
-export const DOUWE_KOMT = (n) => [`Kijk nou, ${n} staat op mijn pompeblêd. Wat ben ik toch een gastvrij man.`, `${n}! Precies op tijd voor een verkeerde beslissing.`, `Ruik je dat, ${n}? Dat is geld. Jouw geld.`, `Welkom in mijn kantoor, ${n}. Let niet op het onweer, dat zit bij de huur in.`, `Ah, ${n}. Ik had je portemonnee al verwacht.`];
+export const DOUWE_KOMT = (n) => [
+  `Kijk nou, ${n} staat op mijn pompeblêd. Wat ben ik toch een gastvrij man.`, `${n}! Precies op tijd voor een verkeerde beslissing.`, `Ruik je dat, ${n}? Dat is geld. Jouw geld.`, `Welkom in mijn kantoor, ${n}. Let niet op het onweer, dat zit bij de huur in.`, `Ah, ${n}. Ik had je portemonnee al verwacht.`,
+  `${n}, jongen toch. Van alle tegels kies jij de mijne. Ik voel me gevleid.`,
+  `Doe je jas uit, ${n}. En je horloge. En je munten.`,
+  `Goeie, ${n}! Wat zie jij er gelukkig uit. Dat lossen we op.`,
+  `Wel, wel, wel. ${n}. Mijn favoriete geldautomaat.`,
+  `${n}! Ik rook je portemonnee al vanaf de Afsluitdijk.`,
+  `Stil maar, ${n}. Het doet maar even pijn. Daarna doet het lang pijn.`,
+];
 export const DOUWE_INZET = (n, alles) => (alles ? [`${n} munten. Dat is alles wat je hebt? Zielig. Ik neem het.`] : [`Je inzet is ${n} munten. Nee, daar valt niet over te praten.`, `${n} munten op tafel. Ik ben de beroerdste niet, het had meer kunnen zijn.`, `Ik zie dat je ${n} munten over hebt. Had je, bedoel ik.`]);
-export const DOUWE_BLUT = ['Je hebt niks? Helemaal niks? Goed, ik schiet je 5 munten voor. Verlies je, dan staan we quitte. Zo ben ik.'];
-export const DOUWE_KIES = ['Kies maar. Ze zijn allemaal even eerlijk.', 'Vier spellen, vier manieren om te verliezen.', 'Zeg het maar. De tijd is geld, en het geld is van mij.'];
-export const DOUWE_VERLIEST = [['WAT?! Dat kan niet! Wie heeft die machine afgesteld?!', 'boos'], ['Jij hebt valsgespeeld. Ik weet het, want ik speelde ook vals.', 'boos'], ['Neem je munten en verdwijn. Ik ga even huilen in mijn suikerbrood.', 'boos'], ['Dit gaat van de bonus van mijn boekhouder af!', 'boos'], ['Geluk! Puur geluk! Bij ons in Drachten was dit nooit gebeurd!', 'boos']];
-export const DOUWE_WINT = [['HAHAHA! Bedankt voor je bijdrage aan mijn zwembad.', 'lach'], ['Ach, wat sneu. Zal ik een zakdoek pakken? Dat is dan 3 munten.', 'lach'], ['Het huis wint. Het huis is van mij. Dus ik win. Mooi hè, wiskunde?', 'lach'], ['Niet huilen op mijn pompeblêd, dat geeft vlekken.', 'lach'], ['Volgende keer beter. Voor mij dan.', 'lach']];
-export const DOUWE_GELIJK = [['Gelijkspel? Dat bestaat bij mij niet. Goed, hou je munten dan maar.', 'boos']];
+export const DOUWE_BLUT = ['Je hebt niks? Helemaal niks? Goed, ik schiet je 5 munten voor. Verlies je, dan staan we quitte. Zo ben ik.', 'Platzak? Dan ben je bij mij aan het goede adres. Hier, 5 munten van Ome Douwe. Verlies je ze, dan zeur ik er niet over.', 'Geen munt op zak en toch op mijn pompeblêd. Brutaal! Ik leg 5 munten voor je neer, daar ben ik een Fries voor.'];
+export const DOUWE_KIES = [
+  'Kies maar. Ze zijn allemaal even eerlijk.', 'Vier spellen, vier manieren om te verliezen.', 'Zeg het maar. De tijd is geld, en het geld is van mij.',
+  'Kies met je hart. Je hoofd heb je blijkbaar thuisgelaten.',
+  'Vier kansen. Of nou ja, kansen is een groot woord.',
+  'Neem je tijd. Mijn klok loopt per minuut.',
+  'Alles is hier eerlijk, behalve de prijzen, de regels en ik.',
+];
+export const DOUWE_VERLIEST = [
+  ['WAT?! Dat kan niet! Wie heeft die machine afgesteld?!', 'boos'], ['Jij hebt valsgespeeld. Ik weet het, want ik speelde ook vals.', 'boos'], ['Neem je munten en verdwijn. Ik ga even huilen in mijn suikerbrood.', 'boos'], ['Dit gaat van de bonus van mijn boekhouder af!', 'boos'], ['Geluk! Puur geluk! Bij ons in Drachten was dit nooit gebeurd!', 'boos'],
+  ['Dit is een vergissing. Ik bel mijn moeder!', 'boos'],
+  ['Nee! Dat waren de munten voor mijn nieuwe boot!', 'boos'],
+  ['Ik wil een hertelling. En een knuffel. Maar vooral een hertelling.', 'boos'],
+  ['Potverdikkeme! Wie heeft er aan mijn dobbelstenen gezeten?!', 'boos'],
+  ['Jij komt er hier niet meer in. Nou ja, tot de volgende keer.', 'boos'],
+];
+export const DOUWE_WINT = [
+  ['HAHAHA! Bedankt voor je bijdrage aan mijn zwembad.', 'lach'], ['Ach, wat sneu. Zal ik een zakdoek pakken? Dat is dan 3 munten.', 'lach'], ['Het huis wint. Het huis is van mij. Dus ik win. Mooi hè, wiskunde?', 'lach'], ['Niet huilen op mijn pompeblêd, dat geeft vlekken.', 'lach'], ['Volgende keer beter. Voor mij dan.', 'lach'],
+  ['Zo makkelijk heb ik ze graag. Tot gauw!', 'lach'],
+  ['Ching ching! Dat is het mooiste geluid van Friesland.', 'lach'],
+  ['Bedankt! Ik zal aan je denken als ik in mijn bubbelbad zit.', 'lach'],
+  ['Je was dichtbij. Niet echt, maar dat klinkt aardiger.', 'lach'],
+  ['Ik zeg altijd: geld moet rollen. Mijn kant op.', 'lach'],
+];
+export const DOUWE_GELIJK = [['Gelijkspel? Dat bestaat bij mij niet. Goed, hou je munten dan maar.', 'boos'], ['Precies gelijk? Dan heeft niemand gewonnen. Dat voelt voor mij als verlies.', 'boos'], ['Bah, gelijk. Zonde van mijn stroomrekening. Pak je munten en wegwezen.', 'boos']];
 
-export const RAMPEN = {
-  beving: [['Ho! Voelen jullie dat? Alle tegels liggen door elkaar!', 'schrik'], ['Schadeformulier invullen, tien jaar wachten, en dan krijg je een brief.', 'schud']],
-  happy: [['Happy hour! De hele volgende ronde zijn groene tegels dubbel zoveel waard!', 'juich']],
-  storm: [['Windkracht tien! De munten waaien zo uit je zak, van de rijkste naar de armste.', 'schrik']],
-  pakket: [['Er is een kerstpakket bezorgd voor wie er het slechtst voor staat. Geen dank.', 'juich']],
-  snackkar: [['De snackkar rijdt langs! Rondje van de zaak: iedereen 3 munten.', 'juich']],
-};
-export const FINALE = [['Dames en heren, jongens en meisjes, schapen en koeien: het zit erop!', 'juich'], ['We gaan de munten tellen. En dat doe ik zelf, want de gemeente doet er zes weken over.', 'wijs']];
-export const FINALE_BONUS = ['Maar eerst de Gouden Eierballen! Elke Gouden Eierbal is 10 punten waard.', 'juich'];
+// Per ramp een paar varianten. Bij een beving horen steeds twee regels: tijdens het schudden en erna.
+export const RAMP_BEVING = [
+  [['Ho! Voelen jullie dat? Alle tegels liggen door elkaar!', 'schrik'], ['Schadeformulier invullen, tien jaar wachten, en dan krijg je een brief.', 'schud']],
+  [['Vasthouden! De grond doet weer eigenwijs!', 'schrik'], ['Zo. Een paar tegels zijn verhuisd. De koffie is gelukkig blijven staan.', 'wijs']],
+  [['Rommelt mijn maag nou, of rommelt het hele bord?', 'schrik'], ['Het was het bord. Kijk goed waar je loopt, want niks ligt meer waar het lag.', 'wijs']],
+  [['Huuuh! Alles trilt! Zelfs mijn ei!', 'schrik'], ['Klaar. Sommige tegels zijn van plek gewisseld. Gratis verbouwing, noemen ze dat.', 'schud']],
+];
+export const RAMP_HAPPY = [
+  ['Happy hour! De hele volgende ronde zijn groene tegels dubbel zoveel waard!', 'juich'], ['De baas is even weg, dus het is happy hour! Groen telt de hele ronde dubbel!', 'juich'],
+  ['Trek je beste schoenen aan: deze ronde leveren groene tegels dubbel op!', 'juich'], ['Bel de bank maar! Happy hour, en groen is een ronde lang dubbel zoveel waard!', 'juich'],
+];
+export const RAMP_STORM = [
+  ['Windkracht tien! De munten waaien zo uit je zak, van de rijkste naar de armste.', 'schrik'], ['Hou je pet vast! Deze wind pakt bij wie veel heeft en geeft aan wie weinig heeft.', 'schrik'],
+  ['Daar gaat het tentdoek! En de munten van de koploper vliegen er achteraan.', 'schrik'], ['Een storm uit het westen. Natuurlijk uit het westen. Koploper, hou je portemonnee dicht!', 'schrik'],
+];
+export const RAMP_PAKKET = [
+  ['Er is een kerstpakket bezorgd voor wie er het slechtst voor staat. Geen dank.', 'juich'], ['Ding dong! Een pakketje voor de laatste plaats. Bij de buren afgegeven, maar toch.', 'juich'],
+  ['De Kerstman heeft een zwak voor wie achteraan staat. Kijk maar eens onder de boom.', 'juich'], ['Een kerstpakket! Geen vieze thee dit jaar, gewoon munten. Voor wie ze het hardst nodig heeft.', 'juich'],
+];
+export const RAMP_SNACKKAR = [
+  ['De snackkar rijdt langs! Rondje van de zaak: iedereen 3 munten.', 'juich'], ['Ruik je dat? De snackkar! Iedereen krijgt 3 munten wisselgeld.', 'juich'],
+  ['Mijn oom rijdt voorbij met de frietwagen. Hij trakteert: 3 munten voor iedereen!', 'juich'], ['Toeter toeter! De snackkar deelt uit. Allemaal 3 munten, en niet dringen.', 'juich'],
+];
+export const FINALE = [
+  [['Dames en heren, jongens en meisjes, schapen en koeien: het zit erop!', 'juich'], ['We gaan de munten tellen. En dat doe ik zelf, want de gemeente doet er zes weken over.', 'wijs']],
+  [['Stop! Handen van de dobbelsteen! Dit was het.', 'juich'], ['Even tellen. Ik heb geen vingers, dus dit kan spannend worden.', 'wijs']],
+  [['Klaar! Einde! Uit! De lichten mogen aan en de jassen mogen nog even blijven hangen.', 'juich'], ['Eerst de uitslag. Daarna pas ruzie maken.', 'wijs']],
+  [['Wat een pot! Zelfs de toren staat er scheef van.', 'juich'], ['Zitten jullie goed? Dan gaan we kijken wie er straks de hele avond over gaat opscheppen.', 'wijs']],
+];
+export const FINALE_BONUS = [['Maar eerst de Gouden Eierballen! Elke Gouden Eierbal is 10 punten waard.', 'juich'], ['Wacht, niet te vroeg juichen. Eerst de Gouden Eierballen: 10 punten per stuk!', 'juich'], ['Nu het moment waarop de verkeerde opeens wint: de Gouden Eierballen! 10 punten elk.', 'juich']];
 export const BONUS = {
   minigames: ['de Gouden Eierbal voor de meeste gewonnen minigames', 'Minigamekanon'], quizgoed: ['de Gouden Eierbal voor de meeste goede quizantwoorden', 'Wijsneus'], gokken: ['de Gouden Eierbal voor de meeste bezoekjes aan Douwe', 'Stamgast van Douwe'],
   stappen: ['de Gouden Eierbal voor de meeste stappen', 'Avondvierdaagse'], verloren: ['de Gouden Eierbal voor de meeste verloren munten', 'Bodemloze put'],
 };
-export const FINALE_WINNAAR = (n) => [[`En de winnaar van NoWe Party is... ${n}!`, 'juich']];
-export const FINALE_DOUWE = [['Neeee! Mijn casino! Mijn plannen! Ik kom terug! Met nog meer gokkasten!', 'boos']];
-export const FINALE_SLOT = (n) => [[`Drie keer hoera voor ${n}! De volgende ronde eierballen is voor jouw rekening.`, 'juich']];
+export const FINALE_WINNAAR = (n) => [`En de winnaar van NoWe Party is... ${n}!`, `De eeuwige roem gaat naar... ${n}!`, `Hou je vast aan je stoel. Gewonnen heeft... ${n}!`];
+export const FINALE_DOUWE = [['Neeee! Mijn casino! Mijn plannen! Ik kom terug! Met nog meer gokkasten!', 'boos'], ['Dit kan niet! Ik eis een nieuw potje! Met mijn regels!', 'boos'], ['Bah! Geluk! Ik ga terug naar Drachten. Lopend, want mijn tankpas is leeg!', 'boos'], ['Lachen jullie maar. Volgende keer verstop ik mijn pompeblêden beter!', 'boos']];
+export const FINALE_SLOT = (n) => [`Drie keer hoera voor ${n}! De volgende ronde eierballen is voor jouw rekening.`, `Applaus voor ${n}! Morgen op de voorpagina, of in ieder geval in de buurtapp.`, `${n} mag een week lang de baas spelen. Daarna doen we weer normaal.`, `Gefeliciteerd ${n}! En de rest: revanche kan meteen, de dobbelsteen is nog warm.`];
+export const LAATSTE = (n) => [[`${n} heeft alle rondjes gelopen! We maken deze ronde nog af, en dan is het klaar.`, 'juich'], [`Kijk nou, ${n} is er al! Deze ronde nog, en dan gaan we tellen.`, 'juich'], [`${n} luidt de bel! Iedereen die nog moet, mag nog één keer. Daarna is het over.`, 'juich'], [`De finish is van ${n}! Nog even de ronde afmaken en dan weten we wie er wint.`, 'juich']];
+export const QUIZ_ONDERWERP = (o, t) => [`${o}! Drie vragen, ${t} seconden per vraag. Komt ie!`, `${o} dus. Dapper! Drie vragen, steeds ${t} seconden de tijd.`, `Aha, ${o}! Daar weet ik alles van. Jullie krijgen ${t} seconden per vraag.`, `${o}, daar gaan we. Snel zijn loont, maar je hebt ${t} seconden.`, `Drie vragen over ${o}. ${t} seconden de tijd, en geen gemopper achteraf.`];
+
+// ---------------------------------------------------------------- willekeurig kiezen zonder herhaling
+// Onthoudt per lijst wat er het laatst gezegd is, ook na afloop van een potje, zodat je pas weer hetzelfde hoort als bijna alles geweest is.
+const ALLES = { BEGINT, HALVERWEGE, LEEG, RONDJE, LAATSTE, QUIZ_BEGIN, QUIZ_EIND, QUIZ_ONDERWERP, MINI_BEGIN, MINI_EIND, DOUWE_KOMT, DOUWE_INZET, DOUWE_KIES, DOUWE_BLUT, DOUWE_GELIJK, DOUWE_VERLIEST, DOUWE_WINT, RAMP_BEVING, RAMP_HAPPY, RAMP_STORM, RAMP_PAKKET, RAMP_SNACKKAR, FINALE, FINALE_BONUS, FINALE_WINNAAR, FINALE_DOUWE, FINALE_SLOT };
+let gezegd = null;
+export function trek(naam, ...wat) {
+  if (!gezegd) { try { gezegd = JSON.parse(localStorage.getItem('nowe-teksten')) || {}; } catch { gezegd = {}; } if (typeof gezegd !== 'object') gezegd = {}; }
+  const bron = ALLES[naam], l = typeof bron === 'function' ? bron(...wat) : bron, oud = (Array.isArray(gezegd[naam]) ? gezegd[naam] : []).filter((i) => i < l.length), kan = l.map((_, i) => i).filter((i) => !oud.includes(i)), i = (kan.length ? kan : [0])[Math.floor(Math.random() * Math.max(1, kan.length))];
+  oud.push(i); while (oud.length > Math.floor(l.length * 0.8)) oud.shift(); gezegd[naam] = oud; try { localStorage.setItem('nowe-teksten', JSON.stringify(gezegd)); } catch { /* mag */ } return l[i];
+}

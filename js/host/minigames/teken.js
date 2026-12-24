@@ -59,11 +59,12 @@ export class Teken extends MiniSpel {
       if (!this.plan) { const T = TEKENING[this.woord[0]]; this.plan = T ? T().map((l) => ({ ...l, p: l.p.slice() })) : []; this.stil = 1.2; } this.stil -= dt; if (this.stil > 0 || !this.plan.length) return; const l = this.plan[0], beeft = (v) => v + tussen(-3, 3);
       if (!l.bezig) { l.bezig = 1; this.streek(s, { o: 'begin', k: l.k, d: l.d, p: l.p.splice(0, 2).map(beeft) }); this.stil = 0.05; } else if (l.p.length) { this.streek(s, { o: 'verder', p: l.p.splice(0, 2).map(beeft) }); this.stil = 0.075; } else { this.plan.shift(); this.stil = tussen(0.4, 1.1); } return;
     }
-    w.wacht -= dt; if (w.wacht > 0 || this.inkt < 250) return; const bots = this.w.filter((x) => x.s.auto && x.s !== this.tekenaar).length, kans = Math.min(0.5, Math.max(0, (this.inkt - 900) / 9000)) * Math.min(1, Math.max(0, (this.gelopen - 16) / 40)) / Math.sqrt(bots); w.wacht = tussen(4.5, 11);
+    w.wacht -= dt; if (w.wacht > 0 || this.inkt < 250 || this.gelopen < 20) return; const bots = this.w.filter((x) => x.s.auto && x.s !== this.tekenaar).length, kans = Math.min(0.5, Math.max(0, (this.inkt - 900) / 9000)) * Math.min(1, Math.max(0, (this.gelopen - [100, 75, 45][this.sterkte]) / 90)) * [0.4, 0.6, 1][this.sterkte] / Math.sqrt(bots); w.wacht = tussen(8, 20);
     const woord = Math.random() < kans ? this.woord[0] : kies(WOORDEN.filter((q) => q !== this.woord))[0]; this.raad(s, Math.random() < 0.3 ? `Is het een ${woord}?` : Math.random() < 0.5 ? woord : `${woord}!`);
   }
   update(dt) {
-    this.gelopen = (this.gelopen || 0) + (this.loopt ? dt : 0); for (const f of this.vl) f.wapper(this.t); if (this.loopt && !this.hint && this.tijd < 22) { this.hint = true; this.bord(); for (const s of this.spelers) if (s !== this.tekenaar) this.bij(s, { hint: this.streepjes() }); this.fx('klaar'); }
+    if (this.loopt && this.t - (this.tz ?? -99) > 10) { this.tz = this.t; this.bij(this.tekenaar, { rest: Math.round(this.tijd) }); }
+    this.gelopen = (this.gelopen || 0) + (this.loopt ? dt : 0); for (const f of this.vl) f.wapper(this.t); if (this.loopt && !this.hint && this.tijd < 45) { this.hint = true; this.bord(); for (const s of this.spelers) if (s !== this.tekenaar) this.bij(s, { hint: this.streepjes() }); this.fx('klaar'); }
     if (this.vuil && this.t - (this.tv || 0) > 0.045) { this.vuil = false; this.tv = this.t; this.t2.needsUpdate = true; }
     for (const w of this.w) { w.p.update(dt); const p = w.p.obj.position, h = 2.15 * w.p.obj.scale.x; if (w.lab) ui.volgLabel(w.lab, V(p.x, w.s === this.tekenaar ? p.y + 3.7 : 0.5, p.z + 0.5), this.camera); if (w.praat) { ui.volgLabel(w.praat.d, V(p.x, h, p.z), this.camera); if ((w.praat.t -= dt) < 0) { w.praat.d.remove(); w.praat = null; } } } super.update(dt);
   }

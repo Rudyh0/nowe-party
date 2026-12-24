@@ -6,7 +6,7 @@ const BW = 1000, BH = 750, NAAM = ['Zwart', 'Rood', 'Oranje', 'Geel', 'Groen', '
 const regel = (m) => `<li class="${m.g ? 'goed' : ''}" style="--k:${esc(m.k)}"><b>${esc(m.n)}</b> ${esc(m.t)}</li>`;
 
 export function teken(root, d, stuur) {
-  const b = el(`<div class="blad tekenblad"><div class="tb-kop"><small>Teken:</small><h2>${esc(d.woord)}</h2></div><div class="tb-vel"><canvas></canvas></div><ul class="tb-chat"></ul><div class="tb-verf"></div><div class="tb-rij"><div class="tb-dik"></div><button class="knop stil">Terug</button><button class="knop rood">Wissen</button></div></div>`); root.append(b);
+  const b = el(`<div class="blad tekenblad"><div class="tb-kop"><small>Teken:</small><h2>${esc(d.woord)}</h2><b class="tb-tijd"></b></div><div class="tb-vel"><canvas></canvas></div><ul class="tb-chat"></ul><div class="tb-verf"></div><div class="tb-rij"><div class="tb-dik"></div><button class="knop stil">Terug</button><button class="knop rood">Wissen</button></div></div>`); root.append(b);
   if (bewaard.id !== d.id) bewaard = { id: d.id, l: [] }; const L = bewaard.l, vak = b.querySelector('.tb-vel'), c = b.querySelector('canvas'), x = c.getContext('2d'); let k = 0, dik = 1, id = null, nu = null, rest = [], tm = null, F = 1;
   const trek = (l, van = 0) => { const p = l.p; x.strokeStyle = x.fillStyle = VERF[l.k]; x.lineWidth = DIKTE[l.d] * F * (l.k === 9 ? 2.2 : 1); x.lineCap = x.lineJoin = 'round'; if (p.length <= 2) { x.beginPath(); x.arc(p[0] * F, p[1] * F, x.lineWidth / 2, 0, 7); x.fill(); return; } const a = Math.max(0, van - 2); x.beginPath(); x.moveTo(p[a] * F, p[a + 1] * F); for (let i = a + 2; i < p.length; i += 2) x.lineTo(p[i] * F, p[i + 1] * F); x.stroke(); };
   const alles = () => { x.fillStyle = VERF[9]; x.fillRect(0, 0, c.width, c.height); L.forEach((l) => trek(l)); };
@@ -18,7 +18,8 @@ export function teken(root, d, stuur) {
   const vf = b.querySelector('.tb-verf'), dk = b.querySelector('.tb-dik'), zet = () => { [...vf.children].forEach((q, i) => q.classList.toggle('aan', i === k)); [...dk.children].forEach((q, i) => q.classList.toggle('aan', i === dik)); };
   VERF.forEach((kl, i) => { const q = el(`<button aria-label="${NAAM[i]}" style="--k:${kl}" class="${i === 9 ? 'gum' : ''}">${i === 9 ? 'Gum' : ''}</button>`); q.onclick = () => { k = i; tril(10); zet(); }; vf.append(q); }); DIKTE.forEach((m, i) => { const q = el(`<button aria-label="Dikte ${i + 1}"><i style="width:${8 + i * 8}px;height:${8 + i * 8}px"></i></button>`); q.onclick = () => { dik = i; tril(10); zet(); }; dk.append(q); }); zet();
   b.querySelector('.stil').onclick = () => { if (!L.length) return; L.pop(); alles(); tril(12); stuur({ a: 'teken', o: 'terug' }); }; b.querySelector('.rood').onclick = () => { if (!L.length) return; L.length = 0; alles(); tril(25); stuur({ a: 'teken', o: 'wis' }); };
-  const bij = (q) => { if (q.chat) b.querySelector('.tb-chat').innerHTML = q.chat.slice(-2).map(regel).join('') || '<li>Zodra iemand raadt, zie je het hier.</li>'; }; bij({ chat: d.chat || [] }); return { bij, weg() { ro.disconnect(); clearTimeout(tm); } };
+  const klok = b.querySelector('.tb-tijd'); let eind = 0; const tel = setInterval(() => { if (!eind) return; const n = Math.max(0, Math.ceil((eind - performance.now()) / 1000)); klok.textContent = `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; klok.classList.toggle('kort', n <= 15); }, 250);
+  const bij = (q) => { if (q.rest) eind = performance.now() + q.rest * 1000; if (q.chat) b.querySelector('.tb-chat').innerHTML = q.chat.slice(-2).map(regel).join('') || '<li>Zodra iemand raadt, zie je het hier.</li>'; }; bij({ chat: d.chat || [] }); return { bij, weg() { clearInterval(tel); ro.disconnect(); clearTimeout(tm); } };
 }
 
 export function raad(root, d, stuur) {
