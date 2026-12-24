@@ -70,7 +70,7 @@ class App {
     U.innerHTML = l.map((s) => `<li><i style="background:${s.kleur}"></i><span>${s.pop ? esc(s.naam) : 'Maakt een poppetje'}</span>${s.klaar || s.bot ? `<span class="ok">${icoon('klaar')}</span>` : s.verbonden ? '' : '<em>even weg</em>'}</li>`).join('') + Array.from({ length: Math.max(0, this.regels.spelers - mensen.length) }, () => '<li class="leeg"><i></i>Vrije plek</li>').join('');
     if (this.lobby.magKlaar !== mag) { this.lobby.magKlaar = mag; for (const s of mensen) if (s.pop) this.groep.bij(s, { magKlaar: mag }); }
     $('botbij').hidden = this.ruimte() < 1; const nk = mensen.filter((s) => !s.klaar).map((s) => s.naam || 'een nieuwe speler');
-    $('lobbytekst').textContent = !mensen.length ? '' : !mag ? (l.length < 2 ? 'Nog minstens één speler nodig. Of zet er een computerspeler bij.' : 'Even wachten tot iedereen een poppetje heeft.') : nk.length ? `${vol ? 'Iedereen is er!' : 'Er is nog plek.'} Druk op "Ik ben klaar!" op je telefoon. Nog niet klaar: ${nk.join(', ')}.` : 'Daar gaan we!';
+    $('lobbytekst').textContent = !mensen.length ? '' : !mag ? (l.length < 2 ? 'Nog minstens één speler nodig. Of zet er een computerspeler bij.' : 'Even wachten tot iedereen een poppetje heeft.') : nk.length ? `${vol ? 'Iedereen is er!' : 'Er is nog plek.'} Druk op "Ik ben klaar!" op je telefoon. Nog niet klaar: ${nk.length > 4 ? `${nk.length} spelers` : nk.join(', ')}.` : 'Daar gaan we!';
   }
   async wachtLobby() {
     const mensen = () => this.groep.mensen; await this.klok.tot(() => { if (!mensen().length || !this.lobby.magKlaar || !mensen().every((s) => s.klaar || !s.verbonden) || !mensen().some((s) => s.klaar)) { this.sinds = null; return false; } this.sinds ??= this.klok.t; return this.klok.t - this.sinds > 1.2; });

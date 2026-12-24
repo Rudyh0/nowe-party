@@ -19,7 +19,7 @@ function drukknop(root, d, stuur) {   // één grote knop
   return { bij(q) { if (q.sub !== undefined) b.querySelector('p').textContent = q.sub; if (q.titel !== undefined) b.querySelector('h1').textContent = q.titel; } };
 }
 function keuze(root, d, stuur) {
-  const n = d.opties.length, b = el(`<div class="blad">${kop(d)}<div class="opties ${d.twee ? 'twee' : n < 3 ? 'een' : 'vier'}"></div>${tijdbalk(d.tijd)}</div>`), l = b.querySelector('.opties'); root.append(b); let klaar = false;
+  const n = d.opties.length, b = el(`<div class="blad">${kop(d)}<div class="opties ${d.twee ? 'twee' : n < 3 ? 'een' : n < 6 ? 'vier' : 'veel'}"></div>${tijdbalk(d.tijd)}</div>`), l = b.querySelector('.opties'); root.append(b); let klaar = false;
   d.opties.forEach((o, i) => { const k = el(`<button class="optie">${o.ic || o.kleur ? `<span class="vak" ${o.kleur ? `style="background:${esc(o.kleur)}"` : ''}>${o.ic ? icoon(o.ic) : ''}</span>` : ''}<span><b>${esc(o.naam)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span></button>`); k.onclick = () => { if (klaar) return; klaar = true; tril(20); [...l.children].forEach((x, j) => x.classList.add(j === i ? 'raak' : 'weg')); stuur({ a: 'kies', i, v: d.v }); }; l.append(k); });
   loopTijd(b, d.tijd); return {};
 }

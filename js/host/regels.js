@@ -20,8 +20,8 @@ let plan = null;
 // Speelt het bord een aantal keer na (alleen het lopen) en telt de tijd per tegel op.
 export function schatMinuten(r) {
   plan ??= maakPlan(); const n = Math.min(12, Math.max(2, r.spelers + r.bots)), T = plan.tegels, potjes = 60; let som = 0;
-  const duur = { start: 1, neutraal: 1.5, munt: 3.5, minmunt: 3.5, powerup: 9, quiz: 24 + 3 * (r.denktijd * 0.72 + 9), minigame: 40 + r.minitijd * 0.85, pompeblad: 46 };
-  for (let p = 0; p < potjes; p++) { const pos = Array(n).fill(0), ron = Array(n).fill(0); let t = [6, 45, 120][r.intro] + n * 4 + 55 + (r.bonus ? 30 : 0), klaar = false; while (!klaar) { for (let s = 0; s < n; s++) { let w = 1 + Math.floor(Math.random() * r.dobbel); t += 10.5 + w * 0.42; while (w-- > 0) { const v = T[pos[s]].volg; pos[s] = v[v.length > 1 && Math.random() < 0.4 ? 1 : 0]; if (pos[s] === 0) { ron[s]++; t += 2.5; if (ron[s] >= r.rondjes) klaar = true; } } t += duur[T[pos[s]].soort]; } if (r.gebeurtenis) t += 3; } som += t; }
+  const duur = { start: 1, neutraal: 1.5, munt: 3.5, minmunt: 3.5, powerup: 9, quiz: 24 + 3 * (r.denktijd * 0.55 + 8), minigame: 38 + r.minitijd * 0.6, pompeblad: 44 };
+  for (let p = 0; p < potjes; p++) { const pos = Array(n).fill(0), ron = Array(n).fill(0); let t = [6, 45, 120][r.intro] + n * 4 + 55 + (r.bonus ? 30 : 0), klaar = false; while (!klaar) { for (let s = 0; s < n; s++) { let w = 1 + Math.floor(Math.random() * r.dobbel); t += 9 + w * 0.42; while (w-- > 0) { const v = T[pos[s]].volg; pos[s] = v[v.length > 1 && Math.random() < 0.4 ? 1 : 0]; if (pos[s] === 0) { ron[s]++; t += 2.5; if (ron[s] >= r.rondjes) klaar = true; } } t += duur[T[pos[s]].soort]; } if (r.gebeurtenis) t += 3; } som += t; }
   return som / potjes / 60;
 }
 export function schatDuur(r) { const m = schatMinuten(r), rond = m < 20 ? Math.round(m) : Math.round(m / 5) * 5; if (rond < 60) return `±${rond} minuten`; const u = Math.floor(rond / 60), q = rond % 60; return `±${u} uur${q ? ` en ${q} min` : ''}`; }
