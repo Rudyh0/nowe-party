@@ -46,6 +46,14 @@ Langs Start komen levert 10 munten op. Het spel stopt als iemand alle rondjes he
 
 **Minigames:** Glibberrace, Ballonnen prikken, De Ring, Vissen (2 tegen 2), Kopbal (1 tegen 1), Wild West Drenthe (6 vakken), Skeeball (6 vakken), Hopsakee! (springen over ballen, bomen en vuurpijlen), Teken en Raad en de quiz. Doen er meer mensen mee dan er in een minigame passen, dan gaan de spelers voor die het minst gespeeld hebben.
 
+**Sneeuwballengevecht:** nieuw, voor 2 tot 12 spelers. Je hebt 3 levens, de sneeuwmuren brokkelen af en af en toe valt er een reuzenbal uit de lucht.
+
+Na elke minigame staat de top drie eerst op het podium, daarna volgt de hele lijst. Is een minigametegel gespeeld, dan is hij op tot de eerstvolgende speler zijn rondje afmaakt. Wie niet was ingeloot krijgt 2 munten.
+
+De quiz eindigt met een uitzending bij RTV Zulthe en de reclame van Van Slooten Tweewielers. De jingle staat in `assets/geluid/reclame.mp3`; op welke seconden het aapje slaat, staat bovenin `js/host/reclame.js`.
+
+**In de lobby** kun je dansen op de discovloer, een drankje halen, gokken, een eierbal trekken, muziek kiezen, optreden, voetballen, de Kop van Jut slaan en jezelf uit het kanon laten schieten. Knop A op je telefoon laat zien wat er kan.
+
 **Teken en Raad:** wie de minigame start, krijgt een woord en tekent dat op de telefoon. De rest ziet het live op het grote scherm en raadt mee in de chat. Wie het eerst raadt, wint en de tekenaar wordt tweede. Raadt niemand het, dan wint de tekenaar.
 
 **Aan de beurt?** Kijk met de joystick eerst rond over het bord voor je gooit. Bij een splitsing zie je per route op welke tegel je landt. Wie wacht, kan zijn poppetje laten dansen op het grote scherm.
@@ -78,6 +86,9 @@ Op het grote scherm: `F` volledig scherm, `M` geluid uit, spatie of Enter om een
 | Kleding, haar, objecten, dansjes | `js/gedeeld/onderdelen.js` |
 | Woorden van het tekenspel | `js/host/minigames/woorden.js` |
 | Namen op de winkels en kroegen | `js/host/wereld.js` en `js/host/sier.js` |
+| Wegwijzers op het bord | `js/host/plaatsnamen.js` |
+| Tijden voor de geschatte speelduur | `TIJD` in `js/host/regels.js` |
+| Credits | onderaan `index.html` |
 | Nieuwe minigame | een klasse in `js/host/minigames/`, en een regel in `index.js` daar |
 
 ## Lokaal draaien

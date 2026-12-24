@@ -36,6 +36,14 @@ class Geluid extends Synth {
     const b = this.monster(naam + ':' + this.kies(naam, o)); if (!b) return;
     if (b.then) b.then((x) => { if (this.ctx.currentTime - nu < 0.5) this.speelAf(x, naam, o); }).catch(() => {}); else this.speelAf(b, naam, o);
   }
+  // De jingle van de reclame. Het beeld vraagt met reclameTijd() hoe ver het geluid is, zodat het precies gelijk loopt.
+  async reclame() {
+    this.reclameVan = null; if (!this.ctx) return; try { const b = await Promise.race([this.nummer('reclame'), new Promise((_, af) => setTimeout(() => af(new Error('te laat')), 4000))]), c = this.ctx, s = c.createBufferSource(), g = c.createGain(); if (c.state !== 'running') return; s.buffer = b; s.connect(g).connect(this.bus.effect); const t = c.currentTime + 0.06; s.start(t); this.reclameVan = t; s.onended = () => { g.disconnect(); }; } catch { /* dan zonder geluid */ }
+  }
+  reclameTijd() { return this.ctx?.state === 'running' && this.reclameVan != null ? this.ctx.currentTime - this.reclameVan - (this.ctx.outputLatency || 0) : null; }
+  tvRuis(d = 0.6) {   // sneeuw op de beeldbuis
+    if (!this.ctx || this.stil) return; const c = this.ctx, n = Math.floor(c.sampleRate * d), b = c.createBuffer(1, n, c.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 0.6; const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); f.type = 'bandpass'; f.frequency.value = 3200; f.Q.value = 0.5; g.gain.value = 0.16; s.buffer = b; s.connect(f).connect(g).connect(this.bus.effect); s.start(); s.onended = () => g.disconnect();
+  }
   speelAf(b, naam, o) {
     const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = o.toon ?? (VAST.has(naam) ? 1 : 0.95 + Math.random() * 0.1);
     let v = (HARD[naam] ?? 1) * (o.v ?? 1); if (naam === 'applaus' && o.n) v *= Math.min(1.25, 0.5 + o.n / 160); g.gain.value = v; s.connect(g); let uit = g;
@@ -52,6 +60,7 @@ class Geluid extends Synth {
   }
   alvast(...namen) { if (!this.ctx) return; for (const n of namen) this.bestand('muz_' + n).catch(() => {}); }   // vast ophalen, zodat er straks geen stilte valt
 
+  alvastBestand(naam) { if (this.ctx) this.bestand(naam).catch(() => {}); }
   klaarzetten(naam) { if (this.ctx) this.nummer('muz_' + naam).catch(() => {}); }   // ook alvast uitpakken: straks meteen nodig
 
   muziek(naam, o = {}) {
@@ -82,6 +91,6 @@ class Geluid extends Synth {
 }
 const VERDER = new Set(['bord', 'lobby', 'titel']);   // deze gaan verder waar ze gebleven waren
 // lengte van elke lus in seconden
-const LUS = { spring: 73.84615, bord: 111.30435, titel: 121.90476, lobby: 116.36363, show: 61.93549, quiz: 66.20689, douwe: 110.76923, gok: 68.57143, race: 46.82927, western: 102.85714, vissen: 76.8, strijd: 51.89188, kermis: 65.45454, voetbal: 60.0, spanning: 41.73914, finale: 62.60868 };
+const LUS = { spring: 73.84615, bord: 111.30435, titel: 121.90476, lobby: 116.36363, show: 61.93549, quiz: 66.20689, douwe: 110.76923, gok: 68.57143, race: 46.82927, western: 102.85714, vissen: 76.8, strijd: 51.89188, kermis: 65.45454, voetbal: 60.0, spanning: 41.73914, finale: 62.60868, bowl: 54.68354, teken: 123.87098, sneeuw: 92.53011 };
 const SFEER = { casino: 22.8, storm: 18.8, stadion: 16.8, wind: 14.8, water: 16.8, dorp: 20.8, race: 14.8 };
 export const geluid = new Geluid();

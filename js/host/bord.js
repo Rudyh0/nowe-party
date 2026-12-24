@@ -7,6 +7,7 @@ import { Toneel, sneeuwval, EASE } from './motor.js';
 import { maakPlan, SOORTEN, PLATEAUS } from './bordplan.js';
 import { bouwWereld } from './wereld.js';
 import { Ruimte } from './ruimte.js';
+import { zetPlaatsnamen } from './plaatsnamen.js';
 import { Eppo, Douwe } from './figuren.js';
 import * as D from './decor.js';
 import { geluid } from './geluid.js';
@@ -14,10 +15,15 @@ import { ui } from './ui.js';
 
 const plateauHoogtes = () => PLATEAUS.map((p) => p.y);
 const P = Math.PI, NAMEN = Object.keys(SOORTEN);
+// De starttegel: een geblokte finishstreep dwars over een rode tegel
+function finishprint(x, cx, cy, r) {
+  x.save(); x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.clip(); x.fillStyle = '#d8232f'; x.fillRect(cx - r, cy - r, r * 2, r * 2); const v = r * 2 / 10, h = v * 4;
+  x.fillStyle = '#ffc53d'; x.fillRect(cx - r, cy - h / 2 - 9, r * 2, h + 18); for (let i = 0; i < 10; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) % 2 ? '#fff' : '#17161b'; x.fillRect(cx - r + i * v, cy - h / 2 + j * v, v + 0.5, v + 0.5); } x.restore();
+}
 let _atlas = null;
 function atlas() {   // alle tegeliconen in één plaatje
   if (_atlas) return _atlas; const c = doek(1024, 512, (x) => x.clearRect(0, 0, 1024, 512)); _atlas = textuur(c); _atlas.userData.gedeeld = true;
-  Promise.all(NAMEN.map((n) => laadPlaatje(SOORTEN[n].ic, 256))).then((l) => { const x = c.getContext('2d'); l.forEach((im, i) => { const a = (i % 4) * 256, b = Math.floor(i / 4) * 256; if (im) x.drawImage(im, a + 34, b + 34, 188, 188); }); _atlas.needsUpdate = true; }); return _atlas;
+  Promise.all(NAMEN.map((n) => laadPlaatje(SOORTEN[n].ic, 256))).then((l) => { const x = c.getContext('2d'); l.forEach((im, i) => { const a = (i % 4) * 256, b = Math.floor(i / 4) * 256; if (NAMEN[i] === 'start') finishprint(x, a + 128, b + 128, 122); else if (im) x.drawImage(im, a + 34, b + 34, 188, 188); }); _atlas.needsUpdate = true; }); return _atlas;
 }
 const dobbelTex = {};
 function dobbelTextuur(n) { return dobbelTex[n] ||= (() => { const t = textuur(doek(256, 256, (x) => { x.fillStyle = '#fff8e8'; x.fillRect(0, 0, 256, 256); x.strokeStyle = '#ffc53d'; x.lineWidth = 22; x.strokeRect(11, 11, 234, 234); x.fillStyle = ['#e0263c', '#1d6fd1', '#1fa35c', '#e0263c', '#8a3ffc'][n % 5]; x.font = `${n > 9 ? 138 : 176}px Lilita, Impact`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(n), 128, 138); })); t.userData.gedeeld = true; return t; })(); }
@@ -48,6 +54,7 @@ export class Bord extends Toneel {
     const st = T[0].pos; s.add(bouw((b) => { for (const x of [-1.9, 1.9]) { b.cil(0.2, 0.26, 4.4, '#fff', { x: st.x + x, y: 2.2, z: st.z - 2.1 }); for (let i = 0; i < 6; i++) b.ring(0.24, 0.06, KLEUR.rood, { x: st.x + x, y: 0.4 + i * 0.7, z: st.z - 2.1, rx: P / 2 + 0.35 }); b.bol(0.34, KLEUR.sneeuw, { x: st.x + x, y: 4.5, z: st.z - 2.1, sy: 0.7 }); } })); this.startbord = neon('START', { w: 512, h: 170, breed: 4.4, kleur: KLEUR.goud, achter: '#8a0d20', rand: '#fff', dubbel: true, x: st.x, y: 4.3, z: st.z - 2.0 }); s.add(this.startbord);
     // de ruimtekaart: wat staat waar? Zo krijgen Eppo en Douwe een vrije plek en de camera vrij zicht
     this.ruimte = new Ruimte().leg(s); for (const g of this.publiek.groepen) for (const q of g.l) if (typeof q.doe !== 'function') this.ruimte.zuil(q.x, q.z, 0.3, q.y, q.y + 1.3); for (let i = 0; i < 220; i++) { const q = this.spoorCurve.getPointAt(i / 220); this.ruimte.zuil(q.x, q.z, 0.7, q.y, q.y + 2.2); }
+    this.plaatsen = zetPlaatsnamen(this);
     // praatpodium: daar staan Eppo en Douwe tijdens de intro, zodat het tekstvak ze niet bedekt
     const PL = new Lampjes(); PL.lijn([[-5, 1.95, 23.75], [5, 1.95, 23.75]], 0.4, [KLEUR.goud, KLEUR.rood], { soort: 'loop', snel: 1.5, maat: 0.4 }); this.podium = new THREE.Group(); this.podium.add(bouw((b) => { b.doos(10.2, 1.9, 2.4, '#7d0b1d', { y: 0.95, z: 22.5, r: 0.1 }); b.doos(10.5, 0.16, 2.6, KLEUR.goud, { y: 1.87, z: 22.5, r: 0.06, laag: 'glans' }); b.doos(10.1, 0.04, 2.2, '#c21d36', { y: 1.96, z: 22.5, r: 0.01 }); }), PL.maak()); this.podium.visible = false; s.add(this.podium);
     s.add(L.maak(), sneeuwval(1300, 96, 34, 80)); DETAIL.grof = false; this.eppo = new Eppo(); this.douwe = new Douwe(); this.eppo.obj.visible = this.douwe.obj.visible = false; s.add(this.eppo.obj, this.douwe.obj); this.vuurT = 3;
@@ -71,8 +78,9 @@ export class Bord extends Toneel {
   }
   bouwTegels() {
     if (this.tegelGroep) { this.scene.remove(this.tegelGroep); this.tegelGroep.traverse((n) => n.geometry?.dispose()); } const T = this.tegels;
-    const g = this.tegelGroep = bouw((b) => { for (const t of T) { const k = SOORTEN[t.soort].kleur, m = t.soort === 'start' ? 1.45 : 1.08; b.cil(m, m + 0.07, 0.2, k, { x: t.pos.x, y: t.pos.y + 0.14, z: t.pos.z, seg: 30, laag: 'glans', onder: tint(k, -0.4) }); b.ring(m, 0.065, '#fff3d6', { x: t.pos.x, y: t.pos.y + 0.235, z: t.pos.z, rx: P / 2, laag: 'glans' }); } });
-    const pos = [], uv = [], idx = []; T.forEach((t, i) => { const m = t.soort === 'start' ? 1.25 : 0.96, s = NAMEN.indexOf(t.soort), u = (s % 4) / 4, v = 1 - Math.floor(s / 4) / 2; pos.push(t.pos.x - m, t.pos.y + 0.262, t.pos.z + m, t.pos.x + m, t.pos.y + 0.262, t.pos.z + m, t.pos.x + m, t.pos.y + 0.262, t.pos.z - m, t.pos.x - m, t.pos.y + 0.262, t.pos.z - m); uv.push(u, v - 0.5, u + 0.25, v - 0.5, u + 0.25, v, u, v); idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); });
+    const g = this.tegelGroep = bouw((b) => { for (const t of T) { const k = t.op ? '#5b5470' : t.soort === 'start' ? '#c21d36' : SOORTEN[t.soort].kleur, m = t.soort === 'start' ? 1.45 : 1.08; b.cil(m, m + 0.07, t.op ? 0.12 : 0.2, k, { x: t.pos.x, y: t.pos.y + (t.op ? 0.1 : 0.14), z: t.pos.z, seg: 30, laag: t.op ? 'mat' : 'glans', onder: tint(k, -0.4) }); b.ring(m, t.op ? 0.045 : 0.065, t.op ? '#8d86a3' : '#fff3d6', { x: t.pos.x, y: t.pos.y + (t.op ? 0.16 : 0.235), z: t.pos.z, rx: P / 2, laag: 'glans' }); } });
+    const pos = [], uv = [], idx = []; T.filter((t) => !t.op).forEach((t, i) => { const m = t.soort === 'start' ? 1.42 : 0.96, s = NAMEN.indexOf(t.soort), u = (s % 4) / 4, v = 1 - Math.floor(s / 4) / 2; const h = t.soort === 'start' ? this.plan.richting(t.id) : 0, c = Math.cos(h), z = Math.sin(h); for (const [a, b] of [[-m, m], [m, m], [m, -m], [-m, -m]]) pos.push(t.pos.x + a * c + b * z, t.pos.y + 0.262, t.pos.z - a * z + b * c);   // de finishstreep ligt dwars op de looprichting
+      uv.push(u, v - 0.5, u + 0.25, v - 0.5, u + 0.25, v, u, v); idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); });
     const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); q.setIndex(idx); q.computeVertexNormals(); if (!this.icMat) this.icMat = new THREE.MeshStandardMaterial({ map: atlas(), transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 }); const m = new THREE.Mesh(q, this.icMat); m.receiveShadow = true; m.renderOrder = 1; g.add(m); this.scene.add(g);
   }
 

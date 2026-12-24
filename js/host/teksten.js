@@ -8,7 +8,7 @@ export const INTRO_1 = [
 export const INTRO_DOBBEL = ['Het is simpel. Je springt tegen de dobbelsteen en dan loop je. Lopen kennen we hier wel, want de bus rijdt niet.', 'wijs'];
 export const INTRO_MUNT = ['Dit zijn munten. Die wil je hebben. Wie aan het eind de meeste punten heeft, wint. Op groen krijg je munten, op rood raak je ze kwijt. Net als bij de gemeente.', 'juich'];
 export const INTRO_QUIZ = ['Blauw met een vraagteken is een quiz. Drie vragen, iedereen doet mee. Ik ben de quizmaster, want ik heb als enige een hoed.', 'wijs'];
-export const INTRO_MINI = ['Paars is een minigame. Racen, vissen, voetballen, elkaar uit de ring beuken. Zaterdagavond in de Peperstraat dus.', 'juich'];
+export const INTRO_MINI = ['Paars is een minigame. Racen, vissen, voetballen, elkaar uit de ring beuken. Zaterdagavond in de Peperstraat dus. Is hij gespeeld, dan is de tegel op tot iemand een rondje afmaakt.', 'juich'];
 export const INTRO_POWER = ['Roze is een powerup. Munten jatten, van plek ruilen, dubbel dobbelen. Mag allemaal, ik kijk de andere kant op.', 'wijs'];
 export const INTRO_POMPE = ['En dan heb je nog die donkerblauwe, met dat boze hartje. Dat is geen hartje, dat is een pompeblêd. Kom daar maar niet te vaak op, want dan...', 'schud'];
 export const INTRO_SPANNEND = [['Huh? Wat gebeurt daar? Het zal toch geen aardbeving zijn?', 'schrik'], ['Nee... dit is erger. Het komt uit het WESTEN.', 'schrik']];
@@ -143,6 +143,7 @@ export const QUIZ_EIND = [
   'Ik heb antwoorden gezien waar ik een vlekje van kreeg.',
   'Weer wat geleerd. Morgen zijn we het vergeten, maar toch.',
 ];
+export const MINI_OP = ['Deze minigame is al gespeeld. Hij komt terug zodra iemand een rondje afmaakt.', 'Hier was net nog feest. Nu liggen er alleen nog lege bekers.', 'Op is op! Na het eerstvolgende rondje staat hier weer een minigame.', 'De snackbar is even dicht. Zodra er iemand langs start komt, gaat de frituur weer aan.', 'Net te laat. Deze staat uit tot iemand het rondje vol maakt.', 'Hier valt niks meer te spelen, lutje kameraad. Effen wachten tot er eentje rond is.'];
 export const MINI_BEGIN = [
   'Tijd voor een spelletje! Kies maar uit.', 'Minigame! Niet valsspelen, en als je het doet, doe het dan goed.', 'Paars tegeltje, dus nu wordt er gevochten. Sportief natuurlijk.',
   'Minigame! Mouwen omhoog, telefoon vast.',
@@ -243,7 +244,7 @@ export const QUIZ_ONDERWERP = (o, t) => [`${o}! Drie vragen, ${t} seconden per v
 
 // ---------------------------------------------------------------- willekeurig kiezen zonder herhaling
 // Onthoudt per lijst wat er het laatst gezegd is, ook na afloop van een potje, zodat je pas weer hetzelfde hoort als bijna alles geweest is.
-const ALLES = { BEGINT, HALVERWEGE, LEEG, RONDJE, LAATSTE, QUIZ_BEGIN, QUIZ_EIND, QUIZ_ONDERWERP, MINI_BEGIN, MINI_EIND, DOUWE_KOMT, DOUWE_INZET, DOUWE_KIES, DOUWE_BLUT, DOUWE_GELIJK, DOUWE_VERLIEST, DOUWE_WINT, RAMP_BEVING, RAMP_HAPPY, RAMP_STORM, RAMP_PAKKET, RAMP_SNACKKAR, FINALE, FINALE_BONUS, FINALE_WINNAAR, FINALE_DOUWE, FINALE_SLOT };
+const ALLES = { BEGINT, HALVERWEGE, LEEG, RONDJE, LAATSTE, QUIZ_BEGIN, QUIZ_EIND, QUIZ_ONDERWERP, MINI_BEGIN, MINI_OP, MINI_EIND, DOUWE_KOMT, DOUWE_INZET, DOUWE_KIES, DOUWE_BLUT, DOUWE_GELIJK, DOUWE_VERLIEST, DOUWE_WINT, RAMP_BEVING, RAMP_HAPPY, RAMP_STORM, RAMP_PAKKET, RAMP_SNACKKAR, FINALE, FINALE_BONUS, FINALE_WINNAAR, FINALE_DOUWE, FINALE_SLOT };
 let gezegd = null;
 export function trek(naam, ...wat) {
   if (!gezegd) { try { gezegd = JSON.parse(localStorage.getItem('nowe-teksten')) || {}; } catch { gezegd = {}; } if (typeof gezegd !== 'object') gezegd = {}; }

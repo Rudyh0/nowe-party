@@ -247,6 +247,52 @@ def spring():
         if k%4==3: s.vul(i,[1,3,0,2][k//4],.95)
         if k in (0,8): s.crash(i,'c' if k==0 else 'S',96)
     return s.maak(s.ak*3,f,-17)
+@bouw('bowl')
+def bowl():   # skeeball: rock-'n-roll uit een snackbar met jukebox
+    s=Lied('bowl',swing=.5); K=s.o.k; bas=K(CBAS,62,114,18); pno=K(PIANO,40,92,28); gt=K(CLEAN,92,84,30); lead=K(DRIVE,74,78,34); ten=K(TEN,52,98,38); alt=K(ALT,60,86,38); bar=K(BARI,46,92,34); tpt=K(TPT,78,86,40); org=K(18,84,62,34); koor=K(OOH,64,62,60); xyl=K(XYL,100,62,40); N=12
+    AW=['. . . . . . . .','. . . . . . . G4','. . . . . . . .','. . . . Bb4 C5 E5 -','. . . . . . . .','. . . . F5 D5 C5 -','. . . . . . . .','. . . . E5 C#5 A4 -','. . . . . . . .','. . . . . . . .','. . . . . . . .','. . . . . . . .']
+    def f(s,i):
+        c,k=divmod(i,N); m=s.mel[k]; s.bas(i,'1.3.5.6.' if k%2==0 else '8.6.5.3.',bas,104,.92); s.bas(i,'1.3.5.6.' if k%2==0 else '8.6.5.3.',bar,78,.5) if c==2 else None
+        s.ritme(i,'xxxxxxxx',pno,68,70,.4,n=3); s.ritme(i,'..X...X.',gt,64,82,.35)
+        s.drums(i,{'k':['X..xX...','X...X.x.'],'s':['..X...X.','..X...Xo'],'r':'X.xXX.xX' if c!=1 else '........','h':'xxxxxxxx' if c==1 else '........','l':'..X...X.','j':'..x...x.'},.95)
+        if c==0: s.melodie(i,m,[(ten,0,96,.82)]); s.melodie(i,AW[k],[(lead,0,78,.8)]); s.pad(i,koor,62,52)
+        elif c==1: s.melodie(i,m,[(lead,0,90,.85)]); s.melodie(i,m,[(xyl,1,56,.7)]); s.ritme(i,['X.......','...x..X.','X.......','..x.X...'][k%4],alt,62,82,.5); s.ritme(i,['X.......','...x..X.','X.......','..x.X...'][k%4],tpt,70,80,.5); s.pad(i,org,62,56)
+        else: s.melodie(i,m,[(ten,0,100,.82),(alt,0,84,.82)],2); s.melodie(i,m,[(tpt,0,88,.75)]); s.melodie(i,AW[k],[(lead,1,80,.8)]); s.pad(i,koor,62,60)
+        if k in (3,11): s.vul(i,[1,3,2][c],1)
+        if k==0: s.crash(i,'c',100)
+        if k==11: s.gliss(i,pno,3,True,76,72,8)
+    return s.maak(s.ak*3,f,-17)
+@bouw('teken')
+def teken():   # teken en raad: zwierige zigeunerjazz van een straatschilder
+    s=Lied('teken',swing=.5); K=s.o.k; bas=K(CBAS,62,112,22); g1=K(STAAL,30,86,28); g2=K(NYL,96,80,28,'2'); acc=K(ACC,78,88,42); vio=K(VIO2,48,92,48); vl2=K(VIOOL,48,70,55); kl=K(KLAR,84,90,45); solo=K(NYL,60,104,38); piz=K(PIZZ,36,84,46); mar=K(MAR,100,66,42); fl=K(FLU,90,72,55); box=K(CEL,100,62,60); N=16
+    AW=['. . . . . . . .','. . . . . G4 A4 Bb4','. . . . . . . .','. . . . . D5 E5 F#5','. . . . . . . .','. . . . . . . .','. . . . . . . .','. . . . . . G5 F5','. . . . . . . .','. . . . . Eb5 D5 C5','. . . . . . . .','. . G5 F#5 G5 - - -','. . . . . . . .','. . . . . . . .','. . . . . . . .','. . . . . . . .']
+    def f(s,i):
+        c,k=divmod(i,N); m=s.mel[k]; s.loop(i,bas,94) if c==2 else s.bas(i,'1...5...',bas,98,.8); s.ritme(i,'x.X.x.X.',g1,60,78,.28,rol=.008); s.ritme(i,'x.X.x.Xx',g2,64,62,.25,rol=.01)
+        s.drums(i,{'z':'..x...x.','p':'..X...X.','x':'x.xxx.xx','l':'........' if c<2 else '..x...x.','w':['........','.....x.x'] if c==1 else '........'},.7)
+        if c==0: s.melodie(i,m,[(acc,0,88,.9)]); s.melodie(i,AW[k],[(kl,0,78,.85)]); s.arp(i,'..1...2.',piz,60,58,.7)
+        elif c==1: s.melodie(i,m,[(kl,0,92,.9)]); s.melodie(i,AW[k],[(solo,1,92,1)]); s.arp(i,'0.2.1.2.',piz,60,70,.6); s.melodie(i,m,[(box,1,44,1)]); s.lijn(i,acc,55,58)
+        elif c==2: s.melodie(i,m,[(solo,0,104,1),(solo,1,80,1)]); s.arp(i,'..1.2.1...1.2.3.',mar,60,56); s.lijn(i,vl2,60,62)
+        else: s.melodie(i,m,[(vio,0,96,.95),(acc,0,80,.9)],1); s.melodie(i,m,[(fl,1,68,.9)]); s.melodie(i,AW[k],[(kl,0,84,.85)]); s.lijn(i,vl2,60,58)
+        if k==0: s.crash(i,'S',60)
+        if k%8==7: s.vul(i,1,.6)
+    return s.maak(s.ak*4,f,-18)
+@bouw('sneeuw')
+def sneeuw():   # sneeuwballengevecht: jagende galop met arrenbellen
+    s=Lied('sneeuw'); K=s.o.k; bas=K(TUBA,60,106,30); cb=K(PIZZ,66,98,30,'b'); ban=K(BANJO,96,88,28); bal=K(NYL,30,86,34); tpt=K(TPT,76,94,40); br=K(BRASS,52,92,42); hrn=K(HRN,36,88,55); tb=K(TBN,42,88,40); pic=K(PICC,90,72,48); xyl=K(XYL,100,84,38); glk=K(GLOCK,30,72,58); st=K(STR,64,74,60); vio=K(VIOOL,50,86,50); kl=K(KLAR,80,86,40); koor=K(KOOR,64,72,75); pau=K(PAUK,64,102,50); N=16
+    AW=['. . . . . . . .','. . . . . . C6 B5','. . . . . . . .','. . . . . C5 D5 E5','. . . . . . . .','. . . . . . . .','. . . . . . . .','. . . . A5 - . .','. . . . . . . .','. . . . . . . .','. . . . . . . .','. . . . . G4 A4 B4','. . . . . . . .','. . . . . . . .','. . . . . . . .','. . . . E4 F#4 G#4 B4']
+    def f(s,i):
+        c,k=divmod(i,N); m=s.mel[k]; s.bas(i,'1...5...',bas,102,.6); s.bas(i,'1.5.1.5.',cb,86,.5); s.ritme(i,'.x.x.x.x',ban,64,82,.35); s.ritme(i,'.x.x.x.x',bal,60,70,.4)
+        s.drums(i,{'k':'X...X...','s':['..X...X.','..X...Xx'] if c else '..x...x.','j':'XxXxXxXx','e':'x.x.x.x.','p':'.x.x.x.x','w':'x..x..x.x..x..x.' if c==2 else '........'},.85)
+        if k%4==0: s.noot(pau,i*4,1.2,45 if k<8 else 41,90)
+        if c==0: s.melodie(i,m,[(xyl,0,92,.7),(kl,0,80,.75)]); s.melodie(i,AW[k],[(pic,0,74,.7)]); s.pad(i,st,62,44)
+        elif c==1: s.melodie(i,m,[(tpt,0,96,.75)],1); s.melodie(i,m,[(glk,1,58,1)]); s.lijn(i,hrn,53,70); s.ritme(i,['X.......','......xX','X..x....','X...X...'][k%4],tb,55,86,.5); s.melodie(i,AW[k],[(vio,0,86,.8)])
+        elif c==2: s.melodie(i,m,[(vio,0,96,.85),(st,1,70,.9)]); s.melodie(i,m,[(hrn,-1,86,.9)]); s.arp(i,'0123210123212321',xyl,60,64,.8); s.pad(i,koor,62,70)
+        else: s.melodie(i,m,[(tpt,0,100,.75),(br,0,90,.75)],2); s.melodie(i,m,[(pic,1,74,.8),(xyl,1,76,.7)]); s.ritme(i,['X..x..X.','X.....xX'][k%2],tb,55,88,.5); s.melodie(i,AW[k],[(hrn,0,88,.8)]); s.pad(i,koor,62,62)
+        if k%8==7: s.vul(i,[3,2][k//8],1)
+        if k in (0,8): s.crash(i,'c' if k==0 else 'S',98)
+        if k==15:
+            for j in range(12): s.noot(pau,i*4+2.5+j*.125,.2,40,52+j*5)
+    return s.maak(s.ak*4,f,-17)
 if __name__=='__main__':
     kies=sys.argv[1:] or list(F); p='uit/muziek.json'; info=json.load(open(p)) if os.path.exists(p) else {}
     for n in kies: info[n]=F[n](); json.dump(info,open(p,'w'))

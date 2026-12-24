@@ -19,10 +19,23 @@ export function standaardRegels() { const r = Object.fromEntries(REGELS.map((x) 
 
 let plan = null;
 // Speelt het bord een aantal keer na (alleen het lopen) en telt de tijd per tegel op.
-export function schatMinuten(r) {
-  plan ??= maakPlan(); const n = Math.min(12, Math.max(2, r.spelers + r.bots)), T = plan.tegels, potjes = 60; let som = 0;
-  const duur = { start: 1, neutraal: 1.5, munt: 3.5, minmunt: 3.5, powerup: 9, quiz: 24 + 3 * (r.denktijd * 0.55 + 8), minigame: 38 + r.minitijd * 0.6, pompeblad: 44 };
-  for (let p = 0; p < potjes; p++) { const pos = Array(n).fill(0), ron = Array(n).fill(0); let t = [6, 45, 120][r.intro] + n * 4 + 55 + (r.bonus ? 30 : 0), klaar = false; while (!klaar) { for (let s = 0; s < n; s++) { let w = 1 + Math.floor(Math.random() * r.dobbel); t += 9 + w * 0.42; while (w-- > 0) { const v = T[pos[s]].volg; pos[s] = v[v.length > 1 && Math.random() < 0.4 ? 1 : 0]; if (pos[s] === 0) { ron[s]++; t += 2.5; if (ron[s] >= r.rondjes) klaar = true; } } t += duur[T[pos[s]].soort]; } if (r.gebeurtenis) t += 3; } som += t; }
-  return som / potjes / 60;
+// De seconden per onderdeel zijn gemeten in echte potjes, plus wat extra omdat mensen langer lezen en kiezen dan computers.
+export const TIJD = { beurt: 7.5, stap: 0.42, start: 1.5, neutraal: 2.5, munt: 1.5, minmunt: 1.5, powerup: 15, quiz: [50, 8, 0.55], minigame: [51, 0.6], op: 6, pompeblad: 47, rondje: 1.8, ramp: 3.6, intro: [2, 45, 135], volgorde: [12, 1], finale: [40, 14] };
+export function schatPotjes(r, potjes = 160, D = TIJD) {   // minuten per nagespeeld potje, van kort naar lang
+  plan ??= maakPlan(); const n = Math.min(12, Math.max(2, r.spelers + r.bots)), T = plan.tegels, uit = [];
+  const duur = { start: D.start, neutraal: D.neutraal, munt: D.munt, minmunt: D.minmunt, powerup: D.powerup, quiz: D.quiz[0] + 3 * (r.denktijd * D.quiz[2] + D.quiz[1]), minigame: D.minigame[0] + r.minitijd * D.minigame[1], pompeblad: D.pompeblad };
+  for (let p = 0; p < potjes; p++) {
+    const pos = Array(n).fill(0), ron = Array(n).fill(0), op = new Set(); let t = D.intro[r.intro] + D.volgorde[0] + n * D.volgorde[1] + D.finale[0] + (r.bonus ? D.finale[1] : 0), klaar = false;
+    while (!klaar) {
+      for (let s = 0; s < n; s++) {
+        let w = 1 + Math.floor(Math.random() * r.dobbel); t += D.beurt + w * D.stap; while (w-- > 0) { const v = T[pos[s]].volg; pos[s] = v[v.length > 1 && Math.random() < 0.5 ? 1 : 0]; if (pos[s] === 0) { ron[s]++; op.clear(); t += D.rondje; if (ron[s] >= r.rondjes) klaar = true; } }   // is er iemand rond, dan komen alle gespeelde minigames terug
+        const k = T[pos[s]].soort; if (k === 'minigame' && op.has(pos[s])) t += D.op; else { t += duur[k]; if (k === 'minigame') op.add(pos[s]); }
+      } if (r.gebeurtenis) t += D.ramp;
+    } uit.push(t / 60);
+  }
+  return uit.sort((a, b) => a - b);
 }
-export function schatDuur(r) { const m = schatMinuten(r), rond = m < 20 ? Math.round(m) : Math.round(m / 5) * 5; if (rond < 60) return `±${rond} minuten`; const u = Math.floor(rond / 60), q = rond % 60; return `±${u} uur${q ? ` en ${q} min` : ''}`; }
+export function schatMinuten(r) { const l = schatPotjes(r); return l.reduce((a, b) => a + b, 0) / l.length; }
+const uur = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+// De dobbelsteen maakt veel uit, dus we geven een marge: twee van de drie potjes vallen hierbinnen.
+export function schatDuur(r) { const l = schatPotjes(r), stap = l[l.length >> 1] > 120 ? 15 : 5, op = (f, k) => k(l[Math.floor(l.length * f)] / stap) * stap, a = Math.max(5, op(0.17, Math.floor)), b = Math.max(a + 5, op(0.83, Math.ceil)); return b <= 90 ? `${a} tot ${b} minuten` : `${uur(a)} tot ${uur(b)} uur`; }

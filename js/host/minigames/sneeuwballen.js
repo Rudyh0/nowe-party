@@ -1,0 +1,88 @@
+// Sneeuwballengevecht: bekogel de rest op de ijsbaan. Drie levens, muren die afbrokkelen en af en toe een reuzenbal.
+import { MiniSpel, V, THREE, bouw, KLEUR, tint, klem, tussen, TAU, hoekVerschil, kerstboom, vlag, neon, basisLicht, Poppetje, sneeuwval, ui, D, loopArena, zaadje, Sier, esc } from './arena.js';
+
+const S = 1.24, MAX = 3, VAART = 17, G = 15;
+const lijn = '#cfe2f7';
+export class Sneeuwballen extends MiniSpel {
+  constructor(c) {
+    super(c, { fov: 36 }); const s = this.scene, L = this.L, n = this.n = this.spelers.length, X = this.X = 9.6 + Math.max(0, n - 6) * 0.42, Z = this.Z = 5.9 + Math.max(0, n - 6) * 0.26; this.eindTekst = '';
+    s.fog = new THREE.Fog('#31406e', 38, 92); s.add(D.lucht('#0b1640', '#3b3f86', '#ff9f7a', 110)); basisLicht(s, { vanaf: [7, 18, 9], bereik: X + 4.5, zon: 2.0, hemel: 0.95, lucht: '#d5e4ff', grond: '#7f8fc8' }); const r = zaadje(12);
+    s.add(bouw((b) => {
+      b.cil(62, 62, 0.1, '#8ea6da', { y: -0.4, seg: 40 }); b.doos(X * 2 + 3.4, 0.5, Z * 2 + 3.4, '#dbe8fb', { y: -0.26, r: 0.2 }); b.doos(X * 2 + 2.2, 0.06, Z * 2 + 2.2, '#a9c4ec', { y: 0, r: 0.02 });
+      for (let i = 0; i < 26; i++) b.cil(0.5 + r() * 1.3, 0.5 + r() * 1.3, 0.02, i % 2 ? '#9dbbe8' : '#bdd3f3', { x: (r() - 0.5) * X * 1.9, y: 0.032 + i * 0.0003, z: (r() - 0.5) * Z * 1.9, seg: 14 });
+      b.ring(2.3, 0.07, '#5f93dc', { y: 0.04, rx: Math.PI / 2, sz: 0.3 }); b.cil(0.3, 0.3, 0.03, '#e0263c', { y: 0.045 });
+      // opgewaaide sneeuwrand
+      const rand = (x, z) => b.bol(0.5 + r() * 0.4, r() < 0.25 ? '#e6effc' : KLEUR.sneeuw, { x, y: 0.02 + r() * 0.12, z, sy: 0.75 }); for (let x = -X - 1.4; x <= X + 1.4; x += 0.7) { rand(x, -Z - 1.5 + r() * 0.3); if (Math.abs(x) > 0.5) rand(x, Z + 1.65 + r() * 0.25); } for (let z = -Z - 1.2; z <= Z + 1.4; z += 0.7) { rand(-X - 1.5, z); rand(X + 1.5, z); }
+      for (const [x, z, h] of [[-X - 4, -5.5, 5.2], [X + 4, -5.5, 5.2], [-X - 4.6, 2.4, 4.4], [X + 4.6, 2.4, 4.4]]) kerstboom(b, h, { x, z, y: -0.35 }, L, Math.round(x)); D.sneeuwpop(b, -X - 2.9, -1.2, 1.25, { ry: 0.6 }); D.sneeuwpop(b, X + 2.9, -1.2, 1.25, { ry: -0.6 });
+      // twee ijstorens achteraan met een kanteelmuur ertussen
+      for (const k of [-1, 1]) { b.cil(1.35, 1.6, 4.2, '#cfe0f8', { x: k * 6.4, y: 1.7, z: -Z - 4.2, seg: 12, onder: '#a9c3ee' }); b.kegel(1.75, 2.0, k < 0 ? KLEUR.rood : '#1d6fd1', { x: k * 6.4, y: 4.8, z: -Z - 4.2, seg: 12 }); for (let i = 0; i < 8; i++) b.doos(0.5, 0.5, 0.4, '#eaf3ff', { x: k * 6.4 + Math.cos(i * TAU / 8) * 1.4, y: 3.95, z: -Z - 4.2 + Math.sin(i * TAU / 8) * 1.4, ry: -i * TAU / 8, r: 0.08 }); b.doos(0.7, 1.0, 0.1, '#ffd98a', { x: k * 6.4, y: 2.2, z: -Z - 2.72, r: 0.2, laag: 'gloei' }); }
+      b.doos(11.2, 2.2, 0.9, '#c3d8f6', { y: 0.7, z: -Z - 4.4, r: 0.1, onder: '#a9c3ee' }); for (let i = 0; i < 9; i++) b.doos(0.7, 0.55, 0.95, '#eaf3ff', { x: (i - 4) * 1.26, y: 2.0, z: -Z - 4.4, r: 0.08 });
+    }));
+    s.add(neon('SNEEUWBALLENGEVECHT', { w: 1200, h: 170, breed: 10.4, kleur: '#fff', achter: '#17458c', rand: '#8fd3ff', y: 3.6, z: -Z - 3.9 })); L.rand(10.8, 1.8, -Z - 3.85, 0.45, ['#fff', '#8fd3ff'], { y: 3.6, soort: 'loop', snel: 1.4, maat: 0.45 });
+    this.vl = [-6.4, 6.4].map((x, i) => { const f = vlag(i ? 'drenthe' : 'groningen', 1.7, 1.15, { stok: 2.4 }); f.position.set(x, 5.5, -Z - 4.2); s.add(f); return f; });
+    this.sier = new Sier(s, L, 8).straat({ R: 24, van: -0.95, tot: 0.95, y: -0.35, cz: 1, s: 1.25, vanaf: 4 }).tribune({ x: -X - 6.2, y: -0.35, z: -1.4, ry: Math.PI / 2 - 0.3, br: 10, rijen: 3 }).tribune({ x: X + 6.2, y: -0.35, z: -1.4, ry: -Math.PI / 2 + 0.3, br: 10, rijen: 3, kleur: '#1d6fd1' }).rij({ van: [-4.6, -Z - 2.6], tot: [4.6, -Z - 2.6], n: 11, y: -0.2, naar: [0, 10], diep: 0.3 }).slinger([-6.4, 5.4, -Z - 4.2], [6.4, 5.4, -Z - 4.2], 0.6).lantaarns([[-X - 2.2, -0.3, Z + 1.2], [X + 2.2, -0.3, Z + 1.2], [-X - 2.2, -0.3, -Z - 1.8], [X + 2.2, -0.3, -Z - 1.8]], 2.8).klaar();
+    this.lampenAf(); s.add(sneeuwval(480, 44, 15, 28)); { const q = X / 9.6; this.zetCamera([0, 13.6 * q, 16.6 * q], [0, 0.9, -1.0 * q]); }
+    // sneeuwmuren: elk drie blokken hoog aan leven
+    this.muren = [[-5.2, -2.2, 0], [5.2, -2.2, 0], [-5.2, 2.6, 0], [5.2, 2.6, 0], [0, -3.4, 1], [0, 3.6, 1], ...(n > 6 ? [[-8.6, 0.2, 2], [8.6, 0.2, 2]] : [])].map(([x, z, so]) => { const br = so === 2 ? 0.8 : 2.3, di = so === 2 ? 2.3 : 0.8, m = new THREE.Group(); m.position.set(x, 0, z); s.add(m); const w = { x, z, br, di, hp: 4, m, st: [] }; this.bouwMuur(w); return w; });
+    this.w = this.spelers.map((sp, i) => { const a = i / n * TAU + 0.35, p = new Poppetje({ ...sp.pop, obj: 'geen' }); p.obj.scale.setScalar(S); p.obj.position.set(Math.cos(a) * X * 0.74, 0.03, Math.sin(a) * Z * 0.76); p.obj.rotation.y = -a - Math.PI / 2; s.add(p.obj); const hand = bouw((b) => b.bol(0.17, '#fff', { onder: lijn })); hand.position.y = 0.02; p.g.hR.add(hand);
+      // ring in je eigen kleur met een pijl: zo zie je waar je heen gooit
+      const wijs = bouw((b) => { const v = new THREE.Shape(); v.moveTo(-0.2, 0.95); v.lineTo(0, 1.45); v.lineTo(0.2, 0.95); b.vorm(v, 0.02, sp.kleur, { rx: Math.PI / 2, laag: 'gloei' }); b.ring(0.8, 0.045, sp.kleur, { rx: Math.PI / 2, laag: 'gloei' }); }); wijs.position.set(p.obj.position.x, 0.07, p.obj.position.z); s.add(wijs);
+      return { s: sp, p, hand, wijs, v: V(0, 0, 0), h: 0, vy: 0, sul: 0, levens: 3, bal: MAX, rol: 0, cd: 0, bes: 0, uit: 0, raak: 0, reus: false, lab: null }; });
+    this.ballen = []; this.geo = new THREE.IcosahedronGeometry(1, 2); this.stof = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.85, emissive: '#8fb4e8', emissiveIntensity: 0.35 }); this.kist = null; this.kistT = 9;
+  }
+  bouwMuur(w) {   // hoe vaker geraakt, hoe lager en brokkeliger
+    w.m.traverse((q) => q.geometry?.dispose()); w.m.clear(); if (w.hp <= 0) { w.m.add(bouw((b) => { const r = zaadje(Math.round(w.x * 7 + w.z)); for (let i = 0; i < 7; i++) b.bol(0.2 + r() * 0.16, '#eaf2ff', { x: (r() - 0.5) * w.br, y: 0.06, z: (r() - 0.5) * w.di, sy: 0.5 }); })); return; }
+    const rijen = Math.ceil(w.hp / 4 * 3), nx = Math.max(1, Math.round(w.br / 0.77)), nz = Math.max(1, Math.round(w.di / 0.77)), r = zaadje(Math.round(w.x * 13 + w.z * 5 + 40)); w.m.add(bouw((b) => { for (let y = 0; y < rijen; y++) for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { if (y === rijen - 1 && w.hp < 4 && r() < 0.3) continue; b.doos(w.br / nx - 0.02, 0.5, w.di / nz - 0.02, (i + j + y) % 2 ? '#e4eefc' : '#fbfdff', { x: (i - (nx - 1) / 2) * w.br / nx + (nx > 1 && y % 2 ? 0.06 : 0), y: 0.22 + y * 0.44, z: (j - (nz - 1) / 2) * w.di / nz, r: 0.09, onder: '#cfdff6', ry: (r() - 0.5) * 0.1 }); } }));
+  }
+  besturing() { return { s: 'pad', stick: 'vrij', titel: 'Bekogel ze!', sub: 'Je gooit de kant op die je kijkt.', stand: '3 levens · 3 ballen', knoppen: [{ k: 'B', ic: 'omhoog', tekst: 'Springen', kleur: '#1fa35c' }, { k: 'A', ic: 'sneeuwbal', tekst: 'Gooien', kleur: '#1d6fd1', groot: 1 }] }; }
+  klaarzetten() { for (const w of this.w) w.lab = ui.label(w.s.naam, w.s.kleur); this.toon(); }
+  stand(w) { this.bij(w.s, { stand: w.uit ? 'Je bent af' : `${w.levens} ${w.levens === 1 ? 'leven' : 'levens'} · ${w.reus ? 'reuzenbal!' : `${w.bal} ${w.bal === 1 ? 'bal' : 'ballen'}`}`, uit: { A: !w.bal && !w.reus } }); }
+  toon() { this.scorebord(this.w.map((w) => `<span style="opacity:${w.uit ? 0.35 : 1};display:flex;gap:.4rem;align-items:center"><i style="background:${w.s.kleur}"></i><b style="font-size:${this.n > 8 ? 2.5 : 3}rem">${w.levens}</b></span>`).join(''), this.n > 7); }
+  knop(s, k) {
+    const w = this.w.find((x) => x.s === s); if (!w || w.uit || w.sul > 0) return; if (k === 'B') { if (w.h <= 0.01) { w.vy = 8.6; this.fx('spring'); } return; } if (k !== 'A' || w.cd > 0) return;
+    if (!w.bal && !w.reus) { this.fx('klik'); return; } const o = w.p.obj, j = s.joy; let h = Math.hypot(j.x, j.y) > 0.2 ? Math.atan2(j.x, -j.y) : o.rotation.y;
+    // een beetje hulp bij het mikken: het dichtstbijzijnde doel binnen een smalle kegel, met voorsprong
+    let best = null, m = 1e9; for (const q of this.w) { if (q === w || q.uit) continue; const dx = q.p.obj.position.x - o.position.x, dz = q.p.obj.position.z - o.position.z, d = Math.hypot(dx, dz), t = d / VAART, a = Math.atan2(dx + q.v.x * t * 0.7, dz + q.v.z * t * 0.7), v = Math.abs(hoekVerschil(h, a)); if (v < (s.auto ? 0.1 : 0.42) && d < 15) { const c = v * 9 + d * 0.35; if (c < m) { m = c; best = a; } } } if (best !== null) h = best; if (s.auto) h += tussen(-1, 1) * [0.48, 0.36, 0.19][this.sterkte];
+    o.rotation.y = h; const reus = w.reus; if (reus) w.reus = false; else w.bal--; w.cd = reus ? 0.7 : 0.36; w.pose = 1; w.poseT = 0.28; w.p.zet('gooi'); const g = new THREE.Mesh(this.geo, this.stof), R = reus ? 0.72 : 0.21; g.scale.setScalar(R); g.castShadow = true; g.position.set(o.position.x + Math.sin(h) * 0.7, o.position.y + 1.5, o.position.z + Math.cos(h) * 0.7); this.scene.add(g); this.ballen.push({ m: g, R, van: w, t: 0, reus, v: V(Math.sin(h) * VAART * (reus ? 0.72 : 1), 2.1, Math.cos(h) * VAART * (reus ? 0.72 : 1)) }); this.fx(reus ? 'whoosh' : 'zwiep'); this.groep.tril(s, 20); this.stand(w);
+  }
+  bot(s, dt) {
+    const w = this.w.find((x) => x.s === s), Q = this.sterkte, o = w.p.obj.position; if (!w || w.uit) return; w.denk = (w.denk || 0) - dt; w.wacht = (w.wacht ?? tussen(1.4, 3.4)) - dt;
+    if (w.denk < 0 || w.doel?.uit) { w.denk = tussen(0.7, 1.7); const l = this.w.filter((q) => q !== w && !q.uit).sort((a, b) => a.p.obj.position.distanceToSquared(o) - b.p.obj.position.distanceToSquared(o)); w.doel = l[Math.random() < 0.6 ? 0 : Math.floor(Math.random() * l.length)]; const a = tussen(0, TAU), k = this.kist && Math.random() < [0.3, 0.55, 0.85][Q] ? this.kist.m.position : null; w.naar = k ? [k.x, k.z] : [klem(o.x + Math.cos(a) * 4, -this.X + 1, this.X - 1), klem(o.z + Math.sin(a) * 3.4, -this.Z + 1, this.Z - 1)]; }
+    let dx = w.naar[0] - o.x, dz = w.naar[1] - o.z, L = Math.hypot(dx, dz), v = [0.5, 0.62, 0.85][Q]; const wijk = Q && this.ballen.find((b) => b.van !== w && b.m.position.distanceTo(o) < 4.2 && (o.x - b.m.position.x) * b.v.x + (o.z - b.m.position.z) * b.v.z > 0); if (wijk && Math.random() < [0, 0.35, 0.8][Q]) { const q = Math.hypot(wijk.v.x, wijk.v.z) || 1; dx = -wijk.v.z / q; dz = wijk.v.x / q; L = 1; }
+    if (L < 0.4) s.joy.x = s.joy.y = 0; else { s.joy.x = dx / L * v; s.joy.y = -dz / L * v; }
+    if (w.wacht < 0 && w.doel && (w.bal || w.reus)) { const d = w.doel.p.obj.position, a = d.x - o.x, b = d.z - o.z, q = Math.hypot(a, b) || 1; s.joy.x = a / q * 0.6; s.joy.y = -b / q * 0.6; this.knop(s, 'A'); w.wacht = tussen(...[[3.0, 5.6], [2.5, 4.8], [1.2, 2.6]][Q]); } if (Math.random() < dt * 0.12) this.knop(s, 'B');
+  }
+  raakSpeler(w, b) {
+    this.spat(b); if (w.bes > 0 || w.uit) return; const q = Math.hypot(b.v.x, b.v.z) || 1, kr = b.reus ? 15 : 8; w.v.x += b.v.x / q * kr; w.v.z += b.v.z / q * kr; w.glij = 0.35; w.sul = b.reus ? 0.9 : 0.4; w.vy = b.reus ? 7 : 3; w.pose = 0; w.p.zet('tol'); w.levens = Math.max(0, w.levens - (b.reus ? 2 : 1)); w.bes = 2.2; b.van.raak++; this.fx('sneeuwbal', { min: 0 }); this.fx('au', { min: 0.1 }); this.schud = Math.max(this.schud, b.reus ? 0.4 : 0.1); this.groep.tril(w.s, [90, 40, 90]); this.groep.tril(b.van.s, 40); this.roep(w, b.reus ? 'BENG! -2' : 'Raak! -1'); if (b.reus) this.sier.juich(2);
+    if (!w.levens) this.af(w, b.van); this.stand(w); this.toon();
+  }
+  roep(w, tekst) { const l = ui.label(tekst, w.s.kleur), p = w.p.obj.position.clone(); l.style.fontSize = '2.3rem'; let t = 0; const f = (dt) => { t += dt; ui.volgLabel(l, V(p.x, 3.6 + t * 1.4, p.z), this.camera); if (t > 0.9) { l.remove(); this.elk.splice(this.elk.indexOf(f), 1); } }; this.elk.push(f); }
+  af(w, door) {   // wie af is, blijft als sneeuwpop staan
+    w.uit = ++this.uitNr || (this.uitNr = 1); const p = w.p.obj.position; w.lab?.remove(); w.lab = null; w.wijs.visible = false; this.fx('womp'); this.sier.juich(2); this.deeltjes.spuit({ pos: V(p.x, 1.2, p.z), soort: 'sneeuw', n: 70, kleur: '#fff', snel: 5, maat: 0.26, leven: 1.2 }); this.deeltjes.spuit({ pos: V(p.x, 1, p.z), soort: 'rook', n: 16, snel: 2, kleur: '#fff' }); this.bij(w.s, { titel: 'Je bent een sneeuwpop!', sub: `Geraakt door ${door.s.naam}.`, uit: { A: true, B: true } });
+    const pop = bouw((b) => { D.sneeuwpop(b, 0, 0, 1.12); b.ring(0.42, 0.13, w.s.kleur, { y: 0.98, rx: Math.PI / 2 }); b.doos(0.2, 0.55, 0.08, w.s.kleur, { x: 0.3, y: 0.72, z: 0.4, rz: 0.2, r: 0.03 }); }); pop.position.set(p.x, 0, p.z); pop.rotation.y = w.p.obj.rotation.y; w.p.obj.visible = false; this.scene.add(pop); this.klok.beweeg(0.35, (f) => pop.scale.setScalar(0.3 + f * 0.7)); this.klok.wacht(2.6).then(() => { this.klok.beweeg(1.6, (f) => { pop.position.y = -2.4 * f; }).then(() => { pop.visible = false; }); });
+    const over = this.w.filter((x) => !x.uit); if (over.length <= 1 && this.loopt) { this.klaar = true; this.klaarTekst = over.length ? `${over[0].s.naam} wint!` : 'Iedereen is af!'; over[0]?.p.zet('juich'); if (over[0]) { over[0].pose = 1; over[0].poseT = 9; } }
+  }
+  spat(b) { const i = this.ballen.indexOf(b); if (i < 0) return; this.ballen.splice(i, 1); this.scene.remove(b.m); this.deeltjes.spuit({ pos: b.m.position, soort: 'sneeuw', n: b.reus ? 70 : 20, kleur: ['#fff', '#dcebff'], snel: b.reus ? 7 : 3.6, op: b.reus ? 4 : 2, maat: b.reus ? 0.34 : 0.2, grond: 0.05 }); }
+  update(dt) {
+    for (const f of this.vl) f.wapper(this.t); const X = this.X, Z = this.Z;
+    loopArena(this, dt, 5.9, (o, w) => { o.x = klem(o.x, -X, X); o.z = klem(o.z, -Z, Z); if (w.h < 1.1) for (const m of this.muren) { if (m.hp <= 0) continue; const hx = m.br / 2 + 0.45, hz = m.di / 2 + 0.45, dx = o.x - m.x, dz = o.z - m.z; if (Math.abs(dx) < hx && Math.abs(dz) < hz) { if (hx - Math.abs(dx) < hz - Math.abs(dz)) o.x = m.x + Math.sign(dx || 1) * hx; else o.z = m.z + Math.sign(dz || 1) * hz; } } }, { grip: 8, glij: 2.2 });
+    for (const w of this.w) {
+      if (w.uit) continue; w.cd -= dt; if (w.pose && (w.poseT -= dt) <= 0) { w.pose = 0; w.p.zet('staan'); } w.bes -= dt; w.p.obj.visible = !(w.bes > 0 && Math.sin(this.t * 34) > 0.35); const o = w.p.obj; w.wijs.position.set(o.position.x, 0.07, o.position.z); w.wijs.rotation.y = o.rotation.y;
+      if (w.bal < MAX && this.loopt) { w.rol += dt * (Math.hypot(w.s.joy.x, w.s.joy.y) < 0.15 ? 2 : 1); if (w.rol > 1.5) { w.rol = 0; w.bal++; this.stand(w); } } w.hand.visible = w.bal > 0 || w.reus; w.hand.scale.setScalar(w.reus ? 3.2 : 1);
+      if (this.kist && this.loopt && Math.hypot(this.kist.m.position.x - o.position.x, this.kist.m.position.z - o.position.z) < 1.25 && this.kist.m.position.y < 1.6) { this.scene.remove(this.kist.m); this.kist = null; this.kistT = tussen(9, 14); w.reus = true; this.fx('powerup'); this.roep(w, 'Reuzenbal!'); this.groep.tril(w.s, [40, 30, 90]); this.stand(w); this.deeltjes.spuit({ pos: V(o.position.x, 1.4, o.position.z), soort: 'vonk', n: 40, kleur: ['#8fd3ff', '#fff'], snel: 5 }); }
+    }
+    if (this.loopt && !this.kist && (this.kistT -= dt) < 0) { const m = bouw((b) => { b.bol(0.7, '#fff', { y: 0.7, onder: lijn }); b.ring(0.72, 0.07, '#8fd3ff', { y: 0.7, rx: 1.2, laag: 'gloei' }); b.ring(0.72, 0.07, KLEUR.goud, { y: 0.7, rx: -1.2, laag: 'gloei' }); }); let x, z; do { x = tussen(-X + 1.5, X - 1.5); z = tussen(-Z + 1.2, Z - 1.2); } while (this.muren.some((q) => q.hp > 0 && Math.abs(q.x - x) < q.br / 2 + 1.1 && Math.abs(q.z - z) < q.di / 2 + 1.1)); m.position.set(x, 12, z); this.scene.add(m); this.kist = { m }; } if (this.kist) { const m = this.kist.m; if (m.position.y > 0.05) { m.position.y = Math.max(0.05, m.position.y - dt * 9); if (m.position.y <= 0.05) { this.fx('land'); this.schud = Math.max(this.schud, 0.08); } } m.rotation.y += dt * 1.6; }
+    for (const b of this.ballen.slice()) {
+      b.t += dt; const n = Math.max(1, Math.ceil(b.v.length() * dt / 0.3)); let weg = false; for (let i = 0; i < n && !weg; i++) {
+        b.v.y -= (b.reus ? 7 : G * 0.42) * dt / n; b.m.position.addScaledVector(b.v, dt / n); const p = b.m.position; for (const w of this.w) { if (w === b.van || w.uit) continue; const o = w.p.obj.position, dy = p.y - (o.y + 1.15); if (Math.hypot(p.x - o.x, p.z - o.z) < 0.62 + b.R && Math.abs(dy) < 1.35 + b.R) { if (this.loopt) this.raakSpeler(w, b); else this.spat(b); weg = true; break; } } if (weg) break;
+        for (const m of this.muren) { if (m.hp <= 0) continue; const top = Math.ceil(m.hp / 4 * 3) * 0.44; if (p.y < top + b.R && Math.abs(p.x - m.x) < m.br / 2 + b.R && Math.abs(p.z - m.z) < m.di / 2 + b.R) { m.hp -= b.reus ? 4 : 1; this.bouwMuur(m); this.fx('sneeuwbal', { min: 0.04 }); this.deeltjes.spuit({ pos: V(m.x, 0.7, m.z), soort: 'sneeuw', n: m.hp <= 0 ? 60 : 14, kleur: '#fff', snel: 4, maat: 0.24, straal: 0.6, grond: 0.05 }); if (m.hp <= 0) m.terug = 16; this.spat(b); weg = true; break; } }
+        if (!weg && (p.y < b.R * 0.6 || b.t > 3)) { this.fx('sneeuwbal', { min: 0.08, v: 0.6 }); this.spat(b); weg = true; }
+      }
+    }
+    for (const m of this.muren) if (m.hp <= 0 && this.loopt && (m.terug -= dt) < 0 && !this.w.some((w) => !w.uit && Math.abs(w.p.obj.position.x - m.x) < m.br / 2 + 0.7 && Math.abs(w.p.obj.position.z - m.z) < m.di / 2 + 0.7)) { m.hp = 4; this.bouwMuur(m); this.fx('plof', { min: 0.2 }); this.deeltjes.spuit({ pos: V(m.x, 0.7, m.z), soort: 'rook', n: 14, snel: 2, kleur: '#fff' }); }
+    super.update(dt);
+  }
+  weg() { this.geo.dispose(); this.stof.dispose(); super.weg(); }
+  uitslag() { return this.w.map((w) => ({ spelers: [w.s], score: w.uit ? w.uit * 0.001 : 100 + w.levens * 10 + w.raak * 0.1, tekst: `${w.uit ? 'Sneeuwpop' : `${w.levens} ${w.levens === 1 ? 'leven' : 'levens'} over`}, ${w.raak}x raak` })); }
+}
+export { tint, esc };

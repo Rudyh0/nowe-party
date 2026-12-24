@@ -49,7 +49,7 @@ export class Western extends MiniSpel {
   }
   camera_(w) { w.cam.position.set(w.x * 0.5, 2.5 + w.y * 0.2, 4.2); w.cam.lookAt(w.x * 1.5, 3.1 + w.y * 0.9 + w.stoot * 0.16, -10); w.cam.updateMatrixWorld(); }
   tekenVakken(rd, b, h, motor) { const V2 = this.vak || indeling(this.w.length); rd.shadowMap.autoUpdate = false; this.w.forEach((w, i) => { const v = V2[i]; for (const q of this.w) q.g.visible = q === w; rd.shadowMap.needsUpdate = i === 0; motor.tekenVak(this.scene, w.cam, v.x * b, v.y * h, v.w * b, v.h * h); }); rd.shadowMap.autoUpdate = true; rd.setScissorTest(false); }
-  uitslag() { return this.w.map((w) => ({ spelers: [w.s], score: w.n, tekst: `${w.n} punten`, niks: !w.n })); }
+  uitslag() { return this.w.map((w) => ({ spelers: [w.s], score: w.n, tekst: `${w.n} ${w.n === 1 ? 'punt' : 'punten'}`, niks: !w.n })); }
 }
 const scherfGeo = new THREE.TetrahedronGeometry(0.13); scherfGeo.userData.gedeeld = true;
 export function indeling(n) { const kol = n <= 1 ? 1 : n <= 4 ? 2 : 3, rij = Math.ceil(n / kol); return Array.from({ length: n }, (_, i) => { const r = Math.floor(i / kol), k = r === rij - 1 ? n - r * kol : kol; return { x: (i - r * kol) / k, y: r / rij, w: 1 / k, h: 1 / rij }; }); }

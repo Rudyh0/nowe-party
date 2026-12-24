@@ -36,6 +36,6 @@ export class Skeeball extends MiniSpel {
     } if (this.loopt && this.w.every((w) => w.over < 1 && !w.ballen.length)) this.klaar = true; super.update(dt);
   }
   tekenVakken(rd, b, h, motor) { const V2 = this.vak || indeling(this.w.length); rd.shadowMap.autoUpdate = false; this.w.forEach((w, i) => { const v = V2[i]; rd.shadowMap.needsUpdate = i === 0; motor.tekenVak(this.scene, w.cam, v.x * b, v.y * h, v.w * b, v.h * h); }); rd.shadowMap.autoUpdate = true; rd.setScissorTest(false); }
-  uitslag() { return this.w.map((w) => ({ spelers: [w.s], score: w.n, tekst: `${w.n} punten`, niks: !w.n })); }
+  uitslag() { return this.w.map((w) => ({ spelers: [w.s], score: w.n, tekst: `${w.n} ${w.n === 1 ? 'punt' : 'punten'}`, niks: !w.n })); }
 }
 export { Lampjes, TAU };

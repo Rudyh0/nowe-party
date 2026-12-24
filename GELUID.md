@@ -13,6 +13,8 @@ Gebruikt voor onder andere voetstappen, klappen, de lach van Douwe, het hinniken
 - *Jingle Bells* (1857), *Deck the Halls* en *We Wish You a Merry Christmas* zijn rechtenvrije melodieën. Alle andere melodieën en alle arrangementen zijn voor dit spel geschreven.
 - Gespeeld door [FluidSynth](https://www.fluidsynth.org/) met de klanken van FluidR3 GM van Frank Wen (MIT-licentie).
 
+- De jingle *Pom* voor Van Slooten Tweewielers (`reclame.mp3`) is van Rudy, gemaakt met Suno.
+
 ## Vrij van rechten (CC0)
 
 Vermelding is niet verplicht, wel verdiend:

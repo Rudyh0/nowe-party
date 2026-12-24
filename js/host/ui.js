@@ -54,7 +54,7 @@ class UI {
 
   // naam boven een poppetje: labels volgen een 3D-punt
   label(tekst, k, klas = '') { const d = el(`<div class="naamlabel ${klas}" style="--k:${k}">${esc(tekst)}</div>`); $('vakken').append(d); return d; }
-  volgLabel(d, punt, camera) { const v = punt.clone().project(camera), zien = v.z < 1 && Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.15; d.style.display = zien ? '' : 'none'; if (zien) { d.style.left = `${klem((v.x + 1) * 50, 2, 98).toFixed(2)}%`; d.style.top = `${((1 - v.y) * 50).toFixed(2)}%`; } }
+  volgLabel(d, punt, camera) { const v = punt.clone().project(camera), zien = v.z < 1 && Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.15; d.style.display = zien ? '' : 'none'; if (zien) { let m = 2; if (d.classList.contains('praat') || d.classList.contains('tip')) { const t = d.textContent; if (d._t !== t) { d._t = t; d._b = 0; } d._b ||= d.offsetWidth; m = d._b / 2 / innerWidth * 100 + 0.8; } d.style.left = `${klem((v.x + 1) * 50, m, 100 - m).toFixed(2)}%`; d.style.top = `${((1 - v.y) * 50).toFixed(2)}%`; } }
 
   // ---------------------------------------------------------------- overgang met het rode gordijn
   async gordijn(wissel) { const g = $('gordijn'); g.classList.remove('direct'); g.classList.add('zicht'); void g.offsetWidth; g.classList.add('dicht'); geluid.fx('gordijn'); await this.klok.wacht(1.15); await wissel?.(); await this.klok.wacht(0.35); g.classList.remove('dicht'); geluid.fx('gordijn'); this.klok.wacht(0.8).then(() => { if (!g.classList.contains('dicht')) g.classList.remove('zicht'); }); await this.klok.wacht(0.45); }
