@@ -7,6 +7,7 @@ import { Lobby } from './lobby.js';
 import { geluid } from './geluid.js';
 import { ui, $, el, esc } from './ui.js';
 import { icoon } from '../gedeeld/iconen.js';
+import { MAX_SPELERS } from '../gedeeld/hulp.js';
 import { REGELS, standaardRegels, schatDuur } from './regels.js';
 import { Spel } from './spel.js';
 
@@ -32,13 +33,16 @@ class App {
   knoppen() {
     const fx = () => geluid.fx('klik'); addEventListener('pointerdown', () => geluid.start()); addEventListener('keydown', (e) => { geluid.start(); if (e.target.tagName === 'INPUT') return; if (e.key === 'm') { geluid.stil = !geluid.stil; geluid.zetVolume(); } else if (e.key === 'f') this.vol(); else if (e.key === ' ' || e.key === 'Enter') { if (e.target.tagName !== 'BUTTON') this.dialoog.druk(); } });
     $('nieuw').onclick = () => { fx(); this.kiesRegels(); }; $('terug').onclick = () => { fx(); this.titel(); }; $('open').onclick = () => { fx(); this.openLobby(); };
-    $('botbij').onclick = () => { fx(); if (this.groep.lijst.length < this.max) { this.regels.bots = Math.min(7, this.regels.bots); this.groep.bot(); } this.plekken(); };
+    $('botbij').onclick = () => { fx(); if (this.ruimte() > 0) this.groep.bot(); this.plekken(); };
     const M = $('menu'); $('tandwiel').onclick = () => { fx(); $('volMuziek').value = geluid.vol.muziek; $('volEffect').value = geluid.vol.effect; this.menuSpelers(); $('stoppen').hidden = this.fase === 'titel'; this.klok.pauze = this.fase === 'spel'; M.showModal(); }; M.addEventListener('close', () => { this.klok.pauze = false; }); $('menuDicht').onclick = () => M.close(); $('volMuziek').oninput = (e) => geluid.zetVolume({ muziek: Number(e.target.value) }); $('volEffect').oninput = (e) => { geluid.zetVolume({ effect: Number(e.target.value) }); fx(); }; $('volscherm').onclick = () => this.vol();
     let zeker = false; $('stoppen').onclick = () => { if (!zeker) { zeker = true; $('stoppen').textContent = 'Zeker weten?'; setTimeout(() => { zeker = false; $('stoppen').textContent = 'Spel stoppen'; }, 3000); return; } location.reload(); };
     addEventListener('beforeunload', (e) => { if (this.fase === 'spel' && !zeker) e.preventDefault(); });
   }
   vol() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); }
   menuSpelers() { const m = $('menuSpelers'); m.innerHTML = ''; if (this.fase !== 'lobby' && this.fase !== 'spel') return; for (const s of this.groep.lijst) { const d = el(`<div><span>${esc(s.naam || 'Nieuwe speler')}${s.bot ? ' (computer)' : s.verbonden ? '' : ' (even weg)'}</span><button>${this.fase === 'spel' ? 'Computer laten spelen' : 'Verwijderen'}</button></div>`); d.querySelector('button').onclick = () => { if (this.fase === 'spel') { if (!s.bot) { this.groep.lijn?.stuur({ t: 'kick', id: s.sid }); s.bot = true; s.verbonden = false; } } else this.groep.eruit(s); this.menuSpelers(); this.plekken(); }; if (this.fase === 'spel' && s.bot) d.querySelector('button').remove(); m.append(d); } }
+
+  // Hoeveel computerspelers passen er nog bij, als alle mensen nog komen?
+  ruimte() { return MAX_SPELERS - Math.max(this.regels.spelers, this.groep.mensen.length) - (this.groep.lijst.length - this.groep.mensen.length); }
 
   // ---------------------------------------------------------------- titel en regels
   laag(id) { for (const x of ['titel', 'regels', 'lobbyhud']) $(x).hidden = x !== id; }
@@ -53,9 +57,9 @@ class App {
 
   // ---------------------------------------------------------------- lobby
   async openLobby() {
-    this.fase = 'lobby'; this.laag('lobbyhud'); this.max = Math.min(8, this.regels.spelers + this.regels.bots); this.lobby.vasteCamera = false; this.qrZicht = true; geluid.muziek('lobby'); geluid.sfeer('casino'); this.plekken(); $('code').textContent = '····';
+    this.fase = 'lobby'; this.laag('lobbyhud'); this.lobby.vasteCamera = false; this.qrZicht = true; geluid.muziek('lobby'); geluid.sfeer('casino'); this.plekken(); $('code').textContent = '····';
     if (!this.groep.lijn) await this.groep.open(this.regels.spelers); else this.groep.lijn.stuur({ t: 'max', max: this.regels.spelers });
-    this.groep.slot(false); await this.toonCode(); for (let i = 0; i < this.regels.bots; i++) { await this.klok.wacht(0.5); if (this.fase === 'lobby' && this.groep.lijst.length < 8) this.groep.bot(); } this.wachtLobby();
+    this.groep.slot(false); await this.toonCode(); for (let i = 0; i < this.regels.bots; i++) { await this.klok.wacht(0.5); if (this.fase === 'lobby' && this.ruimte() > 0) this.groep.bot(); } this.wachtLobby();
   }
   async toonCode() {
     let basis = location.origin + location.pathname.replace(/[^/]*$/, ''); if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) { try { const a = (await (await fetch('api/adres')).json()).adressen; if (a?.length) basis = basis.replace(location.hostname, a[0]); } catch { /* dan maar localhost */ } }
@@ -65,7 +69,7 @@ class App {
     if (this.fase !== 'lobby') return; const l = this.groep.lijst, U = $('plekken'), mensen = this.groep.mensen, klaarMetPop = mensen.length > 0 && mensen.every((s) => s.pop), vol = mensen.length >= this.regels.spelers; const mag = klaarMetPop && l.length >= 2;
     U.innerHTML = l.map((s) => `<li><i style="background:${s.kleur}"></i><span>${s.pop ? esc(s.naam) : 'Maakt een poppetje'}</span>${s.klaar || s.bot ? `<span class="ok">${icoon('klaar')}</span>` : s.verbonden ? '' : '<em>even weg</em>'}</li>`).join('') + Array.from({ length: Math.max(0, this.regels.spelers - mensen.length) }, () => '<li class="leeg"><i></i>Vrije plek</li>').join('');
     if (this.lobby.magKlaar !== mag) { this.lobby.magKlaar = mag; for (const s of mensen) if (s.pop) this.groep.bij(s, { magKlaar: mag }); }
-    $('botbij').hidden = l.length >= 8 || l.length >= this.regels.spelers + 7; const nk = mensen.filter((s) => !s.klaar).map((s) => s.naam || 'een nieuwe speler');
+    $('botbij').hidden = this.ruimte() < 1; const nk = mensen.filter((s) => !s.klaar).map((s) => s.naam || 'een nieuwe speler');
     $('lobbytekst').textContent = !mensen.length ? '' : !mag ? (l.length < 2 ? 'Nog minstens één speler nodig. Of zet er een computerspeler bij.' : 'Even wachten tot iedereen een poppetje heeft.') : nk.length ? `${vol ? 'Iedereen is er!' : 'Er is nog plek.'} Druk op "Ik ben klaar!" op je telefoon. Nog niet klaar: ${nk.join(', ')}.` : 'Daar gaan we!';
   }
   async wachtLobby() {

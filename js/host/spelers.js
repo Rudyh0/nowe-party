@@ -3,14 +3,14 @@ import { Lijn } from '../gedeeld/netwerk.js';
 import { willekeurig, schoonPop, schoonNaam } from '../gedeeld/onderdelen.js';
 import { SPELERKLEUR, kies, schud } from '../gedeeld/hulp.js';
 
-const BOTNAMEN = ['Geesje', 'Harm', 'Jantje', 'Roelof', 'Trijntje', 'Berend', 'Aaltje', 'Klaas-Jan', 'Hillechien', 'Geert-Jan', 'Lammie', 'Siebrand'];
+const BOTNAMEN = ['Geesje', 'Harm', 'Jantje', 'Roelof', 'Trijntje', 'Berend', 'Aaltje', 'Klaas-Jan', 'Hillechien', 'Geert-Jan', 'Lammie', 'Siebrand', 'Wubbo', 'Alie', 'Tamme', 'Fenna'];
 
 export class Speler {
   constructor(groep, sid, bot) {
     this.groep = groep; this.sid = sid; this.bot = bot; this.verbonden = !bot; this.wegSinds = 0; this.naam = ''; this.pop = null; this.kleur = '#fff'; this.nr = 0;
     this.joy = { x: 0, y: 0 }; this.knop = {}; this.druk = {}; this.klaar = false; this.scherm = null; this.patch = null; this.munten = 0; this.nieuw();
   }
-  nieuw() { this.munten = 0; this.tegel = 0; this.rondjes = 0; this.dubbelDobbel = false; this.dubbelMunt = 0; this.stat = { minigames: 0, quizgoed: 0, gokwinst: 0, gokken: 0, stappen: 0, gestolen: 0, verloren: 0 }; }
+  nieuw() { this.munten = 0; this.tegel = 0; this.rondjes = 0; this.dubbelDobbel = false; this.dubbelMunt = 0; this.stat = { minigames: 0, quizgoed: 0, gokwinst: 0, gokken: 0, gespeeld: 0, stappen: 0, gestolen: 0, verloren: 0 }; }
   get auto() { return this.bot || (!this.verbonden && this.groep.klok.t - this.wegSinds > 4); }      // speelt de computer nu voor deze speler?
   neem(k) { const d = this.druk[k]; this.druk[k] = false; return !!d; }                                // is knop k ingedrukt sinds de vorige keer?
   stilte() { this.joy.x = this.joy.y = 0; this.knop = {}; this.druk = {}; this.richting = null; }
@@ -86,7 +86,7 @@ export class Groep {
   // ------------------------------------------------------------ lijst
   nummer() { const vrij = SPELERKLEUR.filter((k) => !this.lijst.some((s) => s.kleur === k)); for (const s of this.lijst) if (s.kleur === '#fff') s.kleur = vrij.shift(); this.lijst.forEach((s, i) => { s.nr = i; }); }
   eruit(s, kick = true) { const i = this.lijst.indexOf(s); if (i < 0) return; this.lijst.splice(i, 1); if (kick && !s.bot) this.lijn?.stuur({ t: 'kick', id: s.sid }); this.nummer(); this.luister.eruit?.(s); }
-  bot() { const s = new Speler(this, null, true); const vrij = schud(BOTNAMEN).find((n) => !this.lijst.some((x) => x.naam === n)) || 'Robot'; s.naam = vrij; s.pop = willekeurig(); const v = ['Geesje', 'Jantje', 'Trijntje', 'Aaltje', 'Hillechien', 'Lammie'].includes(vrij); s.pop.g = v ? 'v' : 'm'; if (v) { s.pop.baard = 'geen'; if (['kort', 'kaal', 'kaalmetrand', 'matje'].includes(s.pop.haar)) s.pop.haar = kies(['lang', 'bob', 'staart']); } this.lijst.push(s); this.nummer(); this.luister.erbij?.(s); this.luister.pop?.(s); return s; }
+  bot() { const s = new Speler(this, null, true); const vrij = schud(BOTNAMEN).find((n) => !this.lijst.some((x) => x.naam === n)) || 'Robot'; s.naam = vrij; s.pop = willekeurig(); const v = ['Geesje', 'Jantje', 'Trijntje', 'Aaltje', 'Hillechien', 'Lammie', 'Alie', 'Fenna'].includes(vrij); s.pop.g = v ? 'v' : 'm'; if (v) { s.pop.baard = 'geen'; if (['kort', 'kaal', 'kaalmetrand', 'matje'].includes(s.pop.haar)) s.pop.haar = kies(['lang', 'bob', 'staart']); } this.lijst.push(s); this.nummer(); this.luister.erbij?.(s); this.luister.pop?.(s); return s; }
   get mensen() { return this.lijst.filter((s) => !s.bot); }
   get spelend() { return this.lijst.filter((s) => s.pop); }
 }

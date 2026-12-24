@@ -32,7 +32,8 @@ export const KLEUR = {
   hout: '#8a5530', houtDonker: '#5d3620', steen: '#8f98a3', steenDonker: '#59626e', zwart: '#1c1b22', wit: '#ffffff', roze: '#ff5fa2',
 };
 // Herkenningskleur per speler
-export const SPELERKLEUR = ['#ff3d4f', '#2f9bff', '#ffc21f', '#23c268', '#ff7ac0', '#ff8a24', '#9a6bff', '#18d3d0'];
+export const MAX_SPELERS = 12;
+export const SPELERKLEUR = ['#ff3d4f', '#2f9bff', '#ffc21f', '#23c268', '#ff7ac0', '#ff8a24', '#9a6bff', '#18d3d0', '#a7dd2f', '#a8623a', '#8fa3b8', '#2a3f9e'];
 
 // ---------------------------------------------------------------- materialen (gedeeld)
 
