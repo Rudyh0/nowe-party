@@ -3,6 +3,7 @@ import { THREE, Bouwer, bouw, KLEUR, tint, kleur, klem, meng, doek, textuur, vle
 import { HUID, HAARKLEUR, STOFKLEUR, objectInfo } from './onderdelen.js';
 import { HANDDING, VRIEND, fatbike, maakSchlagerVlag } from './spullen.js';
 import { tekenGezicht } from './gezicht.js';
+import { Gewicht, Lappenpop } from './lappenpop.js';
 
 const HR = 0.37;            // straal van het hoofd
 const HY = 0.36;            // midden van het hoofd boven de nek
@@ -164,7 +165,7 @@ const HOUDING = {
   juich: DANS.juich,
   balen(p, t) { p.romp = [0.35, 0, 0]; p.hoofd = [0.4, S(t * 3) * 0.22, 0]; p.aL = [-0.1, 0, 0.06]; p.aR = [-0.1, 0, -0.06]; p.y = -0.03; },
   zit(p) { p.bL = [-1.5, 0, 0.12]; p.bR = [-1.5, 0, -0.12]; p.kL = [1.45, 0, 0]; p.kR = [1.45, 0, 0]; p.aL = [-0.6, 0, 0.1]; p.aR = [-0.6, 0, -0.1]; p.eL = [-0.6, 0, 0]; p.eR = [-0.6, 0, 0]; },
-  stuur(p, t, z) { HOUDING.zit(p); const s = z.stuur || 0; p.aL = [-1.15 - s * 0.35, 0, 0.05]; p.aR = [-1.15 + s * 0.35, 0, -0.05]; p.eL = [-0.45, 0, 0]; p.eR = [-0.45, 0, 0]; p.hoofd = [0, s * 0.3, s * 0.12]; p.romp = [0.08, 0, s * 0.12]; },
+  stuur(p, t, z) { HOUDING.zit(p); const s = z.stuur || 0; p.aL = [-1.15 - s * 0.35, 0, 0.05]; p.aR = [-1.15 + s * 0.35, 0, -0.05]; p.eL = [-0.45, 0, 0]; p.eR = [-0.45, 0, 0]; const h = z.hel || [0, 0]; p.hoofd = [h[0] * 1.5, s * 0.3, s * 0.12 + h[1] * 1.3]; p.romp = [0.08 + h[0] * 1.8, 0, s * 0.12 + h[1] * 1.8]; },
   fiets(p, t, z) { const f = z.stap * 0.6; p.y = 0.33; p.romp = [0.3, 0, 0]; p.aL = [-1.25, 0, 0.12]; p.aR = [-1.25, 0, -0.12]; p.eL = [-0.1, 0, 0]; p.eR = [-0.1, 0, 0]; p.bL = [-0.95 + S(f) * 0.3, 0, 0.1]; p.bR = [-0.95 - S(f) * 0.3, 0, -0.1]; p.kL = [1.05 + C(f) * 0.25, 0, 0]; p.kR = [1.05 - C(f) * 0.25, 0, 0]; p.hoofd = [-0.22, 0, 0]; p.z = -0.22; },
   duw(p, t) { p.romp = [0.35, 0, 0]; p.aL = [-1.5, 0, 0.1]; p.aR = [-1.5, 0, -0.1]; p.eL = [-0.05, 0, 0]; p.eR = [-0.05, 0, 0]; p.bL = [-0.5, 0, 0]; p.kL = [0.5, 0, 0]; p.bR = [0.5, 0, 0]; p.kR = [0.1, 0, 0]; },
   gooi(p, t, z) { const f = klem(z.poseTijd / 0.35, 0, 1); p.aR = [meng(1.2, -2.0, f), 0, -0.1]; p.eR = [-0.2, 0, 0]; p.romp = [meng(-0.1, 0.45, f), meng(-0.3, 0.2, f), 0]; p.bL = [-0.5, 0, 0]; p.bR = [0.4, 0, 0]; p.kL = [0.3, 0, 0]; p.aL = [0.3, 0, 0.4]; },
@@ -187,7 +188,7 @@ export class Poppetje {
     this.t = Math.random() * 10; this.snelheid = 0; this.stap = 0; this.stuur = 0;
     this.pose = 'staan'; this.poseTijd = 0; this.emoteNu = null; this.emoteTot = 0; this.emoteTijd = 0;
     this.stemming = null; this.praatNiveau = 0; this.praat = false; this.knipper = 1 + Math.random() * 3; this.actie = 0;
-    this.gezichtStaat = '';
+    this.gezichtStaat = ''; this.gewicht = new Gewicht(); this.lap = null;
     this.stel(data);
   }
 
@@ -270,7 +271,7 @@ export class Poppetje {
     if (oi.soort === 'hand' && HANDDING[oi.id]) { const hd = bouw(HANDDING[oi.id]); hd.position.set(0, -0.01, 0.03); this.handding = hd; g.hR.add(hd); }
     if (oi.soort === 'vriend') { const v = VRIEND[oi.id](); v.userData.basis = v.scale.x; const houder = new THREE.Group(), R = Math.min(1, (this.o.ruimte ?? 2) / 1.7); houder.position.set(-0.68 * (0.35 + 0.65 * R), 0, R < 0.95 ? -0.42 : -0.05); houder.scale.setScalar(0.72 + 0.28 * R); houder.add(v); this.vriend = v; this.vriendHouder = houder; this.obj.add(houder); const s = vlekSchaduw(0.3); houder.add(s); }
     if (oi.soort === 'rijd') { this.fiets = fatbike(); this.obj.add(this.fiets); }
-    if (this.o.schaduw !== false) this.obj.add(vlekSchaduw(0.42));
+    if (this.o.schaduw !== false) this.obj.add(this.vlek = vlekSchaduw(0.42));
 
     this.g = g; this.nu = {}; for (const n of GEWRICHTEN) this.nu[n] = [0, 0, 0]; this.nu.x = this.nu.y = this.nu.z = this.nu.ry = 0;
     this.hasUpdate = true; this.update(0, true);
@@ -279,6 +280,12 @@ export class Poppetje {
   emote(id, duur = 4) { if (!Object.hasOwn(DANS, id)) return; this.emoteNu = id; this.emoteTijd = 0; this.emoteTot = duur; }
   stopEmote() { this.emoteNu = null; }
   zet(pose) { if (this.pose !== pose) { this.pose = pose; this.poseTijd = 0; } }
+  // Natuurkunde (zie lappenpop.js). stoot: even uit balans. klap: valt om als een lappenpop en krabbelt zelf weer op. sta: meteen weer gewoon.
+  stoot(dx, dz, kracht) { this.gewicht.stoot(dx, dz, kracht); return this; }
+  klap(o) { if (!this.obj.parent) return this; this.stopEmote(); this.lap = new Lappenpop(this, o); return this; }
+  tuimel(o = {}) { if (this.ligt) { this.lap.o.val = true; this.lap.grond = -1e6; } else this.klap({ vy: 1.5, draai: 5, ...o, val: true }); return this; }   // van de rand af: blijft tuimelen tot sta()
+  sta() { this.lap = null; this.gewicht.leeg(); return this; }
+  get ligt() { return this.lap?.fase === 'los'; }
   doeActie(duur = 1) { this.actie = duur; }
 
   update(dt, meteen = false) {
@@ -287,7 +294,8 @@ export class Poppetje {
     if (this.emoteNu) { this.emoteTijd += dt; if (this.emoteTijd > this.emoteTot || v > 0.2) this.emoteNu = null; }
     const p = { x: 0, y: 0, z: 0, ry: 0 };
     let opFiets = false;
-    if (this.emoteNu) { DANS[this.emoteNu](p, this.emoteTijd, this); }
+    if (this.lap) { if (this.lap.fase === 'op' && this.lap.t < 0.34) HOUDING.hurk(p); else HOUDING.staan(p, this.t, this); }
+    else if (this.emoteNu) { DANS[this.emoteNu](p, this.emoteTijd, this); }
     else if (this.pose !== 'staan') HOUDING[this.pose](p, this.t, this);
     else if (this.fiets && !this.o.geenFiets && !this.krap) { HOUDING.fiets(p, this.t, this); opFiets = true; if (v < 0.1) { p.bL = [-0.75, 0, 0.42]; p.kL = [0.35, 0, 0]; } }
     else if (v > 0.1) HOUDING.lopen(p, this.t, this); else HOUDING.staan(p, this.t, this);
@@ -298,13 +306,14 @@ export class Poppetje {
     }
     if (this.emoteNu === 'schlager') { if (!this.schlager) { this.schlager = maakSchlagerVlag(); this.g.hR.add(this.schlager); this.schlager.rotation.x = 2.75; this.schlager.position.y = 0.0; } this.schlager.visible = true; this.schlager.wapper(this.t * 1.6); } else if (this.schlager) this.schlager.visible = false;
 
+    if (!this.lap) this.gewicht.update(this, dt, p);
     // soepel naar de nieuwe houding
     const f = meteen ? 1 : 1 - Math.exp(-dt * (p.hard ? 26 : 15)), nu = this.nu, g = this.g;
     for (const n of GEWRICHTEN) { const d = p[n] || [0, 0, 0], h = nu[n]; h[0] += (d[0] - h[0]) * f; h[1] += (d[1] - h[1]) * f; h[2] += (d[2] - h[2]) * f; g[n].rotation.set(h[0], h[1], h[2]); }
     for (const n of ['x', 'y', 'z']) nu[n] += (p[n] - nu[n]) * f;
     if (p.ry) nu.ry = p.ry; else { nu.ry %= TAU; if (nu.ry > P) nu.ry -= TAU; nu.ry += -nu.ry * f; }
-    g.wortel.position.set(nu.x, nu.y, nu.z); g.wortel.rotation.y = nu.ry;
-    if (this.fiets) { this.fiets.visible = opFiets || !!this.emoteNu; this.fiets.position.x = opFiets ? 0 : -0.75; this.fiets.rotation.z = opFiets ? 0 : 0.18; this.fiets.update(dt, opFiets ? v : 0); if (this.o.geenFiets) this.fiets.visible = false; }
+    g.wortel.position.set(nu.x, nu.y, nu.z); const W = this.gewicht; if (this.lap) g.wortel.rotation.set(0, nu.ry, 0); else g.wortel.rotation.set(W.pitch * C(nu.ry) - W.roll * S(nu.ry), nu.ry, W.roll * C(nu.ry) + W.pitch * S(nu.ry), 'YXZ'); if (this.lap && !this.lap.na(dt)) this.sta(); if (this.vlek) { const l = this.lap?.fase === 'los'; this.vlek.position.x = l ? g.wortel.position.x + (this._vx || 0) : 0; this.vlek.position.z = l ? g.wortel.position.z + (this._vz || 0) : 0; }
+    if (this.fiets) { this.fiets.visible = opFiets || !!this.emoteNu; this.fiets.position.x = opFiets ? 0 : -0.75; this.fiets.rotation.z = this.lap ? 1.35 : opFiets ? 0 : 0.18; this.fiets.update(dt, opFiets ? v : 0); if (this.o.geenFiets) this.fiets.visible = false; }
     // Staat hij in een drukke groep, dan gaat zijn huisdier of fiets even weg, zodat niets door elkaar steekt.
     this.krapF = (this.krapF || 0) + ((this.krap && !this.emoteNu ? 1 : 0) - (this.krapF || 0)) * (meteen ? 1 : 1 - Math.exp(-dt * 9)); const kr = this.krapF; if (kr > 0.01 || this._kr) { this._kr = kr > 0.01; if (this.vriendHouder) { this.vriendHouder.visible = kr < 0.95; this.vriendHouder.scale.setScalar((0.72 + 0.28 * Math.min(1, (this.o.ruimte ?? 2) / 1.7)) * Math.max(0.01, 1 - kr)); } if (this.fiets && !opFiets) this.fiets.visible = this.fiets.visible && kr < 0.6; }
     if (this.vriend) { this.vriend.position.y = 0; this.vriend.update(this.t, v, this.actie); if (this.emoteNu) { this.vriend.rotation.y = Math.sin(this.t * 3) * 0.6; this.vriend.position.y += Math.abs(S(this.t * 6.3)) * 0.12; } else this.vriend.rotation.y *= 0.9; }
@@ -312,7 +321,7 @@ export class Poppetje {
     // gezicht
     this.knipper -= dt; let dicht = false; if (this.knipper < 0) { dicht = this.knipper > -0.12; if (!dicht) this.knipper = 1.5 + Math.random() * 4; }
     this.praatNiveau = this.praat ? Math.round((0.5 + 0.5 * S(this.t * 21) * S(this.t * 7.3)) * 4) / 4 : 0;
-    const stemming = this.stemming || (this.emoteNu === 'juich' || this.pose === 'juich' ? 'lachen' : this.pose === 'balen' ? 'sip' : null);
+    const stemming = this.stemming || (this.lap ? 'verbaasd' : null) || (this.emoteNu === 'juich' || this.pose === 'juich' ? 'lachen' : this.pose === 'balen' ? 'sip' : null);
     const staat = `${dicht}|${this.praatNiveau}|${stemming}`;
     if (staat !== this.gezichtStaat) { this.gezichtStaat = staat; tekenGezicht(this.gezichtDoek.getContext('2d'), 256, this.gezichtInfo, { dicht, praat: this.praatNiveau, stemming }); this.gezichtTex.needsUpdate = true; }
   }
