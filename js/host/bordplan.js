@@ -23,10 +23,11 @@ const IJS = [[-0.6, -14.2], [-2.2, -10.6], [-3.6, -7], [-8, -5.8], [-12.6, -5.4]
 export const SOORTEN = {
   start: { naam: 'Start', ic: 'start', kleur: '#e0263c' }, neutraal: { naam: 'Neutraal', ic: 'neutraal', kleur: '#7f8b99' }, quiz: { naam: 'Quiz', ic: 'quiz', kleur: '#2f8fe8' }, pompeblad: { naam: 'Evil pompeblêd', ic: 'pompeblad', kleur: '#0b3f86' },
   minigame: { naam: 'Minigame', ic: 'minigame', kleur: '#8a3ffc' }, munt: { naam: 'Munten', ic: 'munt', kleur: '#1fa35c' }, minmunt: { naam: 'Munten kwijt', ic: 'minmunt', kleur: '#d2202f' }, powerup: { naam: 'Powerup', ic: 'powerup', kleur: '#ff7ac0' },
+  cherso: { naam: 'Vakantie: Chersonissos', ic: 'cherso', kleur: '#10b3b8' }, villa: { naam: 'Vakantie: Orihuela', ic: 'villa', kleur: '#ff8a24' },
 };
-const LET = { n: 'neutraal', q: 'quiz', p: 'pompeblad', M: 'minigame', m: 'munt', '-': 'minmunt', u: 'powerup' };
+const LET = { n: 'neutraal', q: 'quiz', p: 'pompeblad', M: 'minigame', m: 'munt', '-': 'minmunt', u: 'powerup', c: 'cherso', v: 'villa' };
 // Ruim een kwart van de tegels is een minigame.
-const PATROON = { hoofd: 'mMnqMpuMmqnpnMmq-MpMmnMu-MmqMpuM-pqMmpMu-mpM', brug: 'pMum-pMqmpM-uM', ijs: 'MqpMmuMm' };
+const PATROON = { hoofd: 'mMnqMpuMmqnpvMmq-MpMmnMu-MmqMpuM-cqMmpMu-mpM', brug: 'pMum-pMqmvM-uM', ijs: 'McpMmuMm' };
 
 // ---------------------------------------------------------------- vormen
 export function omtrek(p, n = 72) {   // gladde omtrek van een plateau, tegen de klok in

@@ -11,6 +11,9 @@ export function tekenGezicht(x, M, d, st) {
   const g = st.stemming || d.gezicht;
   const oogY = 112, dx = 41, L = 128 - dx, R = 128 + dx, inkt = '#251a1c';
 
+  // --- henna op je voorhoofd, de souvenir van Chersonissos
+  if (d.henna) { x.save(); x.translate(128, 47); x.fillStyle = x.strokeStyle = '#7a2f0c'; x.globalAlpha = 0.9; x.font = '30px Lilita, Impact'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(d.henna, 0, 0); x.lineWidth = 3; for (const k of [-1, 1]) { x.beginPath(); x.moveTo(k * 34, 2); x.bezierCurveTo(k * 46, -14, k * 60, -4, k * 50, 6); x.bezierCurveTo(k * 44, 11, k * 42, 3, k * 48, 1); x.stroke(); for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(k * (62 + i * 8), 4 + i * 3, 3 - i * 0.6, 0, T); x.fill(); } } x.restore(); }
+
   // --- make-up onder de ogen
   if (d.makeup === 'blosjes' || d.makeup === 'clown' || g === 'aangeschoten') {
     x.globalAlpha = d.makeup === 'clown' ? 0.9 : 0.5; x.fillStyle = '#ff4f6d';

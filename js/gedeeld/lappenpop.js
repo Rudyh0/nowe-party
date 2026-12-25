@@ -5,7 +5,7 @@
 import { THREE, klem } from './hulp.js';
 
 const S = Math.sin, C = Math.cos, OP = new THREE.Vector3(0, 1, 0), NEER = new THREE.Vector3(0, -1, 0);
-const STIJF = new Set(['zit', 'stuur', 'roei', 'hengel']);   // wie zit, wiebelt niet uit zichzelf
+const STIJF = new Set(['zit', 'stuur', 'roei', 'hengel', 'lig', 'duim']);   // wie zit, wiebelt niet uit zichzelf
 
 export class Gewicht {
   constructor() { this.x = this.z = this.vx = this.vz = 0; this.ax = this.az = 0; this.k = this.kv = 0; this.ux = this.uy = this.uz = 0; this.p = null; this.maai = 0; this.pitch = this.roll = 0; }

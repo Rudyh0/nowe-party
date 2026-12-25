@@ -10,7 +10,7 @@ export class Speler {
     this.groep = groep; this.sid = sid; this.bot = bot; this.verbonden = !bot; this.wegSinds = 0; this.naam = ''; this.pop = null; this.kleur = '#fff'; this.nr = 0;
     this.joy = { x: 0, y: 0 }; this.knop = {}; this.druk = {}; this.klaar = false; this.scherm = null; this.patch = null; this.munten = 0; this.nieuw();
   }
-  nieuw() { this.munten = 0; this.tegel = 0; this.rondjes = 0; this.dubbelDobbel = false; this.dubbelMunt = 0; this.pauzes = 0; this.stat = { minigames: 0, quizgoed: 0, gokwinst: 0, gokken: 0, gespeeld: 0, stappen: 0, gestolen: 0, verloren: 0 }; }
+  nieuw() { if (this.pop) { delete this.pop.henna; delete this.pop.piercing; } this.munten = 0; this.tegel = 0; this.rondjes = 0; this.dubbelDobbel = false; this.dubbelMunt = 0; this.pauzes = 0; this.stat = { minigames: 0, quizgoed: 0, gokwinst: 0, gokken: 0, gespeeld: 0, stappen: 0, gestolen: 0, verloren: 0 }; }
   get auto() { return this.bot || (!this.verbonden && this.groep.klok.t - this.wegSinds > 4); }      // speelt de computer nu voor deze speler?
   neem(k) { const d = this.druk[k]; this.druk[k] = false; return !!d; }                                // is knop k ingedrukt sinds de vorige keer?
   // De telefoon stuurt zo'n 30 standen per seconde. Beginnen, stoppen en omkeren telt direct, de rest glijdt vloeiend over.

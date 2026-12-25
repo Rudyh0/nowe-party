@@ -22,7 +22,7 @@ function finishprint(x, cx, cy, r) {
 }
 let _atlas = null;
 function atlas() {   // alle tegeliconen in één plaatje
-  if (_atlas) return _atlas; const c = doek(1024, 512, (x) => x.clearRect(0, 0, 1024, 512)); _atlas = textuur(c); _atlas.userData.gedeeld = true;
+  if (_atlas) return _atlas; const c = doek(1024, 768, (x) => x.clearRect(0, 0, 1024, 768)); _atlas = textuur(c); _atlas.userData.gedeeld = true;
   Promise.all(NAMEN.map((n) => laadPlaatje(SOORTEN[n].ic, 256))).then((l) => { const x = c.getContext('2d'); l.forEach((im, i) => { const a = (i % 4) * 256, b = Math.floor(i / 4) * 256; if (NAMEN[i] === 'start') finishprint(x, a + 128, b + 128, 122); else if (im) x.drawImage(im, a + 34, b + 34, 188, 188); }); _atlas.needsUpdate = true; }); return _atlas;
 }
 const dobbelTex = {};
@@ -79,8 +79,8 @@ export class Bord extends Toneel {
   bouwTegels() {
     if (this.tegelGroep) { this.scene.remove(this.tegelGroep); this.tegelGroep.traverse((n) => n.geometry?.dispose()); } const T = this.tegels;
     const g = this.tegelGroep = bouw((b) => { for (const t of T) { const k = t.op ? '#5b5470' : t.soort === 'start' ? '#c21d36' : SOORTEN[t.soort].kleur, m = t.soort === 'start' ? 1.45 : 1.08; b.cil(m, m + 0.07, t.op ? 0.12 : 0.2, k, { x: t.pos.x, y: t.pos.y + (t.op ? 0.1 : 0.14), z: t.pos.z, seg: 30, laag: t.op ? 'mat' : 'glans', onder: tint(k, -0.4) }); b.ring(m, t.op ? 0.045 : 0.065, t.op ? '#8d86a3' : '#fff3d6', { x: t.pos.x, y: t.pos.y + (t.op ? 0.16 : 0.235), z: t.pos.z, rx: P / 2, laag: 'glans' }); } });
-    const pos = [], uv = [], idx = []; T.filter((t) => !t.op).forEach((t, i) => { const m = t.soort === 'start' ? 1.42 : 0.96, s = NAMEN.indexOf(t.soort), u = (s % 4) / 4, v = 1 - Math.floor(s / 4) / 2; const h = t.soort === 'start' ? this.plan.richting(t.id) : 0, c = Math.cos(h), z = Math.sin(h); for (const [a, b] of [[-m, m], [m, m], [m, -m], [-m, -m]]) pos.push(t.pos.x + a * c + b * z, t.pos.y + 0.262, t.pos.z - a * z + b * c);   // de finishstreep ligt dwars op de looprichting
-      uv.push(u, v - 0.5, u + 0.25, v - 0.5, u + 0.25, v, u, v); idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); });
+    const pos = [], uv = [], idx = []; T.filter((t) => !t.op).forEach((t, i) => { const m = t.soort === 'start' ? 1.42 : 0.96, s = NAMEN.indexOf(t.soort), u = (s % 4) / 4, v = 1 - Math.floor(s / 4) / 3; const h = t.soort === 'start' ? this.plan.richting(t.id) : 0, c = Math.cos(h), z = Math.sin(h); for (const [a, b] of [[-m, m], [m, m], [m, -m], [-m, -m]]) pos.push(t.pos.x + a * c + b * z, t.pos.y + 0.262, t.pos.z - a * z + b * c);   // de finishstreep ligt dwars op de looprichting
+      uv.push(u, v - 1 / 3, u + 0.25, v - 1 / 3, u + 0.25, v, u, v); idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); });
     const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); q.setIndex(idx); q.computeVertexNormals(); if (!this.icMat) this.icMat = new THREE.MeshStandardMaterial({ map: atlas(), transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 }); const m = new THREE.Mesh(q, this.icMat); m.receiveShadow = true; m.renderOrder = 1; g.add(m); this.scene.add(g);
   }
 

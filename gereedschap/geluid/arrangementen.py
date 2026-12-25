@@ -334,6 +334,41 @@ def zombie():   # zombies: vieze surfgitaar en een spookorgel op volle snelheid
         if k%4==3: s.vul(i,[3,0][k//4],.9)
         if k==0: s.crash(i,'c',94)
     return s.maak(s.ak*4,f,-17)
+@bouw('cherso')
+def cherso():   # Chersonissos: vier tellen in de maat, bouzouki-tremolo en een zaal vol meezingers
+    s=Lied('cherso'); K=s.o.k; bas=K(38,64,112,8); syb=K(39,64,84,10); bz=K(STAAL,48,100,34); bz2=K(NYL,86,84,40,'b'); acc=K(ACC,76,86,44); saw=K(81,58,72,40); saw2=K(81,74,62,46,'c'); str_=K(STR,64,62,60); pia=K(PIANO,40,84,26); koor=K(OOH,64,74,70); brs=K(BRASS,82,88,40); kla=K(KLAR,36,88,48); N=8
+    def f(s,i):
+        c,k=divmod(i,N); m=s.mel[k]; s.bas(i,'.1.1.1.8' if c!=2 else '1..1..5.',bas,104,.55); s.bas(i,'1.1.1.1.',syb,70,.4) if c in (1,3) else None
+        s.drums(i,{'k':'X.X.X.X.' if c!=2 else 'X...X...','l':'..X...X.' if c else '........','s':'..X...X.' if c in (1,3) else '........','o':'.x.x.x.x','h':'x.x,x.x,x.x,x.x,','j':'..x...x.','n':'x..x..x.' if c==2 else '........','x':'xxxxxxxx'},.9)
+        s.ritme(i,'.x.x.x.x',pia if c!=2 else bz2,64,78,.4,n=3)
+        def trem(k_,v):   # bouzouki: elke noot snel herhaald
+            q=m.split(' ')
+            for a,x in enumerate(q):
+                if x in '.-': continue
+                n=1
+                while a+n<len(q) and q[a+n]=='-': n+=1
+                for z in range(n*2): s.noot(k_,i*4+a*.5+z*.25,.24,mid(x),v-(8 if z%2 else 0),.004)
+        if c==0: trem(bz,98); s.pad(i,str_,60,46)
+        elif c==1: trem(bz,96); s.melodie(i,m,[(saw,0,78,.8),(saw2,0,66,.8)]); s.ritme(i,['X.......','......xX'][k%2],brs,64,88,.4)
+        elif c==2: s.melodie(i,m,[(kla,0,96,.95)]); s.melodie(i,m,[(acc,0,70,.9)],1); s.pad(i,koor,62,72); s.arp(i,'0.1.2.3.2.1.2.1.',bz,60,72,.8)
+        else: trem(bz,100); s.melodie(i,m,[(saw,0,84,.8),(saw2,1,60,.7),(acc,0,76,.9)],1); s.pad(i,koor,64,76); s.ritme(i,['X..X..X.','......XX'][k%2],brs,64,94,.4)
+        if k%4==3: s.vul(i,[3,2][k//4],.9)
+        if k==0: s.crash(i,'c',92)
+    return s.maak(s.ak*4,f,-17)
+@bouw('villa')
+def villa():   # villa: Spaanse gitaren, handklapjes en een trage dembow aan het zwembad
+    s=Lied('villa'); K=s.o.k; bas=K(VBAS,64,108,18); nyl=K(NYL,40,104,42); ny2=K(NYL,88,88,46,'b'); vib=K(VIB,78,80,56); tp=K(MTPT,58,84,60); fl=K(FLU,72,82,56); ep=K(EP,50,74,44); st=K(STR,64,58,70); mar=K(MAR,96,76,38); kas=K(PIANO,36,58,34); koor=K(OOH,64,58,72); N=8
+    def f(s,i):
+        c,k=divmod(i,N); m=s.mel[k]; s.bas(i,['1..1..5.','1..1.15.'][k%2],bas,98,.85)
+        s.drums(i,{'k':'X...X...','z':'...x..x....x..x.','l':'......x.....x.x.' if k%2 else '......x.......x.','x':'x,x,x,x,x,x,x,x,','n':'..x...x...x..x..' if c else '........','N':'x.....x.' if c else '........','h':'........' if c==0 else '..x...x.','r':'x.x.x.x.' if c==2 else '........'},.78)
+        s.ritme(i,['x..x..x.','x.xx..x.'][k%2],nyl,58,78,.6,rol=.014); s.pad(i,ep,62,44) if c else None
+        if c==0: s.melodie(i,m,[(ny2,0,96,1.1)]); s.arp(i,'0.1.2.1.3.1.2.1.',mar,60,50)
+        elif c==1: s.melodie(i,m,[(fl,0,90,.95),(ny2,-1,68,1)]); s.pad(i,st,62,50); s.arp(i,'0.1.2.1.3.1.2.1.',mar,60,56)
+        elif c==2: s.melodie(i,m,[(tp,0,88,.9)],1); s.lijn(i,st,57,58); s.ritme(i,'..x...x.',kas,67,60,.4)
+        else: s.melodie(i,m,[(ny2,0,92,1),(vib,1,62,1),(fl,0,70,.9)]); s.pad(i,koor,62,60); s.pad(i,st,62,52); s.arp(i,'0.1.2.1.3.1.2.1.',mar,60,56)
+        if k==7: s.vul(i,2,.6)
+        if k==0: s.crash(i,'C',70)
+    return s.maak(s.ak*4,f,-17.5)
 if __name__=='__main__':
     kies=sys.argv[1:] or list(F); p='uit/muziek.json'; info=json.load(open(p)) if os.path.exists(p) else {}
     for n in kies: info[n]=F[n](); json.dump(info,open(p,'w'))

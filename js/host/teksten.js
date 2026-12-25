@@ -242,6 +242,32 @@ export const FINALE_SLOT = (n) => [`Drie keer hoera voor ${n}! De volgende ronde
 export const LAATSTE = (n) => [[`${n} heeft alle rondjes gelopen! We maken deze ronde nog af, en dan is het klaar.`, 'juich'], [`Kijk nou, ${n} is er al! Deze ronde nog, en dan gaan we tellen.`, 'juich'], [`${n} luidt de bel! Iedereen die nog moet, mag nog één keer. Daarna is het over.`, 'juich'], [`De finish is van ${n}! Nog even de ronde afmaken en dan weten we wie er wint.`, 'juich']];
 export const QUIZ_ONDERWERP = (o, t) => [`${o}! Drie vragen, ${t} seconden per vraag. Komt ie!`, `${o} dus. Dapper! Drie vragen, steeds ${t} seconden de tijd.`, `Aha, ${o}! Daar weet ik alles van. Jullie krijgen ${t} seconden per vraag.`, `${o}, daar gaan we. Snel zijn loont, maar je hebt ${t} seconden.`, `Drie vragen over ${o}. ${t} seconden de tijd, en geen gemopper achteraf.`];
 
+// ---------------------------------------------------------------- de vakantie-eilanden
+export const INTRO_VAKANTIE = ['En dan heb je nog twee vakantietegels. Turkoois is Chersonissos, oranje is onze villa in Orihuela. Rondje lopen, munten pakken, en op tijd terug bij de taxi.', 'juich'];
+export const CHERSO = {
+  WELKOM: [['Welkom in Chersonissos, {naam}! Ik ben je reisleider. Ik ken hier alles, behalve de weg.', 'Loop de strip af, pak de munten en stap daarna in de taxi. En zet nergens je handtekening onder.'], ['Kalispera {naam}! Eén avondje maar, zeiden ze. Dat was in 2019.', 'Eén rondje over de strip en de boulevard. De taxi wacht. Jouw lever niet.'], ['Ruik je dat? Zee, zonnebrand en frituur. Net thuis, maar dan met zon.', 'Munten pakken en terug naar de taxi. Kijk uit voor scooters, die hebben geen remmen.']],
+  PROPPER: ['Gratis shotje! Eentje maar!', "Kom binnen, de eerste is gratis! De tweede ook, maar dat zeg ik pas binnen.", 'Moi! Uit het noorden? Dan heb je dorst!'],
+  HENNA: ['Zeg eens eerlijk... staat er iets op mijn voorhoofd?', 'Waarom noemt iedereen mij Sjaak? Ik heet Jeroen!', 'Ze zeiden dat het er na twee dagen af ging. Dit is week drie.'],
+  DANS: ['Dit is mijn nummer!', 'Ik ga zo naar huis. Dat zei ik gisteren ook.', 'Draai jij ook wat van thuis?'],
+  BANK: ['Vijf minuutjes nog...', 'Is dit al het hotel?', 'Ik wacht hier op de bus van gisteren.'],
+  MOEDER: ['Ja mam, ik heb me ingesmeerd. Nee mam, het is hier nacht.', 'Nee mam, ik eet ook groente. Er zit sla op de gyros.', 'Rustig hoor mam, we liggen er elke dag om tien uur in. In de ochtend.'],
+  SCOOTER: ['Rechts heeft voorrang! Of links!', 'Ik heb hem net een uur!', 'Sorry! Waar zit de rem?'],
+  STAVROS: ['Jij ziet er dronken genoeg uit, vriend. Henna op je voorhoofd? Tepelpiercing? Vandaag twee halen, één spijt.', 'Pas op, hè. Morgen word je wakker en dan heb je een tepelpiercing. Of je naam op je voorhoofd, voor als je hem vergeet.', 'Mijn vriend! Je moeder zei: laat niks zetten als je gedronken hebt. Maar jouw moeder is hier niet.'],
+  NA_HENNA: ['Prachtig! Gaat er zo weer af. Bij de volgende verhuizing.', 'Klaar! Niet krabben, niet wassen, niet aan je moeder laten zien.', 'Heel stijlvol. Je paspoort klopt nu alleen niet meer.'],
+  NA_PIERCING: ['Flauwgevallen? Dat doen ze allemaal. Bij het vliegveld gaat straks alles piepen.', 'Zo, die zitten. Twee weken niet zwemmen. O, jullie zijn op strandvakantie?', 'Kijk eens hoe mooi. En nu nooit meer een trui aan zonder te huilen.'],
+  NA_NEE: ['Verstandig. Saai, maar verstandig.', 'Jij komt later wel terug. Ze komen altijd terug. Rond een uur of vier.', 'Dan niet. Ik schrijf je op voor morgen.'],
+};
+export const VILLA = {
+  WELKOM: [['Hola {naam}! Welkom aan de Calle Navia in Orihuela. Negen man, één zwembad, twee badkamers. Reken maar uit.', 'Loop een rondje om het zwembad en kom terug naar de taxi. Blijf je te lang hangen, dan moet je mee naar de watervallen.'], ['Bienvenido {naam}! Het is 38 graden en iemand heeft de airco op 16 gezet.', 'Pak de munten, zeg even hoi, en wegwezen. Want straks begint er weer eentje over die watervallen.'], ['Calle Navia, daar is de villa! De blauwe auto is van ons, de grijze ook. De krassen waren er al.', 'Rondje lopen en op tijd terug. Anders zit je zo twee uur achterin naar de watervallen.']],
+  ROOD: ['Ik ben niet verbrand. Dit is mijn basis.', 'Factor 50? Nee joh, ik word altijd eerst rood en dan... nog roder.', 'Kun jij mijn rug even doen? AU! AU! AU!', 'Ik lig hier pas een uurtje. Gisteren begonnen.'],
+  DOBBER: ['Ik kom er pas uit als het eten klaar is.', 'Is het al dinsdag?', 'Water is perfect. Niet vragen waarom het hier zo warm is.'],
+  FLAMINGO: ['Hij heet Gerrit. Hij is van mij.', 'Wie aan mijn flamingo komt, krijgt ruzie.', 'Kun je mijn drankje aangeven? Nee, dat andere.'],
+  TAFEL: ['Zeg, wie heeft er zin in een uitje? Iets met watervallen?', 'Om negen uur vertrekken we naar de watervallen. Oké, elf uur. Eén uur dan.', 'Wie rijdt de blauwe? Want de grijze heeft geen benzine meer.'],
+  BBQ: ['Worst is klaar over tien minuten. Dat zei ik een uur geleden ook.', 'Van buiten zwart, van binnen bevroren. Klassieker.', 'Wie wilde er vegetarisch? Hier, brood.'],
+  DANS: ['De buren hebben nog niet geklaagd! Vandaag!', 'Harder kan hij niet. Ik heb het geprobeerd.', 'Dit liedje staat al sinds zaterdag op.'],
+  WATERVAL: [['Ah, {naam} is er nog! Mooi, dan zijn we compleet. Iedereen instappen, we gaan naar de watervallen!', 'Twee uur rijden, geen airco, en het water is acht graden. Dat wordt lachen.'], ['Wie te lang blijft, gaat mee! {naam}, jij zit in het midden. Achterin. Tussen de koelbox en Rick.', 'O ja, en jij betaalt de benzine.'], ['Stop! Niemand gaat naar huis. Vandaag staat er WATERVALLEN op de planning.', '{naam}, handdoek mee. En iets voor wagenziekte.']],
+};
+
 // ---------------------------------------------------------------- willekeurig kiezen zonder herhaling
 // Onthoudt per lijst wat er het laatst gezegd is, ook na afloop van een potje, zodat je pas weer hetzelfde hoort als bijna alles geweest is.
 const ALLES = { BEGINT, HALVERWEGE, LEEG, RONDJE, LAATSTE, QUIZ_BEGIN, QUIZ_EIND, QUIZ_ONDERWERP, MINI_BEGIN, MINI_OP, MINI_EIND, DOUWE_KOMT, DOUWE_INZET, DOUWE_KIES, DOUWE_BLUT, DOUWE_GELIJK, DOUWE_VERLIEST, DOUWE_WINT, RAMP_BEVING, RAMP_HAPPY, RAMP_STORM, RAMP_PAKKET, RAMP_SNACKKAR, FINALE, FINALE_BONUS, FINALE_WINNAAR, FINALE_DOUWE, FINALE_SLOT };

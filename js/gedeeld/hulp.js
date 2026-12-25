@@ -307,6 +307,16 @@ const VLAGGEN = {
     for (const [i, n] of [[-2, 2], [0, 3], [2, 2]]) for (let j = 0; j < n; j++) pompeblad(x, (j - (n - 1) / 2) * b * 1.9, i * b, s, '#d8232f');
     x.restore();
   },
+  griekenland(x, w, h) {   // negen banen en een wit kruis
+    const b = h / 9; for (let i = 0; i < 9; i++) { x.fillStyle = i % 2 ? '#fff' : '#0d5eaf'; x.fillRect(0, i * b, w, b + 1); } x.fillStyle = '#0d5eaf'; x.fillRect(0, 0, b * 5, b * 5); x.fillStyle = '#fff'; x.fillRect(b * 2, 0, b, b * 5); x.fillRect(0, b * 2, b * 5, b);
+  },
+  spanje(x, w, h) {   // rood, geel, rood met een vereenvoudigd wapen
+    x.fillStyle = '#c60b1e'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffc400'; x.fillRect(0, h / 4, w, h / 2); x.save(); x.translate(w * 0.32, h * 0.5); const s = h / 256; x.scale(s, s);
+    for (const k of [-1, 1]) { x.fillStyle = '#d9d2c0'; x.fillRect(k * 40 - 5, -26, 10, 56); x.fillStyle = '#c60b1e'; x.fillRect(k * 40 - 8, -10, 16, 8); x.fillStyle = '#c98a12'; x.fillRect(k * 40 - 8, -32, 16, 7); }
+    x.beginPath(); x.moveTo(-26, -24); x.lineTo(26, -24); x.lineTo(26, 12); x.quadraticCurveTo(26, 36, 0, 38); x.quadraticCurveTo(-26, 36, -26, 12); x.closePath(); x.save(); x.clip(); x.fillStyle = '#c60b1e'; x.fillRect(-26, -24, 26, 31); x.fillStyle = '#f4f0e6'; x.fillRect(0, -24, 26, 31); x.fillStyle = '#ffc400'; x.fillRect(-26, 7, 26, 34); x.fillStyle = '#c60b1e'; for (let i = 0; i < 3; i++) x.fillRect(-23 + i * 9, 7, 5, 34); x.fillRect(0, 7, 26, 34); x.restore(); x.lineWidth = 3; x.strokeStyle = '#8a5a08'; x.stroke();
+    x.fillStyle = '#c98a12'; x.beginPath(); x.moveTo(-24, -28); x.lineTo(-28, -50); x.lineTo(-13, -38); x.lineTo(0, -54); x.lineTo(13, -38); x.lineTo(28, -50); x.lineTo(24, -28); x.fill(); x.restore();
+  },
+  nederland(x, w, h) { ['#ae1c28', '#ffffff', '#21468b'].forEach((k, i) => { x.fillStyle = k; x.fillRect(0, h * i / 3, w, h / 3 + 1); }); },
   duitsland(x, w, h) { ['#17161b', '#d8232f', '#ffce00'].forEach((k, i) => { x.fillStyle = k; x.fillRect(0, h * i / 3, w, h / 3 + 1); }); },
 };
 const vlagCache = {};

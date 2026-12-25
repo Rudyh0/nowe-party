@@ -87,6 +87,8 @@ Titel en artiest komen uit de tags in het bestand. Staan die er niet in, dan lee
 
 **Teken en Raad:** wie de minigame start, krijgt een woord en tekent dat op de telefoon. De rest ziet het live op het grote scherm en raadt mee in de chat. Wie het eerst raadt, wint en de tekenaar wordt tweede. Raadt niemand het, dan wint de tekenaar.
 
+**Vakantietegels:** turkoois brengt je naar de strip van Chersonissos, oranje naar de villa in Orihuela. Je loopt met de joystick een rondje, pakt munten en stapt weer in de taxi. Dat kost iets meer tijd dan een gewone tegel en levert vaak ook wat meer op.
+
 **Aan de beurt?** Kijk met de joystick eerst rond over het bord voor je gooit. Bij een splitsing zie je per route op welke tegel je landt. Wie wacht, kan zijn poppetje laten dansen op het grote scherm.
 
 **Computerspelers** hebben drie niveaus: makkelijk, normaal en pittig. Je kiest het bij de spelregels.
@@ -120,6 +122,7 @@ Op het grote scherm: `F` volledig scherm, `M` geluid uit, spatie of Enter om een
 | Wegwijzers op het bord | `js/host/plaatsnamen.js` |
 | Tijden voor de geschatte speelduur | `TIJD` in `js/host/regels.js` |
 | Credits | onderaan `index.html` |
+| Vakantietegels | `js/host/vakantie/` (`cherso.js` en `villa.js`), teksten in `js/host/teksten.js` |
 | Nieuwe minigame | een klasse in `js/host/minigames/`, en een regel in `index.js` daar |
 
 ## Lokaal draaien

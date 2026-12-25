@@ -74,7 +74,7 @@ class App {
 
   // ---------------------------------------------------------------- lobby
   async openLobby() {
-    this.fase = 'lobby'; this.laag('lobbyhud'); this.lobby.vasteCamera = false; this.qrZicht = true; geluid.muziek('lobby'); geluid.sfeer('casino'); setTimeout(() => geluid.alvast('bord', 'show', 'spanning', 'douwe', 'quiz', 'gok'), 6000); this.plekken(); $('code').textContent = '····';
+    this.fase = 'lobby'; this.laag('lobbyhud'); this.lobby.vasteCamera = false; this.qrZicht = true; geluid.muziek('lobby'); geluid.sfeer('casino'); setTimeout(() => geluid.alvast('cherso', 'villa', 'bord', 'show', 'spanning', 'douwe', 'quiz', 'gok'), 6000); this.plekken(); $('code').textContent = '····';
     if (!this.groep.lijn) await this.groep.open(this.regels.spelers); else this.groep.lijn.stuur({ t: 'max', max: this.regels.spelers });
     this.groep.slot(false); await this.toonCode(); for (let i = 0; i < this.regels.bots; i++) { await this.klok.wacht(0.5); if (this.fase === 'lobby' && this.ruimte() > 0) this.groep.bot(); } this.wachtLobby();
   }

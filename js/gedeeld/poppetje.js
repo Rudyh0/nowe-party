@@ -37,6 +37,9 @@ const TOPS = {
   santa: { mouw: 'lang', manchet: '#fff', dikManchet: 1, mouwKleur: () => KLEUR.rood, extra(b) { b.ring(0.12, 0.045, '#fff', { y: 0.45, rx: Math.PI / 2 }); }, teken(x, w, h) { wis(x, w, h, KLEUR.rood); x.fillStyle = '#fff'; x.fillRect(w / 2 - 17, 0, 34, h); x.fillRect(0, h - 30, w, 30); x.fillStyle = '#1c1b22'; x.fillRect(0, h * 0.62, w, 36); x.fillStyle = '#ffc53d'; x.fillRect(w / 2 - 28, h * 0.6, 56, 48); x.fillStyle = '#1c1b22'; x.fillRect(w / 2 - 15, h * 0.6 + 12, 30, 24); } },
   badjas: { mouw: 'lang', manchet: 1, rok: 1, extra(b, k) { b.ring(0.115, 0.044, tint(k, 0.25), { y: 0.45, rx: Math.PI / 2 - 0.15 }); }, teken(x, w, h, k, huid) { wis(x, w, h, k); x.fillStyle = huid; x.beginPath(); x.moveTo(w / 2 - 34, 0); x.lineTo(w / 2 + 34, 0); x.lineTo(w / 2, h * 0.42); x.fill(); x.strokeStyle = css(tint(k, 0.25)); x.lineWidth = 24; x.beginPath(); x.moveTo(w / 2 + 44, 0); x.lineTo(w / 2 - 14, h * 0.62); x.lineTo(w / 2 - 14, h); x.moveTo(w / 2 - 44, 0); x.lineTo(w / 2, h * 0.42); x.stroke(); x.fillStyle = css(tint(k, -0.2)); x.fillRect(0, h * 0.62, w, 26); x.fillRect(w / 2 - 34, h * 0.62, 14, 84); } },
 };
+// Alleen voor figuranten op de vakantie-eilanden (niet te kiezen op je telefoon)
+TOPS.bloot = { mouw: 'geen', teken(x, w, h, k, huid) { wis(x, w, h, huid); x.fillStyle = css(tint(huid, -0.28)); for (const s of [-1, 1]) { x.beginPath(); x.arc(w / 2 + s * 50, h * 0.36, 8, 0, TAU); x.fill(); } x.beginPath(); x.ellipse(w / 2, h * 0.74, 4, 7, 0, 0, TAU); x.fill(); } };
+TOPS.bikini = { mouw: 'geen', teken(x, w, h, k, huid) { wis(x, w, h, huid); x.fillStyle = css(k); x.fillRect(0, h * 0.34, w, h * 0.13); x.fillStyle = css(tint(k, 0.5)); for (let i = 0; i < 22; i++) { x.beginPath(); x.arc((i + 0.5) * w / 22, h * 0.405, 5, 0, TAU); x.fill(); } } };
 const BROEKEN = {
   jeans: (k) => ({ boven: '#3b62a8', onder: '#3b62a8', omslag: '#7f9fd4' }), kort: (k) => ({ boven: k, onder: null, half: k }), rok: (k) => ({ boven: k, onder: null, rok: k }),
   joggingbroek: (k) => ({ boven: k, onder: k, streep: '#fff', omslag: tint(k, -0.2) }), net: () => ({ boven: '#2c2c38', onder: '#2c2c38' }), glitter: (k) => ({ boven: k, onder: k, laag: 'glans', glitter: 1 }),
@@ -101,6 +104,7 @@ function hoed(b, id, k) {
     case 'oorwarmers': b.ring(R * 1.1, 0.028, '#e9e4da', { y: Y, boog: Math.PI }); for (const s of [-1, 1]) { b.bol(0.13, KLEUR.roze, { x: s * 0.4, y: Y, sx: 0.65 }); b.bol(0.09, '#ffd0e4', { x: s * 0.46, y: Y, sx: 0.5 }); } break;
     case 'koksmuts': b.cil(0.31, 0.3, 0.2, w, { y: Y + 0.36 }); for (let i = 0; i < 7; i++) b.bol(0.155, i % 2 ? '#f1f1f4' : w, { x: Math.sin(i * TAU / 7) * 0.2, y: Y + 0.54, z: Math.cos(i * TAU / 7) * 0.2 }); b.bol(0.22, w, { y: Y + 0.58 }); break;
     case 'eierbal': b.bol(0.3, '#a9682c', { y: Y + 0.46, onder: '#7d451a' }); for (let i = 0; i < 40; i++) { const a = i * 2.4, h = 1 - 2 * (i + 0.5) / 40, r = Math.sqrt(1 - h * h); b.bol(0.03, i % 3 ? '#c98438' : '#8a4f1f', { x: Math.cos(a) * r * 0.29, y: Y + 0.46 + h * 0.29, z: Math.sin(a) * r * 0.29, seg: 6 }); } b.bol(0.16, '#fff8e8', { y: Y + 0.56, z: 0.18, sz: 0.4, rx: -0.5 }); b.bol(0.09, '#ffb52e', { y: Y + 0.575, z: 0.235, sz: 0.3, rx: -0.5, laag: 'glans' }); break;
+    case 'bucket': b.draai([[0.33, 0.1], [0.5, 0.015], [0.515, 0.03], [0.395, 0.135], [0.372, 0.27], [0.33, 0.335], [0, 0.35]], k, { y: Y + 0.07, rx: -0.08, seg: 26 }); for (const [q, y] of [[0.452, 0.077], [0.386, 0.19]]) b.ring(q, 0.006, tint(k, -0.22), { y: Y + 0.075 + y, rx: P / 2 - 0.08 }); break;   // vissershoedje
     case 'prikhelm': {   // alleen in Ballonnen prikken: komt over elk kapsel heen in plaats van je eigen hoed
       b.kap(R * 1.12, 1.42, k, { y: Y + 0.03, laag: 'glans' }); b.ring(R * 1.115, 0.034, KLEUR.goud, { y: Y + 0.085, rx: Math.PI / 2, laag: 'metaal' }); b.cil(0.085, 0.115, 0.05, KLEUR.goud, { y: Y + R * 1.12 + 0.035, laag: 'metaal' }); b.kegel(0.07, 0.54, '#dfe6ee', { y: Y + R * 1.12 + 0.32, laag: 'metaal' });
       for (let i = 0; i < 7; i++) { const a = i * TAU / 7 + Math.PI / 7, q = 0.86, r = R * 1.12 + 0.11, n = new THREE.Vector3(Math.sin(a) * Math.sin(q), Math.cos(q), Math.cos(a) * Math.sin(q)), e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n)); b.kegel(0.052, 0.26, '#dfe6ee', { x: n.x * r, y: Y + 0.03 + n.y * r, z: n.z * r, rx: e.x, ry: e.y, rz: e.z, laag: 'metaal' }); } break;
@@ -115,7 +119,7 @@ function ruimer(b, haar_, id) {
   const vervorm = (v) => { if (v.y - HY < 0.05 && Math.abs(v.x) < 0.13 && v.z > 0) return; v.x *= m[0]; v.y = HY + (v.y - HY) * m[0] + m[1]; v.z = v.z * m[0] + m[2]; };   // het rode neusje blijft op de neus
   return new Proxy(b, { get: (o, n) => typeof o[n] === 'function' ? (...a) => { const w = a.at(-1); return o[n](...(w && w.constructor === Object ? [...a.slice(0, -1), { ...w, vervorm }] : [...a, { vervorm }])); } : o[n] });
 }
-const DEKT_HAAR = new Set(['kerstmuts', 'cowboy', 'viking', 'hoge', 'pet', 'boerenpet', 'koksmuts', 'eierbal', 'feest', 'kroon', 'prikhelm']);
+const DEKT_HAAR = new Set(['kerstmuts', 'cowboy', 'viking', 'hoge', 'pet', 'boerenpet', 'koksmuts', 'eierbal', 'feest', 'kroon', 'prikhelm', 'bucket']);
 export function sterVorm(r) { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } return s; }
 
 let _gezichtGeo = null;
@@ -164,6 +168,8 @@ const HOUDING = {
   hurk(p) { p.y = -0.16; p.bL = [-0.95, 0, 0.1]; p.bR = [-0.95, 0, -0.1]; p.kL = [1.5, 0, 0]; p.kR = [1.5, 0, 0]; p.romp = [0.3, 0, 0]; p.aL = [0.7, 0, 0.2]; p.aR = [0.7, 0, -0.2]; p.hoofd = [-0.3, 0, 0]; },
   juich: DANS.juich,
   balen(p, t) { p.romp = [0.35, 0, 0]; p.hoofd = [0.4, S(t * 3) * 0.22, 0]; p.aL = [-0.1, 0, 0.06]; p.aR = [-0.1, 0, -0.06]; p.y = -0.03; },
+  lig(p, t) { const a = S(t * 1.6); p.aL = [-2.7, 0, 0.55]; p.eL = [0, 0, -1.9]; p.aR = [0.1, 0, -0.3]; p.bL = [0, 0, 0.12]; p.bR = [0, 0, -0.12]; p.romp = [a * 0.02, 0, 0]; p.hoofd = [0.12, S(t * 0.5) * 0.2, 0]; },
+  duim(p, t) { p.aL = [-1.25, 0, 0.35]; p.eL = [-0.5, 0, 0]; p.aR = [-1.25, 0, -0.35 + S(t * 2) * 0.06]; p.eR = [-0.5, 0, 0]; p.bL = [-0.1 + S(t * 2) * 0.15, 0, 0.14]; p.bR = [-0.1 - S(t * 2) * 0.15, 0, -0.14]; p.hoofd = [0.35, S(t * 0.6) * 0.2, 0]; },
   zit(p) { p.bL = [-1.5, 0, 0.12]; p.bR = [-1.5, 0, -0.12]; p.kL = [1.45, 0, 0]; p.kR = [1.45, 0, 0]; p.aL = [-0.6, 0, 0.1]; p.aR = [-0.6, 0, -0.1]; p.eL = [-0.6, 0, 0]; p.eR = [-0.6, 0, 0]; },
   stuur(p, t, z) { HOUDING.zit(p); const s = z.stuur || 0; p.aL = [-1.15 - s * 0.35, 0, 0.05]; p.aR = [-1.15 + s * 0.35, 0, -0.05]; p.eL = [-0.45, 0, 0]; p.eR = [-0.45, 0, 0]; const h = z.hel || [0, 0]; p.hoofd = [h[0] * 1.5, s * 0.3, s * 0.12 + h[1] * 1.3]; p.romp = [0.08 + h[0] * 1.8, 0, s * 0.12 + h[1] * 1.8]; },
   fiets(p, t, z) { const f = z.stap * 0.6; p.y = 0.33; p.romp = [0.3, 0, 0]; p.aL = [-1.25, 0, 0.12]; p.aR = [-1.25, 0, -0.12]; p.eL = [-0.1, 0, 0]; p.eR = [-0.1, 0, 0]; p.bL = [-0.95 + S(f) * 0.3, 0, 0.1]; p.bR = [-0.95 - S(f) * 0.3, 0, -0.1]; p.kL = [1.05 + C(f) * 0.25, 0, 0]; p.kR = [1.05 - C(f) * 0.25, 0, 0]; p.hoofd = [-0.22, 0, 0]; p.z = -0.22; },
@@ -198,7 +204,7 @@ export class Poppetje {
     this.obj.children.slice().forEach((c) => ruimOp(c));
     if (oud) this.gezichtTex?.dispose();
     const g = {}, d = data, vrouw = d.g === 'v';
-    const huid = HUID[d.huid], hk = HAARKLEUR[d.haarkleur], tk = STOFKLEUR[d.topkleur], bk = STOFKLEUR[d.broekkleur];
+    const dik = d.dik || 0, huid = d.huidKleur || HUID[d.huid], hk = HAARKLEUR[d.haarkleur], tk = STOFKLEUR[d.topkleur], bk = STOFKLEUR[d.broekkleur];
     const top = TOPS[d.top], br = BROEKEN[d.broek](bk), topKleur = top.mouwKleur ? top.mouwKleur() : tk;
     const G = (naam, ouder, x = 0, y = 0, z = 0) => { const n = new THREE.Group(); n.position.set(x, y, z); g[naam] = n; if (ouder) ouder.add(n); return n; };
 
@@ -208,7 +214,7 @@ export class Poppetje {
 
     // heupen (met rok)
     lijf.add(bouw((b) => {
-      b.bol(vrouw ? 0.195 : 0.185, br.boven, { y: 0.0, sy: 0.72, sz: 0.82, laag: br.laag });
+      b.bol((vrouw ? 0.195 : 0.185) * (1 + dik * 0.34), br.boven, { y: 0.0, sy: 0.72, sz: 0.82, laag: br.laag });
       if (br.rok && !br.tutu) b.draai([[0.29, -0.21], [0.3, -0.19], [0.2, 0.06], [0.17, 0.08]], br.rok, { sz: 0.92, onder: tint(br.rok, -0.12) });
       if (br.tutu) for (let i = 0; i < 3; i++) b.draai([[0.36 - i * 0.03, -0.07 + i * 0.03], [0.365 - i * 0.03, -0.055 + i * 0.03], [0.16, 0.05]], tint(br.rok, 0.15 * i), { ry: i * 0.3 });
       if (top.rok) b.draai([[0.25, -0.24], [0.262, -0.23], [0.215, 0.06], [0.18, 0.09]], tk, { sz: 0.92, onder: tint(tk, -0.1) });
@@ -218,15 +224,15 @@ export class Poppetje {
     // romp
     const prof = vrouw ? [[0, 0], [0.18, 0], [0.19, 0.05], [0.172, 0.12], [0.16, 0.2], [0.188, 0.31], [0.182, 0.38], [0.13, 0.445], [0.08, 0.47], [0, 0.475]]
       : [[0, 0], [0.178, 0], [0.188, 0.05], [0.194, 0.14], [0.206, 0.24], [0.224, 0.34], [0.208, 0.405], [0.14, 0.455], [0.085, 0.48], [0, 0.485]];
-    const rg = new THREE.LatheGeometry(prof.map(([a, b]) => new THREE.Vector2(a, b)), 28); rg.rotateY(P); rg.scale(1, 1, 0.8);
+    const rg = new THREE.LatheGeometry(prof.map(([a, b]) => new THREE.Vector2(a, b)), 28); rg.rotateY(P); rg.scale(1 + dik * 0.34, 1, 0.8 * (1 + dik * 0.5));
     const uv = rg.attributes.uv, pos = rg.attributes.position; for (let i = 0; i < uv.count; i++) uv.setY(i, pos.getY(i) / 0.485);
     const rompDoek = doek(512, 256, (x, w, h) => top.teken(x, w, h, tk, huid)), rt = textuur(rompDoek);
     const rm = new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ map: rt, roughness: top.laag ? 0.32 : d.top === 'glitter' ? 0.3 : 0.75, metalness: d.top === 'glitter' ? 0.25 : 0 }));
-    rm.castShadow = true; rm.receiveShadow = true; romp.add(rm);
+    rm.castShadow = true; rm.receiveShadow = true; romp.add(rm); if (dik) romp.add(bouw((b) => b.bol(0.2 * dik + 0.04, d.top === 'bloot' ? huid : topKleur, { y: 0.14, z: 0.075, sx: 1.2, sy: 0.92 }))); if (d.piercing) romp.add(bouw((b) => { for (const s of [-1, 1]) { b.ring(0.024, 0.008, KLEUR.goud, { x: s * 0.075, y: 0.285, z: 0.168, laag: 'metaal' }); b.bol(0.012, KLEUR.goud, { x: s * 0.075, y: 0.262, z: 0.172, laag: 'metaal' }); } }));
     romp.add(bouw((b) => { b.cil(0.075, 0.08, 0.12, huid, { y: 0.49 }); if (top.extra) top.extra(b, tk); if (top.boord) b.ring(0.18, 0.022, tint(topKleur, -0.15), { y: 0.02, rx: P / 2, sy: 0.82 }); if (top.mouw === 'geen' && vrouw) b.ring(0.07, 0.012, tk, { y: 0.47, rx: P / 2 }); }));
 
     // armen
-    const sx = vrouw ? 0.195 : 0.232, sy = vrouw ? 0.375 : 0.395;
+    const sx = (vrouw ? 0.195 : 0.232) * (1 + dik * 0.2), sy = vrouw ? 0.375 : 0.395;
     for (const [n, k] of [['L', 1], ['R', -1]]) {
       const a = G('a' + n, romp, k * sx, sy, 0), e = G('e' + n, a, 0, -0.19, 0);
       const kaal = top.mouw === 'geen', kort = top.mouw === 'kort';
@@ -263,7 +269,7 @@ export class Poppetje {
     }));
     this.gezichtDoek = doek(256, 256); this.gezichtTex = textuur(this.gezichtDoek); this.gezichtTex.generateMipmaps = true;
     const gm = new THREE.Mesh(gezichtGeo(), new THREE.MeshStandardMaterial({ map: this.gezichtTex, transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -1 })); gm.position.y = HY; gm.renderOrder = 1; hf.add(gm);
-    this.gezichtInfo = { gezicht: d.gezicht, baard: d.baard, makeup: d.makeup, g: d.g, huid: css(huid), huidDonker: css(tint(huid, -0.5)), haarTint: css(tint(hk, d.haarkleur > 5 ? -0.15 : -0.05)) };
+    this.gezichtInfo = { henna: d.henna, gezicht: d.gezicht, baard: d.baard, makeup: d.makeup, g: d.g, huid: css(huid), huidDonker: css(tint(huid, -0.5)), haarTint: css(tint(hk, d.haarkleur > 5 ? -0.15 : -0.05)) };
     this.gezichtStaat = '';
 
     // extra object

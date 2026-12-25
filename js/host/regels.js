@@ -22,10 +22,10 @@ export function standaardRegels() { const r = Object.fromEntries(REGELS.map((x) 
 let plan = null;
 // Speelt het bord een aantal keer na (alleen het lopen) en telt de tijd per tegel op.
 // De seconden per onderdeel zijn gemeten in echte potjes, plus wat extra omdat mensen langer lezen en kiezen dan computers.
-export const TIJD = { beurt: 7.5, stap: 0.42, start: 1.5, neutraal: 2.5, munt: 1.5, minmunt: 1.5, powerup: 15, quiz: [50, 8, 0.55], minigame: [51, 0.6], op: 6, pompeblad: 47, rondje: 1.8, ramp: 3.6, intro: [2, 45, 135], volgorde: [12, 1], finale: [40, 14] };
+export const TIJD = { beurt: 7.5, stap: 0.42, start: 1.5, neutraal: 2.5, munt: 1.5, minmunt: 1.5, powerup: 15, quiz: [50, 8, 0.55], minigame: [51, 0.6], op: 6, pompeblad: 47, vakantie: 62, rondje: 1.8, ramp: 3.6, intro: [2, 45, 135], volgorde: [12, 1], finale: [40, 14] };
 export function schatPotjes(r, potjes = 160, D = TIJD) {   // minuten per nagespeeld potje, van kort naar lang
   plan ??= maakPlan(); const n = Math.min(12, Math.max(2, r.spelers + r.bots)), T = plan.tegels, uit = [];
-  const duur = { start: D.start, neutraal: D.neutraal, munt: D.munt, minmunt: D.minmunt, powerup: D.powerup, quiz: D.quiz[0] + 3 * (r.denktijd * D.quiz[2] + D.quiz[1]), minigame: D.minigame[0] + r.minitijd * D.minigame[1], pompeblad: D.pompeblad };
+  const duur = { start: D.start, neutraal: D.neutraal, munt: D.munt, minmunt: D.minmunt, powerup: D.powerup, quiz: D.quiz[0] + 3 * (r.denktijd * D.quiz[2] + D.quiz[1]), minigame: D.minigame[0] + r.minitijd * D.minigame[1], pompeblad: D.pompeblad, cherso: D.vakantie, villa: D.vakantie };
   for (let p = 0; p < potjes; p++) {
     const pos = Array(n).fill(0), ron = Array(n).fill(0), op = new Set(); let t = D.intro[r.intro] + D.volgorde[0] + n * D.volgorde[1] + D.finale[0] + (r.bonus ? D.finale[1] : 0), klaar = false;
     while (!klaar) {

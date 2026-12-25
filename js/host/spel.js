@@ -4,6 +4,9 @@ import { THREE, KLEUR, kies, schud, tussen, bouw, klem, TAU, heel } from '../ged
 import { icoon } from '../gedeeld/iconen.js';
 import { Bord, Dobbelsteen } from './bord.js';
 import { SOORTEN, SPLITS } from './bordplan.js';
+import { luchtzwaai } from './luchtzwaai.js';
+import { Cherso } from './vakantie/cherso.js';
+import { Villa } from './vakantie/villa.js';
 import { ui, esc } from './ui.js';
 import { geluid } from './geluid.js';
 import * as T from './teksten.js';
@@ -66,11 +69,11 @@ export class Spel {
   async zeg(f, r) { if (this.over) throw new Error('uitleg overgeslagen'); const [t, g] = Array.isArray(r) ? r : [r]; await this.dia.zeg(f, t, { gebaar: g, blijf: true }); }
   dichtDialoog() { document.getElementById('dialoog').hidden = true; }
   // Laat een tegel op het bord zien: camera erheen, vonken en een grote kaart.
-  async wijsAan(soort, tekst) { const B = this.bord, id = { munt: 1, quiz: 3, minigame: 4, powerup: 7, pompeblad: 5 }[soort], t = B.tegels.find((x) => x.soort === soort && x.id >= id) || B.tegels[1], p = t.pos; B.verbergFiguur(B.eppo); B.figuurBij(B.eppo, p, { toon: false, soepel: 2.6 }); await this.klok.wacht(0.55); B.figuurBij(B.eppo, p, { soepel: 2.6 }); const teken = (dt) => { if (Math.random() < dt * 14) B.deeltjes.spuit({ pos: p.clone().setY(p.y + 0.4), soort: 'vonk', n: 3, kleur: [SOORTEN[soort].kleur, '#fff'], snel: 2.5, op: 3, leven: 0.8, maat: 0.32 }); }; B.elk.push(teken); if (soort === 'munt') B.munten(p, 24); await this.zeg(B.eppo, tekst); B.elk.splice(B.elk.indexOf(teken), 1); }
+  async wijsAan(soort, tekst) { const B = this.bord, id = { munt: 1, quiz: 3, minigame: 4, powerup: 7, pompeblad: 5, villa: 9 }[soort], t = B.tegels.find((x) => x.soort === soort && x.id >= id) || B.tegels[1], p = t.pos; B.verbergFiguur(B.eppo); B.figuurBij(B.eppo, p, { toon: false, soepel: 2.6 }); await this.klok.wacht(0.55); B.figuurBij(B.eppo, p, { soepel: 2.6 }); const teken = (dt) => { if (Math.random() < dt * 14) B.deeltjes.spuit({ pos: p.clone().setY(p.y + 0.4), soort: 'vonk', n: 3, kleur: [SOORTEN[soort].kleur, '#fff'], snel: 2.5, op: 3, leven: 0.8, maat: 0.32 }); }; B.elk.push(teken); if (soort === 'munt') B.munten(p, 24); await this.zeg(B.eppo, tekst); B.elk.splice(B.elk.indexOf(teken), 1); }
   async introLang() {
     const B = this.bord, e = B.eppo, d = B.douwe; this.leiderAan(); geluid.muziek('show'); await B.vlieg(this.klok, V(0, 3.6, 32.6), V(-0.2, 2.9, 10), 2.2); B.podium.visible = true; B.toonFiguur(e, V(-1.9, 1.96, 22.6), 1.2, 0.16); await this.klok.wacht(0.5); for (const r of T.INTRO_1) await this.zeg(e, r);
     const st = new Dobbelsteen(this.regels.dobbel); st.obj.position.set(2.1, 3.5, 22.8); st.obj.scale.setScalar(1.25); B.scene.add(st.obj); B.stenen = [st]; geluid.fx('plof'); await this.zeg(e, T.INTRO_DOBBEL); st.zet(this.regels.dobbel); geluid.fx('dobbelhit'); B.deeltjes.spuit({ pos: st.obj.position, n: 40 }); await this.klok.wacht(0.7); st.weg(); B.stenen = [];
-    await this.wijsAan('munt', T.INTRO_MUNT); await this.wijsAan('quiz', T.INTRO_QUIZ); await this.wijsAan('minigame', T.INTRO_MINI); await this.wijsAan('powerup', T.INTRO_POWER); await this.wijsAan('pompeblad', T.INTRO_POMPE);
+    await this.wijsAan('munt', T.INTRO_MUNT); await this.wijsAan('quiz', T.INTRO_QUIZ); await this.wijsAan('minigame', T.INTRO_MINI); await this.wijsAan('powerup', T.INTRO_POWER); await this.wijsAan('villa', T.INTRO_VAKANTIE); await this.wijsAan('pompeblad', T.INTRO_POMPE);
     // het wordt spannend
     this.dichtDialoog(); geluid.muziek('spanning'); B.vlieg(this.klok, V(0, 3.4, 33), V(0.2, 3.2, 10), 1.5); await B.storm(true); B.toonFiguur(e, V(-2.6, 1.96, 22.6), 1.15, 0.3); B.flits(); await this.klok.wacht(0.8); for (const r of T.INTRO_SPANNEND) await this.zeg(e, r); this.dichtDialoog(); for (let i = 0; i < 3; i++) { B.flits(); await this.klok.wacht(0.38); }
     geluid.muziek('douwe'); this.douweOp(V(2.0, 1.96, 22.4), 1.02, -0.16, false); e.doe('schrik'); await this.klok.wacht(1.0); geluid.fx('lach'); d.doe('lach'); await this.klok.wacht(1.3); for (const r of T.INTRO_DOUWE) { if (r[1] === 'lach') geluid.fx('lach'); await this.zeg(d, r); } geluid.fx('lach'); d.doe('lach'); this.dichtDialoog(); await this.klok.wacht(1); B.flits(); await this.klok.wacht(0.25); B.verbergFiguur(d); B.flits(); geluid.muziek('bord', { fade: 1.5 }); await B.storm(false);
@@ -132,9 +135,18 @@ export class Spel {
     const B = this.bord, t = B.tegels[s.tegel], p = B.poppen.get(s); switch (t.soort) {
       case 'munt': { const n = this.happy ? 10 : 5; p.zet('juich'); this.geef(s, n); await this.klok.wacht(1.3); p.zet('staan'); break; }
       case 'minmunt': { p.zet('balen'); p.stoot(0.4, -1, 5); if (s.munten) this.geef(s, -4); else ui.banner('Niks te halen', 'Je zakken zijn al leeg.', 1.1); geluid.fx('fout'); await this.klok.wacht(1.4); p.zet('staan'); break; }
-      case 'powerup': await this.powerup(s, extra); break; case 'quiz': await this.quizTegel(s); break; case 'minigame': if (t.op) { await this.eppoBij(s, [T.trek('MINI_OP')]); break; } await this.miniTegel(s); this.tegelOp(t); await this.klok.wacht(0.9); break; case 'pompeblad': await this.douweTegel(s); break;
+      case 'powerup': await this.powerup(s, extra); break; case 'quiz': await this.quizTegel(s); break; case 'minigame': if (t.op) { await this.eppoBij(s, [T.trek('MINI_OP')]); break; } await this.miniTegel(s); this.tegelOp(t); await this.klok.wacht(0.9); break; case 'pompeblad': await this.douweTegel(s); break; case 'cherso': case 'villa': await this.vakantie(s, t.soort); break;
       default: if (Math.random() < 0.4) await this.eppoBij(s, [Math.random() < 0.55 ? this.grap() : T.trek('LEEG')]); else await this.klok.wacht(0.5);
     }
+  }
+  // Even op vakantie: met een zwiep door de lucht naar een klein eiland, daar een rondje lopen en weer terug.
+  async vakantie(s, soort) { geluid.klaarzetten(soort);
+    const B = this.bord, p = B.poppen.get(s), cherso = soort === 'cherso'; p.zet('juich'); geluid.fx('powerup'); B.deeltjes.spuit({ pos: p.obj.position.clone().setY(p.obj.position.y + 1.5), soort: 'vonk', n: 60, kleur: [SOORTEN[soort].kleur, KLEUR.goud, '#fff'], snel: 6 }); this.groep.kijk(`${s.naam} gaat op vakantie`, cherso ? 'Eén rondje over de strip van Chersonissos.' : 'Eén rondje om de villa in Orihuela.', soort, s); this.groep.scherm(s, { s: 'wacht', titel: 'Vakantie!', tekst: cherso ? 'Je vliegt naar Chersonissos.' : 'Je vliegt naar Orihuela.', ic: soort });
+    await ui.banner('Vakantie!', cherso ? 'Eén avondje Chersonissos' : 'Even naar de villa aan de Calle Navia', 1.5, { ic: soort }); p.zet('staan'); let G; geluid.muziek(soort, { fade: 0.9 });
+    await luchtzwaai(this.motor, this.klok, () => { ui.alles_weg(); ui.stripWeg(true); G = new (cherso ? Cherso : Villa)({ klok: this.klok, groep: this.groep, s, motor: this.motor, dia: this.dia, spel: this }).overzicht(); this.motor.zet(G); G.update(0.001); geluid.sfeer(cherso ? 'casino' : 'water'); }, { van: 'bord', naar: soort });
+    const n = await G.speel(); this.groep.scherm(s, { s: 'wacht', titel: 'Weer naar huis', tekst: n ? `Je neemt ${n} munten mee.` : 'Geen munten, wel herinneringen.', ic: 'munt' }); ui.midden(null); document.getElementById('dialoog').hidden = true;
+    await luchtzwaai(this.motor, this.klok, () => { ui.alles_weg(); p.stel(s.pop); this.motor.zet(B); G.weg(); B.kijkNaar(s, { soepel: 60 }); B.camPlek.copy(B.camDoel); B.kijk.copy(B.kijkDoel); ui.stripWeg(false); this.strip(); geluid.muziek('bord'); geluid.sfeer('dorp'); }, { van: soort, naar: 'bord' }); B.kijkNaar(s, { soepel: 2.6 });
+    if (n) { p.zet('juich'); this.geef(s, n); await this.klok.wacht(1.2); p.zet('staan'); } else await this.klok.wacht(0.5);
   }
   // Een gespeelde minigametegel verdwijnt, tot de eerstvolgende speler zijn rondje afmaakt. Dan komen ze allemaal terug.
   tegelOp(t) { const B = this.bord; t.op = true; B.bouwTegels(); geluid.fx('plof'); B.deeltjes.spuit({ pos: t.pos.clone().setY(t.pos.y + 0.5), soort: 'rook', n: 24, snel: 2.6, maat: 0.9, kleur: '#d9c6ff' }); B.deeltjes.spuit({ pos: t.pos.clone().setY(t.pos.y + 0.5), soort: 'vonk', n: 30, kleur: [SOORTEN.minigame.kleur, '#fff'], snel: 4 }); }
