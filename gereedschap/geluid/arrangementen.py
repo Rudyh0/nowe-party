@@ -424,6 +424,33 @@ def oliebol():   # oliebollen: jagende ska met koper, gitaar op de tegentel en h
         if k==0: s.crash(i,'c' if c else 'S',90)
         if k==8: s.crash(i,'C',66)
     return s.maak(s.ak*3,f,-17)
+@bouw('golf')
+def golf():   # neongolf: synthwave met een pompende bas, brede akkoorden en een glazen melodie
+    s=Lied('golf'); K=s.o.k; bas=K(38,64,108,8); ba2=K(39,64,76,12); arp=K(90,38,66,40); ar2=K(84,92,54,46); pad=K(89,64,78,66); ss=K(50,48,70,62); lead=K(81,64,78,52); kri=K(98,84,72,66); sb=K(62,46,86,40); sb2=K(63,84,80,40); koor=K(OOH,64,70,72); glk=K(GLOCK,100,54,62); vib=K(VIB,34,74,60); N=8
+    def f(s,i):
+        c,k=divmod(i,N); m=s.mel[k]; s.bas(i,'11111111' if c else '1.111.11',bas,100,.62); s.bas(i,'.8.8.8.8',ba2,58,.4); s.arp(i,'0123432101234321',arp,56,72,.55)
+        s.drums(i,{'k':'X...X...' if c!=1 else 'X...X..x','s':'..X...X.','l':'..x...x.' if c>1 else '........','h':'x,x,x,x,x,x,x,x,','o':'.x.x.x.x' if c==3 else '........','t':'....x...' if k%2 else '........','x':'xxxxxxxx' if c else '........'},.86)
+        s.pad(i,pad,56,58)
+        if c==0: s.melodie(i,m,[(kri,0,90,.95),(vib,0,62,.8)])
+        elif c==1: s.melodie(i,m,[(lead,0,80,.85)]); s.pad(i,ss,60,54); s.ritme(i,['X.......','X..X....'][k%2],sb,54,84,.5)
+        elif c==2: s.melodie(i,m,[(vib,0,92,.9),(glk,1,50,1)]); s.pad(i,koor,62,66); s.arp(i,'0.2.4.2.0.2.4.2.',ar2,72,60,.6)
+        else: s.melodie(i,m,[(lead,0,86,.85),(kri,1,60,.9)]); s.melodie(i,m,[(sb2,0,64,.8)],1); s.pad(i,ss,60,58); s.pad(i,koor,64,56); s.ritme(i,['X..X....','X..X..X.'][k%2],sb,54,88,.45)
+        if k%4==3: s.vul(i,[1,3][k//4],.8)
+        if k==0: s.crash(i,'c' if c else 'S',84)
+    return s.maak(s.ak*4,f,-17.2)
+@bouw('pool')
+def pool():   # pool: rokerige bluesshuffle met hammond, slidegitaar, mondharmonica en een lopende bas
+    s=Lied('pool'); K=s.o.k; bas=K(VBAS,64,112,12); org=K(16,42,72,38); or2=K(ORG,84,62,44); gt=K(CLEAN,88,80,30); lead=K(29,58,70,42); harm=K(HARM,36,92,46); pia=K(1,94,76,30); sax=K(TEN,74,90,40); tpt=K(MTPT,46,72,44); bar=K(BARI,52,74,34); N=12
+    def f(s,i):
+        c,k=divmod(i,N); m=s.mel[k]; s.bas(i,['1.3.5.6.','8.7.5.3.'][k%2] if c else '1.3.5.6.',bas,106,.85)
+        s.drums(i,{'k':'X...x..x' if k%2 else 'X...x...','s':'..X...X.','r':'X.xXX.xX' if c else '........','h':'........' if c else 'X.xXX.xX','p':'..x...x.','j':'..x...x.' if c==2 else '........'},.82)
+        s.ritme(i,['..x..x..','..x...x.'][k%2],org,58,66,.4); s.ritme(i,'..x...x.',gt,57,60,.22,n=3)
+        if c==0: s.melodie(i,m,[(harm,0,94,.9)]); s.arp(i,'........0.2.3.2.' if k%4==3 else '................',pia,72,64,.6)
+        elif c==1: s.melodie(i,m,[(lead,0,88,.88)]); s.pad(i,or2,57,50); s.ritme(i,['X.......','...X..X.'][k%2],bar,46,78,.4)
+        else: s.melodie(i,m,[(sax,0,92,.85),(or2,0,60,.9)]); s.melodie(i,m,[(tpt,0,70,.8)],1); s.arp(i,'0.1.2.3.2.1.0.1.',pia,69,54,.5); s.ritme(i,['X..X....','......XX'][k%2],bar,46,82,.35)
+        if k in (3,7,11): s.vul(i,[1,3,2][k//4],.75)
+        if k==0: s.crash(i,'c' if c else 'S',78)
+    return s.maak(s.ak*3,f,-17.2)
 if __name__=='__main__':
     kies=sys.argv[1:] or list(F); p='uit/muziek.json'; info=json.load(open(p)) if os.path.exists(p) else {}
     for n in kies: info[n]=F[n](); json.dump(info,open(p,'w'))

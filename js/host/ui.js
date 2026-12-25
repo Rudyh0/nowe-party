@@ -65,6 +65,8 @@ class UI {
     for (const d of l) { const v = d._dy || 0, n = v + (d._doel - v) * Math.min(1, dt * 11); if (Math.abs(n - v) > 0.15 || (d._dy && !d._doel)) { d._dy = Math.abs(n) < 0.3 ? 0 : n; d.style.marginTop = d._dy ? `${d._dy.toFixed(1)}px` : ''; } }
   }
 
+  // het hele beeld even zwart, voor de overgang van een filmpje naar het spel
+  async zwart(aan) { document.body.classList.toggle('zwart', aan); await this.klok.wacht(0.35); }
   // ---------------------------------------------------------------- overgang met het rode gordijn
   async gordijn(wissel) { const g = $('gordijn'); g.classList.remove('direct'); g.classList.add('zicht'); void g.offsetWidth; g.classList.add('dicht'); geluid.fx('gordijn'); await this.klok.wacht(1.15); await wissel?.(); await this.klok.wacht(0.35); g.classList.remove('dicht'); geluid.fx('gordijn'); this.klok.wacht(0.8).then(() => { if (!g.classList.contains('dicht')) g.classList.remove('zicht'); }); await this.klok.wacht(0.45); }
   flits(sterk = 0.85) { $('flits').animate([{ opacity: sterk }, { opacity: 0.1, offset: 0.15 }, { opacity: sterk * 0.7, offset: 0.25 }, { opacity: 0 }], { duration: 650 }); }

@@ -7,6 +7,7 @@ import { maker } from './maker.js';
 import { podiumpje } from './podiumpje.js';
 import { teken, raad } from './tekenen.js';
 import { kaarten } from './kaarten.js';
+import { slag } from './slag.js';
 
 const kop = (d) => (d.titel || d.sub ? `<div class="kop">${d.titel ? `<h2>${esc(d.titel)}</h2>` : ''}${d.sub ? `<p>${esc(d.sub)}</p>` : ''}</div>` : '');
 const tijdbalk = (s) => (s ? `<div class="balkje"><i></i></div>` : '');
@@ -62,7 +63,7 @@ function pad(root, d, stuur) {
   const zet = (q) => { if (q.titel !== undefined) b.querySelector('h2').textContent = q.titel; if (q.sub !== undefined) b.querySelector('.boven p').textContent = q.sub; if (q.stand !== undefined) { const s = b.querySelector('.stand'); s.hidden = q.stand === null; s.textContent = q.stand ?? ''; } if (q.bal !== undefined) { const m = b.querySelector('.balans'); if (m) { m.hidden = q.bal === null; if (q.bal !== null) { m.firstChild.style.left = `${50 + q.bal * 46}%`; m.classList.toggle('mis', Math.abs(q.bal) > 0.62); } } } if (q.teksten) for (const [k, t] of Object.entries(q.teksten)) if (K[k]) { K[k].querySelector('span').textContent = t; } if (q.uit) for (const [k, u] of Object.entries(q.uit)) K[k]?.classList.toggle('uit', !!u); if (q.laad) for (const [k, v] of Object.entries(q.laad)) K[k]?.style.setProperty('--l', v); if (b._ready && (q.magKlaar !== undefined || q.klaar !== undefined)) { d = { ...d, ...q }; b._ready(!!d.magKlaar, !!d.klaar); } }; zet(d);
   return { bij: zet, weg() { js?.stop(); } };
 }
-function dansjes(rooster, stuur, na) { for (const [id, naam] of EMOTES) { const k = el(`<button>${esc(naam)}</button>`); k.onclick = () => { tril(18); stuur({ a: 'emote', id }); na?.(); }; rooster.append(k); } }
+export function dansjes(rooster, stuur, na) { for (const [id, naam] of EMOTES) { const k = el(`<button>${esc(naam)}</button>`); k.onclick = () => { tril(18); stuur({ a: 'emote', id }); na?.(); }; rooster.append(k); } }
 function emotes(b, stuur) {
   const e = el('<div class="emotes"><div class="kop"><h2>Dansjes</h2></div><div class="rooster"></div><button class="knop stil">Terug</button></div>'); dansjes(e.querySelector('.rooster'), stuur, () => e.remove()); e.querySelector('.stil').onclick = () => e.remove(); b.append(e);
 }
@@ -118,4 +119,4 @@ function eind(root, d, stuur) {
   const zet = (q) => { if (q.wil !== undefined) hint.textContent = q.wil || uitleg; }; zet({ wil: '', ...d }); return { bij: zet };
 }
 
-export const SCHERMEN = { maker, wacht, gooi, knop: drukknop, keuze, quiz, uitleg, pad, twee, richt, veeg: veegscherm, blackjack, slot, kras, toto, eind, teken, raad, kaarten };
+export const SCHERMEN = { maker, wacht, gooi, knop: drukknop, keuze, quiz, uitleg, pad, twee, richt, veeg: veegscherm, blackjack, slot, kras, toto, eind, teken, raad, kaarten, slag };
