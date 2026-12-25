@@ -171,7 +171,7 @@ const GEWRICHTEN = ['lijf', 'romp', 'hoofd', 'aL', 'aR', 'eL', 'eR', 'bL', 'bR',
 
 export class Poppetje {
   constructor(data, o = {}) {
-    this.o = o; this.obj = new THREE.Group(); this.data = null;
+    this.o = o; this.obj = new THREE.Group(); this.obj.userData.levend = true; this.data = null;
     this.t = Math.random() * 10; this.snelheid = 0; this.stap = 0; this.stuur = 0;
     this.pose = 'staan'; this.poseTijd = 0; this.emoteNu = null; this.emoteTot = 0; this.emoteTijd = 0;
     this.stemming = null; this.praatNiveau = 0; this.praat = false; this.knipper = 1 + Math.random() * 3; this.actie = 0;

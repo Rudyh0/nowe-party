@@ -8,7 +8,7 @@ function zweefding(soort) {
   g.add(gloed(soort === 'blad' ? '#ff4d66' : '#ffe08a', 3.6, { y: -0.35, sterk: 0.5 })); g.visible = false; return g;
 }
 class Figuur {
-  constructor() { this.obj = new THREE.Group(); this.t = 0; this.praat = false; this.gebaar = null; this.gebaarT = 0; this.stem = {}; }
+  constructor() { this.obj = new THREE.Group(); this.obj.userData.levend = true; this.t = 0; this.praat = false; this.gebaar = null; this.gebaarT = 0; this.stem = {}; }
   doe(g) { this.gebaar = g; this.gebaarT = 0; }
   zweef(aan) { this.zweeft = !!aan; if (aan && !this.vliegding) { this.vliegding = zweefding(this.naam.startsWith('Douwe') ? 'blad' : 'bakje'); this.obj.add(this.vliegding); } if (this.vliegding) this.vliegding.visible = !!aan; }
   zweefUpdate(dt) { this.zt = (this.zt || 0) + dt; const y = this.zweeft ? 0.16 + Math.sin(this.zt * 1.9) * 0.09 : 0, k = this.zweeft ? Math.sin(this.zt * 1.3) * 0.03 : 0; this.wip.position.y += y; if (this.vliegding) { this.vliegding.position.y = y; this.vliegding.rotation.z = k; this.vliegding.rotation.x = k * 0.7; if (this.zweeft) for (const c of this.obj.children) if (c.renderOrder === 1 && c !== this.vliegding) c.visible = false; } }

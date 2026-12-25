@@ -26,7 +26,7 @@ void main(){ vec2 p = (vU - 0.5) * 2.0; float r = length(p), h = atan(p.y, p.x);
 const SFEER = { rust: ['#2a0a5e', '#7a1fd0', '#ffc53d'], vraag: ['#0a1f6b', '#1f6be0', '#8fe0ff'], goed: ['#064a34', '#17b36a', '#fff2a0'], fout: ['#4a0618', '#c21d36', '#ff9a5a'] };
 class Studio extends Toneel {
   constructor(spelers) {
-    super({ fov: 34 }); const s = this.scene, L = new Lampjes(), n = spelers.length; s.background = new THREE.Color('#12052a'); this.omgevingSterk = 0.4; basisLicht(s, { vanaf: [3, 12, 10], bereik: 14, zon: 1.9, hemel: 0.85, lucht: '#e6d4ff', grond: '#5a1a7a' });
+    super({ fov: 34 }); this.contactVloer = [{ y: -0.47, vak: [-26, 26, -16, 16] }, { y: 0.01, vak: [-12, 12, -6.5, 11] }]; const s = this.scene, L = new Lampjes(), n = spelers.length; s.background = new THREE.Color('#12052a'); this.omgevingSterk = 0.4; basisLicht(s, { vanaf: [3, 12, 10], bereik: 14, zon: 1.9, hemel: 0.85, lucht: '#e6d4ff', grond: '#5a1a7a' });
     const K = () => new THREE.Color(), u = this.u = { t: { value: 0 }, stand: { value: 0 }, a: { value: K().set(SFEER.rust[0]) }, b: { value: K().set(SFEER.rust[1]) }, c: { value: K().set(SFEER.rust[2]) } }; this.doel = SFEER.rust.map((k) => new THREE.Color(k));
     const wand = new THREE.Mesh(new THREE.CylinderGeometry(15, 15, 13, 64, 1, true, Math.PI - 1.12, 2.24), new THREE.ShaderMaterial({ vertexShader: UV, fragmentShader: WAND, uniforms: u, side: THREE.BackSide, toneMapped: false })); wand.position.set(0, 6.2, 4); s.add(wand);
     const vloer = new THREE.Mesh(new THREE.CircleGeometry(9.6, 72), new THREE.ShaderMaterial({ vertexShader: UV, fragmentShader: VLOER, uniforms: u, toneMapped: false })); vloer.rotation.x = -Math.PI / 2; vloer.position.set(0, 0.03, 1); s.add(vloer);

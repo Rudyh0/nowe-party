@@ -37,7 +37,7 @@ export function objectActie(toneel, p, praat, anderen = []) {
 
 export class Lobby extends Toneel {
   constructor(app) {
-    super({ fov: 36 }); this.app = app; this.klok = app.motor.klok; this.wie = new Map(); this.ballen = []; this.plekken = []; this.bouw(); this.zetCamera([0, 15, 24], [0, 0.5, -1.5]); this.nummer = 0; this.klodders = [];
+    super({ fov: 36 }); this.contactVloer = [{ y: 0, vak: [-15.4, 15.4, -11, 10] }]; this.app = app; this.klok = app.motor.klok; this.wie = new Map(); this.ballen = []; this.plekken = []; this.bouw(); this.zetCamera([0, 15, 24], [0, 0.5, -1.5]); this.nummer = 0; this.klodders = [];
   }
 
   bouw() {

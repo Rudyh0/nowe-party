@@ -4,7 +4,7 @@ import { basisLicht } from '../gedeeld/licht.js';
 import { laadPlaatje } from '../gedeeld/iconen.js';
 import { Poppetje } from '../gedeeld/poppetje.js';
 import { Toneel, sneeuwval, EASE } from './motor.js';
-import { maakPlan, SOORTEN, PLATEAUS, grond } from './bordplan.js';
+import { maakPlan, SOORTEN, PLATEAUS, grond, omtrek } from './bordplan.js';
 import { bouwWereld } from './wereld.js';
 import { Ruimte } from './ruimte.js';
 import { zetPlaatsnamen } from './plaatsnamen.js';
@@ -37,10 +37,10 @@ export class Dobbelsteen {
 
 export class Bord extends Toneel {
   constructor(klok) {
-    super({ fov: 38 }); this.klok = klok; DETAIL.grof = true; this.plan = maakPlan(); this.tegels = this.plan.tegels; this.beweeg = []; this.poppen = new Map(); this.stormF = 0; this.bliksem = 0; try { this.bouw(); } finally { DETAIL.grof = false; } this.zetCamera([0, 31, 53], [0, 1.2, -2]);
+    super({ fov: 38 }); this.klok = klok; DETAIL.grof = true; this.plan = maakPlan(); this.tegels = this.plan.tegels; this.contactVloer = PLATEAUS.map((p) => { const o = omtrek(p), g = new THREE.ShapeGeometry(new THREE.Shape(o.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-P / 2).translate(0, p.y, 0), X = o.map((q) => q[0]), Z = o.map((q) => q[1]); return { y: p.y, op: 0.085, vorm: g, vak: [Math.min(...X) - 0.6, Math.max(...X) + 0.6, Math.min(...Z) - 0.6, Math.max(...Z) + 0.6] }; }); this.beweeg = []; this.poppen = new Map(); this.stormF = 0; this.bliksem = 0; try { this.bouw(); } finally { DETAIL.grof = false; } this.zetCamera([0, 31, 53], [0, 1.2, -2]);
   }
   bouw() {
-    const s = this.scene, L = new Lampjes(), T = this.tegels; this.omgevingSterk = 0.34; s.fog = new THREE.Fog('#a58fdc', 62, 175); this.fogKleur = s.fog.color.clone(); this.hemel = D.lucht('#1d2c78', '#6d5abf', '#ffb283', 185); s.add(this.hemel); this.licht = basisLicht(s, { vanaf: [16, 40, 26], bereik: 38, ver: 120, zon: 2.0, hemel: 0.95, lucht: '#c9d0ff', grond: '#8a5f9a', map: 2048 }); this.lichtBasis = [this.licht.zon.intensity, this.licht.hemel.intensity];
+    const s = this.scene, L = new Lampjes(), T = this.tegels; this.omgevingSterk = 0.34; s.fog = new THREE.Fog('#b09ae2', 48, 190); this.sfeer = { rand: '#a894d6', nevel: 'mist', nevelY: [0.5, -11], nevelSterk: 0.8 }; this.fogKleur = s.fog.color.clone(); this.hemel = D.lucht('#1d2c78', '#6d5abf', '#ffb283', 185); s.add(this.hemel); this.licht = basisLicht(s, { vanaf: [16, 40, 26], bereik: 38, ver: 120, zon: 2.0, hemel: 0.95, lucht: '#c9d0ff', grond: '#8a5f9a', map: 2048 }); this.lichtBasis = [this.licht.zon.intensity, this.licht.hemel.intensity];
     this.wereld = bouwWereld(this, this.plan); s.add(this.wereld.L.maak());
     // --- pad: rode loper op de eilanden, sokkels onder de tegels op trappen en bruggen
     const opStuk = (c, f) => c.stukken.some((q) => f >= q.a - 0.0005 && f <= q.b + 0.0005); for (const c of this.plan.curves) for (const m of this.loper(c)) s.add(m);
@@ -56,7 +56,7 @@ export class Bord extends Toneel {
     this.ruimte = new Ruimte().leg(s); for (const g of this.publiek.groepen) for (const q of g.l) if (typeof q.doe !== 'function') this.ruimte.zuil(q.x, q.z, 0.3, q.y, q.y + 1.3); for (let i = 0; i < 220; i++) { const q = this.spoorCurve.getPointAt(i / 220); this.ruimte.zuil(q.x, q.z, 0.7, q.y, q.y + 2.2); }
     this.plaatsen = zetPlaatsnamen(this);
     // praatpodium: daar staan Eppo en Douwe tijdens de intro, zodat het tekstvak ze niet bedekt
-    const PL = new Lampjes(); PL.lijn([[-5, 1.95, 23.75], [5, 1.95, 23.75]], 0.4, [KLEUR.goud, KLEUR.rood], { soort: 'loop', snel: 1.5, maat: 0.4 }); this.podium = new THREE.Group(); this.podium.add(bouw((b) => { b.doos(10.2, 1.9, 2.4, '#7d0b1d', { y: 0.95, z: 22.5, r: 0.1 }); b.doos(10.5, 0.16, 2.6, KLEUR.goud, { y: 1.87, z: 22.5, r: 0.06, laag: 'glans' }); b.doos(10.1, 0.04, 2.2, '#c21d36', { y: 1.96, z: 22.5, r: 0.01 }); }), PL.maak()); this.podium.visible = false; s.add(this.podium);
+    const PL = new Lampjes(); PL.lijn([[-5, 1.95, 23.75], [5, 1.95, 23.75]], 0.4, [KLEUR.goud, KLEUR.rood], { soort: 'loop', snel: 1.5, maat: 0.4 }); this.podium = new THREE.Group(); this.podium.add(bouw((b) => { b.doos(10.2, 1.9, 2.4, '#7d0b1d', { y: 0.95, z: 22.5, r: 0.1 }); for (let i = 0; i < 29; i++) { const x = -4.9 + i * 0.35; b.cil(0.17, 0.21, 1.72, i % 2 ? '#a3142b' : '#8a0f22', { x, y: 0.9, z: 23.66, seg: 10, onder: '#5a0716' }); b.bol(0.075, KLEUR.goud, { x, y: 0.06, z: 23.8, laag: 'glans', seg: 7 }); } b.doos(10.5, 0.16, 2.6, KLEUR.goud, { y: 1.87, z: 22.5, r: 0.06, laag: 'glans' }); b.doos(10.1, 0.04, 2.2, '#c21d36', { y: 1.96, z: 22.5, r: 0.01 }); }), PL.maak()); this.podium.visible = false; s.add(this.podium);
     s.add(L.maak(), sneeuwval(1300, 96, 34, 80)); DETAIL.grof = false; this.eppo = new Eppo(); this.douwe = new Douwe(); this.eppo.obj.visible = this.douwe.obj.visible = false; s.add(this.eppo.obj, this.douwe.obj); this.vuurT = 3;
     // regen voor het onweer
     const rg = new THREE.BufferGeometry(), rn = 1100, rp = new Float32Array(rn * 6); for (let i = 0; i < rn; i++) { const x = tussen(-34, 34), y = Math.random() * 30, z = tussen(-28, 32); rp.set([x, y, z, x - 0.25, y + 1.1, z], i * 6); } rg.setAttribute('position', new THREE.BufferAttribute(rp, 3)); this.regen = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: '#c9dcff', transparent: true, opacity: 0 })); this.regen.visible = false; this.regen.frustumCulled = false; s.add(this.regen);
@@ -131,7 +131,7 @@ export class Bord extends Toneel {
     for (const [s, p] of this.poppen) { if (p.rust !== undefined && p.pose === 'staan' && !p.lopend) { let d = (p.rust - p.obj.rotation.y) % TAU; if (d > P) d -= TAU; if (d < -P) d += TAU; p.obj.rotation.y += d * (1 - Math.exp(-dt * 4)); } p.update(dt); }
     if (this.eppo.obj.visible) this.eppo.update(dt); if (this.douwe.obj.visible) this.douwe.update(dt, this.deeltjes); for (const d of this.stenen || []) d.update(dt, this.deeltjes);
     // onweer
-    this.bliksem *= Math.exp(-dt * 6); const F = this.stormF, u = this.hemel.u; u.donker.value = F; u.flits.value = this.bliksem * F; this.hemel.sterren.material.opacity = 0.85 * (1 - F); this.licht.zon.intensity = this.lichtBasis[0] * (1 - F * 0.68) + this.bliksem * 3; this.licht.hemel.intensity = this.lichtBasis[1] * (1 - F * 0.5) + this.bliksem; this.licht.zon.color.set('#fff1d6').lerp(kleur('#8fb4ff'), F); this.scene.fog.color.copy(this.fogKleur).lerp(kleur('#0c1420'), F * 0.8);
+    this.bliksem *= Math.exp(-dt * 6); const F = this.stormF, u = this.hemel.u; u.donker.value = F; u.flits.value = this.bliksem * F; this.hemel.sterren.material.opacity = 0.85 * (1 - F); this.licht.zon.intensity = this.lichtBasis[0] * (1 - F * 0.68) + this.bliksem * 3; this.licht.hemel.intensity = this.lichtBasis[1] * (1 - F * 0.5) + this.bliksem; this.licht.zon.color.set('#ffe8c2').lerp(kleur('#8fb4ff'), F); this.scene.fog.color.copy(this.fogKleur).lerp(kleur('#0c1420'), F * 0.8);
     if (F > 0) { this.regen.material.opacity = 0.42 * F; const a = this.regen.geometry.attributes.position; for (let i = 0; i < a.count; i += 2) { let y = a.getY(i) - dt * 26; if (y < 0) y += 24; a.setY(i, y); a.setY(i + 1, y + 1.1); } a.needsUpdate = true; if (F > 0.6 && Math.random() < dt * 0.16) this.flits(); }
     super.update(dt);
   }

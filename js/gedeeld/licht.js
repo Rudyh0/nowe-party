@@ -16,8 +16,8 @@ export function omgeving(r) {
 }
 // Zon met schaduw plus hemellicht. Geeft { zon, hemel } terug.
 export function basisLicht(scene, o = {}) {
-  const hemel = new THREE.HemisphereLight(o.lucht || '#cfe4ff', o.grond || '#6b4a3a', o.hemel ?? 1.0); scene.add(hemel);
-  const zon = new THREE.DirectionalLight(o.kleur || '#fff1d6', o.zon ?? 2.2); const p = o.vanaf || [8, 16, 10]; zon.position.set(...p);
+  const hemel = new THREE.HemisphereLight(o.lucht || '#cfe4ff', o.grond || '#6b4a3a', (o.hemel ?? 1.0) * 0.82); scene.add(hemel);
+  const zon = new THREE.DirectionalLight(o.kleur || '#ffe8c2', (o.zon ?? 2.2) * 1.06); const p = o.vanaf || [8, 16, 10]; zon.position.set(...p);
   if (o.schaduw !== false) {
     zon.castShadow = true; const m = o.bereik || 14, c = zon.shadow.camera; c.left = -m; c.right = m; c.top = m; c.bottom = -m; c.near = 1; c.far = o.ver || 60;
     zon.shadow.mapSize.setScalar(o.map || 2048); zon.shadow.bias = -0.0006; zon.shadow.normalBias = 0.03; zon.shadow.radius = 3;

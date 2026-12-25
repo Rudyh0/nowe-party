@@ -35,10 +35,44 @@ export const KLEUR = {
 export const MAX_SPELERS = 12;
 export const SPELERKLEUR = ['#ff3d4f', '#2f9bff', '#ffc21f', '#23c268', '#ff7ac0', '#ff8a24', '#9a6bff', '#18d3d0', '#a7dd2f', '#a8623a', '#8fa3b8', '#2a3f9e'];
 
-// Zachte lichtrand langs alle ronde vormen (niet op vloeren): geeft alles een speelgoedachtige, knusse look.
+// ---------------------------------------------------------------- oppervlak: één afwerking voor alles in de wereld
+// Alle materialen krijgen hetzelfde fijne reliëf en dezelfde lichte kleurvlekjes, zodat plastic, steen en hout bij elkaar horen.
+// Een zachte lichtrand in de kleur van de lucht laat ronde vormen in hun omgeving overlopen.
+export const sfeer = {
+  ruis_: { value: null }, reli_: { value: 1 }, merk_: { value: 0 },                                   // reli_: hoe sterk het reliëf is, merk_: 1 zolang het grote scherm getekend wordt
+  rand_K: { value: new THREE.Color(0.30, 0.25, 0.42) }, nevelK_: { value: new THREE.Color(0.7, 0.6, 0.9) }, nevel_: { value: new THREE.Vector3(-100, -101, 0) },   // nevel_: vanaf hoogte, tot hoogte, sterkte
+};
+// Naadloze ruis: rood is fijne korrel, groen zijn grote vlekken, blauw zijn lange strepen.
+export function ruisveld(r, nx, ny) { const g = Array.from({ length: nx * ny }, () => r()); return (x, y) => { const a = (x - Math.floor(x)) * nx, b = (y - Math.floor(y)) * ny, i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, U = u * u * (3 - 2 * u), W = v * v * (3 - 2 * v), q = (m, n) => g[(n % ny) * nx + (m % nx)]; return (q(i, j) * (1 - U) + q(i + 1, j) * U) * (1 - W) + (q(i, j + 1) * (1 - U) + q(i + 1, j + 1) * U) * W; }; }
+export const ruisPlaat = () => (sfeer.ruis_.value ??= ruisTextuur());
+function ruisTextuur() {
+  const N = 256, d = new Uint8Array(N * N * 4), r = zaadje(4711), veld = (nx, ny) => ruisveld(r, nx, ny);
+  const f1 = veld(32, 32), f2 = veld(64, 64), f3 = veld(128, 128), g1 = veld(4, 4), g2 = veld(8, 8), g3 = veld(16, 16), s1 = veld(64, 3), s2 = veld(128, 5);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = i / N, y = j / N, k = (j * N + i) * 4; d[k] = 255 * (f1(x, y) * 0.4 + f2(x, y) * 0.35 + f3(x, y) * 0.25); d[k + 1] = 255 * (g1(x, y) * 0.5 + g2(x, y) * 0.3 + g3(x, y) * 0.2); d[k + 2] = 255 * (s1(x, y) * 0.6 + s2(x, y) * 0.4); d[k + 3] = 255; }
+  const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; t.userData.gedeeld = true; return t;
+}
 THREE.MeshStandardMaterial.prototype.onBeforeCompile = function (s) {
-  s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ vec3 op_ = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); float rand_ = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.4) * (1.0 - smoothstep(0.7, 0.98, dot(normal, op_))); outgoingLight += (diffuseColor.rgb * 0.55 + vec3(0.10, 0.09, 0.13)) * rand_ * 0.6; }
-#include <opaque_fragment>`);
+  ruisPlaat(); for (const k of ['ruis_', 'reli_', 'rand_K', 'nevelK_', 'nevel_']) s.uniforms[k] = sfeer[k];
+  s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+varying vec3 vOP_, vON_; varying float vWY_;`).replace('#include <project_vertex>', `#include <project_vertex>
+{ vec4 o_ = vec4(transformed, 1.0); vec3 n_ = objectNormal;
+#ifdef USE_INSTANCING
+ o_ = instanceMatrix * o_; n_ = mat3(instanceMatrix) * n_;
+#endif
+ vOP_ = o_.xyz * length(modelMatrix[0].xyz); vON_ = n_; vWY_ = (modelMatrix * o_).y; }`);
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vOP_, vON_; varying float vWY_; uniform sampler2D ruis_; uniform float reli_; uniform vec3 rand_K, nevelK_, nevel_; float korrel_ = 0.0;`)
+    .replace('#include <color_fragment>', `#include <color_fragment>
+if (reli_ > 0.01) { vec3 b_ = abs(vON_); b_ *= b_; b_ *= b_; b_ /= max(b_.x + b_.y + b_.z, 1e-4); vec3 p_ = vOP_ * 0.62; vec3 r_ = texture2D(ruis_, p_.zy).rgb * b_.x + texture2D(ruis_, p_.xz).rgb * b_.y + texture2D(ruis_, p_.xy).rgb * b_.z; float g_ = texture2D(ruis_, (p_.xz + p_.y * 0.37) * 0.17).g;
+ korrel_ = r_.r - 0.5; diffuseColor.rgb *= 1.0 + reli_ * (korrel_ * 0.07 + (r_.g - 0.5) * 0.13 + (g_ - 0.5) * 0.24); }`)
+    .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+roughnessFactor = clamp(roughnessFactor * (1.0 + korrel_ * 0.5 * reli_), 0.03, 1.0);`)
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+if (reli_ > 0.01) { float h_ = korrel_ * 0.006 * reli_ * min(1.0, roughnessFactor * 1.4); vec3 x_ = dFdx(-vViewPosition), y_ = dFdy(-vViewPosition), a_ = cross(y_, normal), c_ = cross(normal, x_); float d_ = dot(x_, a_) * faceDirection; vec3 q_ = sign(d_) * (dFdx(h_) * a_ + dFdy(h_) * c_); normal = normalize(abs(d_) * normal - q_); }`)
+    .replace('#include <opaque_fragment>', `{ vec3 op_ = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); float rand_ = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.6) * (1.0 - smoothstep(0.7, 0.98, dot(normal, op_))); outgoingLight += (diffuseColor.rgb * 0.7 + rand_K * 0.35) * rand_ * 0.42; }
+#include <opaque_fragment>`)
+    .replace('#include <fog_fragment>', `#include <fog_fragment>
+gl_FragColor.rgb = mix(gl_FragColor.rgb, nevelK_, nevel_.z * smoothstep(nevel_.x, nevel_.y, vWY_));`);
 };
 
 // ---------------------------------------------------------------- materialen (gedeeld)
@@ -51,6 +85,9 @@ export const MAT = {
   glas: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.42, depthWrite: false }),
 };
 for (const m of Object.values(MAT)) m.userData.gedeeld = true;
+// Lichtgevend: zet een merkje in het alfakanaal, zodat de nabewerking weet wat er mag gloeien.
+export const merkLicht = (m) => { m.onBeforeCompile = (s) => { s.uniforms.merk_ = sfeer.merk_; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float merk_;').replace('#include <fog_fragment>', '#include <fog_fragment>\ngl_FragColor.a *= 1.0 - merk_;'); }; m.customProgramCacheKey = () => 'licht'; return m; };
+merkLicht(MAT.gloei);
 
 const kleurCache = new Map();
 export function kleur(k) {
@@ -349,7 +386,9 @@ void main(){
   #include <colorspace_fragment>
 }`;
 export const lampUniform = { tijd: { value: 0 }, schaal: { value: 800 }, feest: { value: 0 } };
-const lampMat = new THREE.ShaderMaterial({ vertexShader: LAMP_VS, fragmentShader: LAMP_FS, uniforms: lampUniform, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+// Optellend licht dat ook het merkje voor de nabewerking zet.
+export const PLUS = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
+const lampMat = new THREE.ShaderMaterial({ vertexShader: LAMP_VS, fragmentShader: LAMP_FS, uniforms: lampUniform, transparent: true, depthWrite: false, ...PLUS });
 lampMat.userData.gedeeld = true;
 
 export class Lampjes {

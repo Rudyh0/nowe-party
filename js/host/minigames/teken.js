@@ -6,7 +6,7 @@ import { VERF, DIKTE } from '../../gedeeld/verf.js';
 const BW = 1000, BH = 750, onthoud = [];
 export class Teken extends MiniSpel {
   constructor(c) {
-    super(c, { fov: 36 }); const s = this.scene, L = this.L; s.fog = new THREE.Fog('#2b3f73', 40, 95); s.add(D.lucht('#0a1a3a', '#3a3a7a', '#ff9a5a', 110)); basisLicht(s, { vanaf: [4, 16, 13], bereik: 14, zon: 1.9, hemel: 0.95 }); const n = this.spelers.length;
+    super(c, { fov: 36 }); this.contactVloer = [{ y: -0.07, vak: [-20, 20, -17, 12] }, { y: 0.03, vak: [-11.4, 11.4, -5.2, 5.2] }]; const s = this.scene, L = this.L; s.fog = new THREE.Fog('#2b3f73', 40, 95); s.add(D.lucht('#0a1a3a', '#3a3a7a', '#ff9a5a', 110)); basisLicht(s, { vanaf: [4, 16, 13], bereik: 14, zon: 1.9, hemel: 0.95 }); const n = this.spelers.length;
     this.tekenaar = this.spelers[0]; const kan = WOORDEN.filter((w) => !onthoud.includes(w[0]) && (!this.tekenaar.auto || TEKENING[w[0]])); this.woord = kies(kan.length ? kan : WOORDEN.filter((w) => TEKENING[w[0]])); onthoud.push(this.woord[0]); if (onthoud.length > 60) onthoud.shift();
     // het schildersbord
     this.c = doek(1024, 768, () => {}); this.x = this.c.getContext('2d'); this.t2 = textuur(this.c); const bx = this.bx = -3.35, by = this.by = 5.05, bz = -2, br = 9.9, ho = br * 0.75;

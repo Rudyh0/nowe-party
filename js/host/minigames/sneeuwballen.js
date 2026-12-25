@@ -5,7 +5,7 @@ const S = 1.24, MAX = 3, VAART = 17, G = 15;
 const lijn = '#cfe2f7';
 export class Sneeuwballen extends MiniSpel {
   constructor(c) {
-    super(c, { fov: 36 }); const s = this.scene, L = this.L, n = this.n = this.spelers.length, X = this.X = 9.6 + Math.max(0, n - 6) * 0.42, Z = this.Z = 5.9 + Math.max(0, n - 6) * 0.26; this.eindTekst = '';
+    super(c, { fov: 36 }); const s = this.scene, L = this.L, n = this.n = this.spelers.length, X = this.X = 9.6 + Math.max(0, n - 6) * 0.42, Z = this.Z = 5.9 + Math.max(0, n - 6) * 0.26; this.eindTekst = ''; this.contactVloer = [{ y: -0.35, vak: [-26, 26, -20, 16] }, { y: 0.05, op: 0.03, vak: [-X - 1.6, X + 1.6, -Z - 1.6, Z + 1.6] }];
     s.fog = new THREE.Fog('#31406e', 38, 92); s.add(D.lucht('#0b1640', '#3b3f86', '#ff9f7a', 110)); basisLicht(s, { vanaf: [7, 18, 9], bereik: X + 4.5, zon: 2.0, hemel: 0.95, lucht: '#d5e4ff', grond: '#7f8fc8' }); const r = zaadje(12);
     s.add(bouw((b) => {
       b.cil(62, 62, 0.1, '#8ea6da', { y: -0.4, seg: 40 }); b.doos(X * 2 + 3.4, 0.5, Z * 2 + 3.4, '#dbe8fb', { y: -0.26, r: 0.2 }); b.doos(X * 2 + 2.2, 0.06, Z * 2 + 2.2, '#a9c4ec', { y: 0, r: 0.02 });
@@ -23,7 +23,7 @@ export class Sneeuwballen extends MiniSpel {
     this.sier = new Sier(s, L, 8).straat({ R: 24, van: -0.95, tot: 0.95, y: -0.35, cz: 1, s: 1.25, vanaf: 4 }).tribune({ x: -X - 6.2, y: -0.35, z: -1.4, ry: Math.PI / 2 - 0.3, br: 10, rijen: 3 }).tribune({ x: X + 6.2, y: -0.35, z: -1.4, ry: -Math.PI / 2 + 0.3, br: 10, rijen: 3, kleur: '#1d6fd1' }).rij({ van: [-4.6, -Z - 2.6], tot: [4.6, -Z - 2.6], n: 11, y: -0.2, naar: [0, 10], diep: 0.3 }).slinger([-6.4, 5.4, -Z - 4.2], [6.4, 5.4, -Z - 4.2], 0.6).lantaarns([[-X - 2.2, -0.3, Z + 1.2], [X + 2.2, -0.3, Z + 1.2], [-X - 2.2, -0.3, -Z - 1.8], [X + 2.2, -0.3, -Z - 1.8]], 2.8).klaar();
     this.lampenAf(); s.add(sneeuwval(480, 44, 15, 28)); { const q = X / 9.6; this.zetCamera([0, 13.6 * q, 16.6 * q], [0, 0.9, -1.0 * q]); }
     // sneeuwmuren: elk drie blokken hoog aan leven
-    this.muren = [[-5.2, -2.2, 0], [5.2, -2.2, 0], [-5.2, 2.6, 0], [5.2, 2.6, 0], [0, -3.4, 1], [0, 3.6, 1], ...(n > 6 ? [[-8.6, 0.2, 2], [8.6, 0.2, 2]] : [])].map(([x, z, so]) => { const br = so === 2 ? 0.8 : 2.3, di = so === 2 ? 2.3 : 0.8, m = new THREE.Group(); m.position.set(x, 0, z); s.add(m); const w = { x, z, br, di, hp: 4, m, st: [] }; this.bouwMuur(w); return w; });
+    this.muren = [[-5.2, -2.2, 0], [5.2, -2.2, 0], [-5.2, 2.6, 0], [5.2, 2.6, 0], [0, -3.4, 1], [0, 3.6, 1], ...(n > 6 ? [[-8.6, 0.2, 2], [8.6, 0.2, 2]] : [])].map(([x, z, so]) => { const br = so === 2 ? 0.8 : 2.3, di = so === 2 ? 2.3 : 0.8, m = new THREE.Group(); m.userData.levend = true; m.position.set(x, 0, z); s.add(m); const w = { x, z, br, di, hp: 4, m, st: [] }; this.bouwMuur(w); return w; });
     this.w = this.spelers.map((sp, i) => { const a = i / n * TAU + 0.35, p = new Poppetje({ ...sp.pop, obj: 'geen' }); p.obj.scale.setScalar(S); p.obj.position.set(Math.cos(a) * X * 0.74, 0.03, Math.sin(a) * Z * 0.76); p.obj.rotation.y = -a - Math.PI / 2; s.add(p.obj); const hand = bouw((b) => b.bol(0.17, '#fff', { onder: lijn })); hand.position.y = 0.02; p.g.hR.add(hand);
       // ring in je eigen kleur met een pijl: zo zie je waar je heen gooit
       const wijs = bouw((b) => { const v = new THREE.Shape(); v.moveTo(-0.2, 0.95); v.lineTo(0, 1.45); v.lineTo(0.2, 0.95); b.vorm(v, 0.02, sp.kleur, { rx: Math.PI / 2, laag: 'gloei' }); b.ring(0.8, 0.045, sp.kleur, { rx: Math.PI / 2, laag: 'gloei' }); }); wijs.position.set(p.obj.position.x, 0.07, p.obj.position.z); s.add(wijs);
