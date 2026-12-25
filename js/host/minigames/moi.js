@@ -2,7 +2,7 @@
 import { MiniSpel, V, THREE, bouw, KLEUR, klem, tussen, TAU, basisLicht, Poppetje, ui, esc, doek, textuur, gloed, zacht } from './basis.js';
 import { Cafe, BLAD } from './cafe.js';
 import { Potje } from './moiregels.js';
-import { TEKENS, PEST, tekenKaart, tekenAchterkant, plaatje, joker } from '../../gedeeld/kaarten.js';
+import { TEKENS, tekenKaart, tekenAchterkant, plaatje, joker } from '../../gedeeld/kaarten.js';
 
 const P = Math.PI, KB = 0.86, KH = KB * 1.5, STOK = [-0.66, BLAD + 0.2, 0.02], TOP = [0.5, BLAD + 0.03, 0.02], ROEP = 3.4, SOORT = [1, 2, 3, 4, 5, 6, 'pauze', 'keer', 'pak'];
 // Alle kaarten staan samen op één plaat, zodat er maar één textuur nodig is.
@@ -43,17 +43,17 @@ export class Moi extends MiniSpel {
   kaart(k) { const m = new THREE.Mesh(kaartvorm(vak(k), 39), kaartplaat()); m.castShadow = m.receiveShadow = true; m.userData.levend = true; m.rotation.order = 'YXZ'; return m; }
 
   // ------------------------------------------------------------ telefoon
-  staat(w) {
+  staat(w) {   // geen woord over wat past of wat je moet doen: dat zoekt iedereen zelf uit
     const G = this.P, i = w.i, h = G.hand[i], jij = G.beurt === i && G.winnaar === null, v = this.w[G.beurt], open = this.loopt && !this.klaar;
-    return { hand: h.map((k) => [k.i, k.t, k.n]), top: [G.top.t, G.top.n], kl: G.kl, jij: jij && open, wie: v.s.naam, schuld: G.schuld, mag: jij && open ? G.kan(i).map((k) => k.i) : [], er: open ? h.filter((k) => G.tussen(i, k)).map((k) => k.i) : [], gepakt: jij && G.gepakt, moi: w.moet > 0 ? 'moet' : w.vast ? 'gezegd' : jij && open && h.length === 2 && G.kan(i).length ? 'mag' : 'nee', rest: jij && open ? Math.round(this.bt * 10) / 10 : 0 };
+    return { hand: h.map((k) => [k.i, k.t, k.n]), top: [G.top.t, G.top.n], kl: G.kl, jij: jij && open, wie: v.s.naam, schuld: G.schuld, gepakt: jij && G.gepakt, moi: w.vast ? 'gezegd' : 'kan', rest: jij && open ? Math.round(this.bt * 10) / 10 : 0 };
   }
   besturing(s) { return { s: 'kaarten', ...this.staat(this.w.find((x) => x.s === s)) }; }
   stuur() { for (const w of this.w) if (!w.s.auto) this.bij(w.s, this.staat(w)); this.toon(); }
   kaartje(s, d) {   // berichten van de telefoon
     const w = this.w.find((x) => x.s === s); if (!w || !this.loopt || this.klaar) return;
     if (d.o === 'moi') { this.roepMoi(w); return; } if (this.wacht > 0.32 && d.o === 'pak') return;
-    if (d.o === 'leg') { if (w.moet > 0 && this.P.hand[w.i].length === 1) { this.groep.meld(s, 'Eerst MOI! roepen!'); return; } if (!this.leg(w, Number(d.i), Number.isInteger(d.t) ? d.t : null)) this.bij(s, this.staat(w)); }
-    else if (d.o === 'pak') this.pak(w);
+    if (d.o === 'leg') { if (w.straf > this.t) return; if (w.moet > 0 && this.P.hand[w.i].length === 1) { this.groep.meld(s, 'Eerst MOI! roepen!'); return; } if (!this.leg(w, Number(d.i), Number.isInteger(d.t) ? d.t : null)) { w.straf = this.t + 0.85; this.bij(s, { ...this.staat(w), nee: Number(d.i) }); } }
+    else if (d.o === 'pak') this.pak(w, true);
   }
 
   // ------------------------------------------------------------ zetten
@@ -63,7 +63,7 @@ export class Moi extends MiniSpel {
   }
   toon() {
     const m = this.mb, G = this.P; if (!m?.c.isConnected) return; const s = `${G.top.i}|${G.kl}`; if (m.s !== s) { m.s = s; const x = m.c.getContext('2d'); x.clearRect(0, 0, 204, 306); tekenKaart(x, 204, 306, G.top); if (joker(G.top)) { x.beginPath(); x.arc(154, 52, 44, 0, TAU); x.fillStyle = TEKENS[G.kl].k; x.fill(); x.lineWidth = 8; x.strokeStyle = '#fff8e6'; x.stroke(); plaatje(x, TEKENS[G.kl].id, 154, 52, 30); } }
-    const v = this.w[G.beurt]; m.op.textContent = 'Aan de beurt'; m.wie.textContent = v.s.naam; m.wie.style.color = v.s.kleur; m.wat.textContent = G.schuld ? `Pak er ${G.schuld}, of leg er een +2 op!` : joker(G.top) ? `Nu: ${TEKENS[G.kl].naam.toLowerCase()}` : `${TEKENS[G.kl].naam}, of ${typeof G.top.n === 'number' ? (G.top.n === 1 ? '1 stuk' : `${G.top.n} stuks`) : PEST[G.top.n].toLowerCase()}`;
+    const v = this.w[G.beurt]; m.op.textContent = 'Aan de beurt'; m.wie.textContent = v.s.naam; m.wie.style.color = v.s.kleur; m.wat.textContent = G.schuld ? `Er staan ${G.schuld} kaarten open!` : joker(G.top) ? `Het is nu ${TEKENS[G.kl].naam.toLowerCase()}` : '';
   }
   duurBeurt() { return this.n > 6 ? 7 : 9; }
   naZet(rust = 0.5) {
@@ -77,10 +77,10 @@ export class Moi extends MiniSpel {
     if (r.sla !== null && k.n === 'pauze' && r.sla !== w.i) { this.roep(this.w[r.sla], 'Even plassen!'); this.fx('deur', { min: 0.2 }); }
     if (r.rondje) { this.roep(w, 'Rondje van de zaak!', 2.2); this.fx('ting', { min: 0.1 }); this.fx('klok', { min: 0.5, v: 0.7 }); r.rondje.forEach(([j, l], q) => this.deel(this.w[j], l.length, 0.25 + q * 0.07)); rust = 1.0; }
     if (G.winnaar !== null) { this.wint(w); return true; }
-    if (G.hand[w.i].length === 1 && voor > 1) { if (w.vast) this.zegt(w); else { w.moet = ROEP; w.kans = Math.random() < [0.7, 0.86, 0.97][this.sterkte] ? tussen(0.35, 1.5) : 99; this.groep.tril(w.s, [60, 40, 60, 40, 60]); } } this.naZet(rust); return true;
+    if (G.hand[w.i].length === 1 && voor > 1) { if (w.vast) this.zegt(w); else { w.moet = ROEP; w.kans = Math.random() < [0.7, 0.86, 0.97][this.sterkte] ? tussen(0.35, 1.5) : 99; } } this.naZet(rust); return true;
   }
-  pak(w) {
-    const r = this.P.pak(w.i); if (!r) return false; if (r.l.length) { this.deel(w, r.l.length); this.fx('kaart', { n: 3 }); } if (r.straf) { this.roep(w, `+${r.straf}!`); this.fx('ooh', { min: 1, v: 0.6 }); w.boos = 1.4; w.p.stemming = 'sip'; } else if (r.pas) this.roep(w, 'Pas', 0.9);
+  pak(w, zelf = false) {   // zelf: een mens. Die beslist ook na het pakken zelf: toch nog leggen, of passen
+    const r = this.P.pak(w.i, zelf); if (!r) return false; if (r.l.length) { this.deel(w, r.l.length); this.fx('kaart', { n: 3 }); } if (r.straf) { this.roep(w, `+${r.straf}!`); this.fx('ooh', { min: 1, v: 0.6 }); w.boos = 1.4; w.p.stemming = 'sip'; } else if (r.pas) this.roep(w, 'Pas', 0.9);
     if (r.door) this.naZet(0.35 + r.l.length * 0.08); else { this.bt = Math.min(this.bt, 5) + 0.5; w.denk = 0.7 + Math.random() * 0.4; this.stuur(); } return true;
   }
   roepMoi(w) { if (w.moet > 0) { w.moet = 0; this.zegt(w); this.stuur(); } else if (!w.vast && this.P.beurt === w.i && this.P.hand[w.i].length === 2) { w.vast = true; this.groep.tril(w.s, 30); this.bij(w.s, this.staat(w)); } }
@@ -112,7 +112,7 @@ export class Moi extends MiniSpel {
     if (this.loopt && !this.klaar) {
       if (this.wacht > 0) this.wacht -= dt; this.bt -= dt; if (this.start0 === undefined) { this.start0 = 1; this.deelt = false; this.naZet(0.3); this.roep(this.w[G.beurt], 'Ik begin!'); }
       for (const w of this.w) if (w.moet > 0 && (w.moet -= dt) <= 0) { w.moet = 0; G.geef(w.i, 2); this.deel(w, 2); this.roep(w, 'Vergeten! +2', 2); this.fx('fout', { min: 0.2 }); w.boos = 1.8; w.p.stemming = 'sip'; this.stuur(); }
-      if (this.bt <= 0) { const w = this.w[G.beurt]; if (!w.s.auto) this.groep.meld(w.s, 'Te laat!'); this.pak(w); if (G.beurt === w.i && G.gepakt && this.bt <= 0.6) this.bt = 3; }
+      if (this.bt <= 0) { const w = this.w[G.beurt]; if (!w.s.auto) this.groep.meld(w.s, 'Te laat!'); this.pak(w); if (G.beurt === w.i && G.gepakt) this.pak(w); }
     }
     if (this.mb?.t.isConnected) { const f = klem(this.bt / this.duurBeurt(), 0, 1); this.mb.t.style.transform = `scaleX(${(this.klaar || !this.loopt ? 1 : f).toFixed(3)})`; this.mb.t.classList.toggle('kort', f < 0.3); }
     for (const w of this.w) {

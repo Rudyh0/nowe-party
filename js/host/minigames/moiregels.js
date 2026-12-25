@@ -24,9 +24,10 @@ export class Potje {
     if (stap === 2) uit.sla = (((i + this.kant) % this.n) + this.n) % this.n; this.volgende(stap); return uit;
   }
   // Pakken. Staat er nog wat open, dan pak je alles en is de volgende. Anders pak je er één; past die niet, dan ben je klaar. Nog een keer drukken is passen.
-  pak(i) {
+  // zelf: wacht altijd op de speler, ook als er niks past. Anders zou je aan het doorschuiven zien dat je niks had.
+  pak(i, zelf = false) {
     if (this.winnaar !== null || i !== this.beurt) return null; if (this.schuld) { const l = this.geef(i, this.schuld), straf = this.schuld; this.schuld = 0; this.volgende(); return { l, straf, door: true }; } if (this.gepakt) { this.volgende(); return { l: [], door: true, pas: true }; }
-    const l = this.geef(i, 1); this.gepakt = true; const door = !this.kan(i).length; if (door) this.volgende(); return { l, door };
+    const l = this.geef(i, 1); this.gepakt = true; const door = !zelf && !this.kan(i).length; if (door) this.volgende(); return { l, door };
   }
   meest(i) { const t = [0, 0, 0, 0]; for (const k of this.hand[i]) if (k.t >= 0) t[k.t]++; return t.indexOf(Math.max(...t)); }
   // Wat zou een computerspeler doen? Jokers en pestkaarten bewaart hij, tenzij de volgende bijna uit is.
