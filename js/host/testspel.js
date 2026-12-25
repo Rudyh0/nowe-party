@@ -44,7 +44,11 @@ export class TestSpel extends Spel {
 
   async speel() {
     this.groepen ??= onderdelen(await laadVragen());
-    while (true) { this.fris(); const [wie, wat] = await this.menu(); this.bezig = wat; try { await this.start(wie, wat); } finally { this.bezig = null; } }
+    while (true) {
+      this.fris(); const [wie, wat] = await this.menu(); this.bezig = wat;
+      // Gaat er in een onderdeel iets mis, dan zie je wat, en sta je daarna gewoon weer in het menu.
+      try { await this.start(wie, wat); } catch (e) { console.error(e); ui.banner('Oeps, dit onderdeel ging mis', String(e.message || e).slice(0, 90), 4); await this.klok.wacht(2.4); this.afbreken(); await new Promise(() => {}); } this.bezig = null;
+    }
   }
 
   // ------------------------------------------------------------ het menu op de telefoon
@@ -85,7 +89,7 @@ export class TestSpel extends Spel {
   async start(s, wat) {
     const [soort, id] = [wat.split(':')[0], wat.slice(wat.indexOf(':') + 1)], K = this.klok, B = this.bord; if (wat === 'lobby') { await this.app.terugNaarLobby(); return new Promise(() => {}); } this.laatst = wat; this.groep.kijk(this.zoek(wat)[1], 'Kijk naar het grote scherm.', this.zoek(wat)[2]);
     if (soort === 'mini') { const M = MINIGAMES.find((m) => m.id === id); geluid.klaarzetten(M.muziek); await this.miniSpeel(s, M); }
-    else if (soort === 'gok') await this.los(s, GOKSPELLEN.find((g) => g.id === id));
+    else if (soort === 'gok') await this.gokLos(s, GOKSPELLEN.find((g) => g.id === id));
     else if (soort === 'tegel') { const t = await this.zetOp(s, id); if (t.soort === 'neutraal') await this.eppoBij(s, [Math.random() < 0.55 ? this.grap() : T.trek('LEEG')]); else await this.tegel(s, false); }
     else if (soort === 'power') { await this.zetOp(s, 'powerup'); if (id === 'ruilen') { const l = schud(B.tegels.slice(1)); this.spelers.forEach((x, i) => { if (x !== s) x.tegel = l[i].id; }); B.schik(null, 0); } await this.powerup(s, false, id); await K.wacht(0.6); }
     else if (soort === 'op') { const t = await this.zetOp(s, 'minigame'); t.op = true; B.bouwTegels(); await this.tegel(s, false); }
@@ -104,7 +108,7 @@ export class TestSpel extends Spel {
     B.verbergFiguur(B.eppo); B.verbergFiguur(B.douwe); B.podium.visible = false; this.dichtDialoog(); ui.kaarten(null);
   }
   // Een gokspel zonder het hele verhaal van Douwe eromheen, of juist met.
-  async los(s, G) {
+  async gokLos(s, G) {
     if (!this.kaal) { await this.zetOp(s, 'pompeblad'); await this.douweTegel(s, G); return; }
     const n = 15, [winst, sp] = await this.gokSpel(s, G, n); await this.naarBord(s, () => sp.weg()); if (winst) this.geef(s, winst * n); await this.klok.wacht(1);
   }
