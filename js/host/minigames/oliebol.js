@@ -136,7 +136,8 @@ export class Oliebol extends MiniSpel {
   }
   plof(v) {
     const k = this.nr(v.x, v.z), p = V(this.wx(v.x), 0.2, this.wz(v.z)); this.cel[k] = DICHT; if (this.kratten.delete(k)) this.kistVies = true; this.wat[k] = null; const b = this.bolOp(v.x, v.z); if (b) { b.weg = true; this.bollen.splice(this.bollen.indexOf(b), 1); for (const w of this.w) w.vast.delete(b); } this.fx('beuk', { min: 0.45, v: 0.45 }); this.schud = Math.max(this.schud || 0, 0.07); this.deeltjes.spuit({ pos: p, soort: 'sneeuw', n: 10, kleur: '#fff', snel: 3.4, op: 2.4, maat: 0.28 });
-    for (const w of schud(this.w.slice()).sort((a, c) => a.levens - c.levens || a.ko - c.ko)) if (!w.uit && Math.round(w.x) === v.x && Math.round(w.z) === v.z && this.w.filter((q) => !q.uit).length > 1) { w.bes = 0; this.geraakt(w, null, true); if (!w.uit) this.vlucht(w); }   // de laatste die overblijft wordt gespaard this.rekenGevaar();
+    for (const w of schud(this.w.slice()).sort((a, c) => a.levens - c.levens || a.ko - c.ko)) if (!w.uit && Math.round(w.x) === v.x && Math.round(w.z) === v.z && this.w.filter((q) => !q.uit).length > 1) { w.bes = 0; this.geraakt(w, null, true); if (!w.uit) this.vlucht(w); }   // de laatste die overblijft wordt gespaard
+    this.rekenGevaar();
   }
   vlucht(w) { const l = []; for (let x = 0; x < this.NX; x++) for (let z = 0; z < this.NZ; z++) if (this.vrij(x, z)) l.push([x, z, Math.hypot(x - w.x, z - w.z)]); l.sort((a, b) => a[2] - b[2]); if (l[0]) { w.x = l[0][0]; w.z = l[0][1]; } else if (this.w.filter((q) => !q.uit).length > 1) { w.levens = 1; w.bes = 0; this.geraakt(w, null, true); } }
   update(dt) {
