@@ -410,6 +410,20 @@ def moi():   # MOI!: Cubaanse kroegmambo met een doordraaiende piano, conga's en
         if k%4==3: s.vul(i,[3,2][k//4],.75)
         if k==0: s.crash(i,'c',84)
     return s.maak(s.ak*4,f,-17.2)
+@bouw('oliebol')
+def oliebol():   # oliebollen: jagende ska met koper, gitaar op de tegentel en het carillon van de toren
+    s=Lied('oliebol'); K=s.o.k; bas=K(PBAS,64,114,10); gt=K(CLEAN,40,84,26); gt2=K(27,88,66,30); org=K(17,96,60,40); tpt=K(TPT,58,92,38); sax=K(TEN,74,88,36); tb=K(TBN,48,90,34); cel=K(CEL,30,84,66); bui=K(BUIS,92,74,72); glk=K(GLOCK,102,66,64); st=K(STR,64,62,58); pic=K(PICC,36,64,46); koor=K(KOOR,64,66,66); N=16
+    def f(s,i):
+        c,k=divmod(i,N); m=s.mel[k]; s.bas(i,['1.351.35','1.351.57'][k%4==3],bas,110,.6)
+        s.drums(i,{'k':['X...X...','X...X.x.'][k%2],'s':'..X...X.','h':'.x.x.x.x','o':'.......x' if k%4==3 else '........','r':'x.x.x.x.' if c==2 else '........','j':'.x.x.x.x' if c else '........','b':'x...x...' if c==1 else '........','x':'xxxxxxxx'},.9)
+        s.ritme(i,'.x.x.x.x',gt,60,84,.22,n=3); s.ritme(i,'.x.x.x.x',org,60,60,.22) if c else None
+        if c==0: s.melodie(i,m,[(tpt,0,92,.7),(sax,-1,74,.7)]); s.ritme(i,['X..X....','......X.'][k%2],tb,50,86,.3)
+        elif c==1: s.melodie(i,m,[(cel,1,96,1.1),(glk,1,62,1),(bui,0,50,1.2)]); s.pad(i,st,60,58); s.ritme(i,['x..x..x.','....x.xx'][k%2],gt2,62,60,.3)
+        else: s.melodie(i,m,[(tpt,0,94,.7),(sax,0,84,.7),(pic,1,54,.7),(glk,1,48,.9)]); s.melodie(i,m,[(tb,-1,76,.7)]); s.pad(i,koor,62,58); s.pad(i,st,60,54); s.ritme(i,['X..X..X.','X.....XX'][k%2],tb,50,90,.3)
+        if k%4==3: s.vul(i,[2,3,1,0][k//4],.95)
+        if k==0: s.crash(i,'c' if c else 'S',90)
+        if k==8: s.crash(i,'C',66)
+    return s.maak(s.ak*3,f,-17)
 if __name__=='__main__':
     kies=sys.argv[1:] or list(F); p='uit/muziek.json'; info=json.load(open(p)) if os.path.exists(p) else {}
     for n in kies: info[n]=F[n](); json.dump(info,open(p,'w'))

@@ -54,6 +54,8 @@ Langs Start komen levert 10 munten op. Het spel stopt als iemand alle rondjes he
 
 **Skischans:** voor 2 tot 12 spelers, van de VAM-berg af. Hurken, op het groene vlak loslaten, in de lucht recht blijven en vlak voor de landing nog een keer drukken voor 5 meter extra. Ook hier telt de verste van drie sprongen. Het record van beide spellen blijft bewaard op de computer van het grote scherm.
 
+**Oliebolbommen:** voor 2 tot 12 spelers, in een doolhof midden op de Grote Markt van Groningen. Leg een explosieve oliebol en ren weg. In de kratten zitten extra's: meer oliebollen, een grotere knal, schaatsen (sneller), een klomp (bollen wegschoppen) en een kerstmuts (vangt één knal op). Je hebt 2 levens. Tegen het eind vallen er van buiten naar binnen reuzenoliebollen, tot er één over is.
+
 **MOI!:** snel kaarten in het bruine café, voor 2 tot 12 spelers. Leg een kaart met hetzelfde plaatje (kerstballen, sterren, eierballen of biertjes) of hetzelfde aantal. Heb je precies dezelfde kaart, dan mag je hem er altijd tussen gooien. Bij je laatste kaart moet je op MOI! drukken, anders pak je er twee. Is na twee minuten nog niemand uit, dan wint wie de minste kaarten heeft.
 
 **Spleef:** voor 2 tot 12 spelers. Hak de sneeuwblokken onder de anderen weg. Een geraakt blok scheurt eerst en valt dan in de lava. Je hebt 3 levens.
