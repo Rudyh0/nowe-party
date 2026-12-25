@@ -1,5 +1,5 @@
 // Gedeelde basis voor de minigames.
-import { THREE, bouw, KLEUR, Lampjes, tint, klem, tussen, kies, TAU, hoekVerschil, zaadje, kerstboom, gloed, vlag, bord as neon, doek, textuur, meng, heel, schud, zacht } from '../../gedeeld/hulp.js';
+import { bordpalen, THREE, bouw, KLEUR, Lampjes, tint, klem, tussen, kies, TAU, hoekVerschil, zaadje, kerstboom, gloed, vlag, bord as neon, doek, textuur, meng, heel, schud, zacht } from '../../gedeeld/hulp.js';
 import { basisLicht } from '../../gedeeld/licht.js';
 import { Poppetje } from '../../gedeeld/poppetje.js';
 import { Toneel, sneeuwval, EASE } from '../motor.js';
@@ -18,4 +18,4 @@ export class MiniSpel extends Toneel {
   update(dt) { this.sier?.beweeg(dt); super.update(dt); }
   scorebord(html, breed = false) { ui.midden(html ? `<div class="scorebord ${breed ? 'breed' : ''}">${html}</div>` : null); }
 }
-export { zacht, THREE, bouw, KLEUR, Lampjes, tint, klem, tussen, kies, TAU, hoekVerschil, zaadje, kerstboom, gloed, vlag, neon, doek, textuur, meng, heel, schud, basisLicht, Poppetje, Toneel, sneeuwval, EASE, geluid, ui, esc, el, D, Sier };
+export { zacht, THREE, bouw, bordpalen, KLEUR, Lampjes, tint, klem, tussen, kies, TAU, hoekVerschil, zaadje, kerstboom, gloed, vlag, neon, doek, textuur, meng, heel, schud, basisLicht, Poppetje, Toneel, sneeuwval, EASE, geluid, ui, esc, el, D, Sier };

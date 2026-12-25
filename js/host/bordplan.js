@@ -26,9 +26,7 @@ export const SOORTEN = {
 };
 const LET = { n: 'neutraal', q: 'quiz', p: 'pompeblad', M: 'minigame', m: 'munt', '-': 'minmunt', u: 'powerup' };
 // Ruim een kwart van de tegels is een minigame.
-const PATROON = { hoofd: 'mMnqMpmuM-MqMpnuMmq-MpMmnMu-pMmqMpMuM-pqMmpuMqm-Mpm', brug: 'pMum-pMqmpM-uM', ijs: 'uMqpMmu-M' };
-
-const AANTAL = { hoofd: 51, brug: 14, ijs: 9 };   // vaste aantallen tegels: ongeveer één per 2,95 meter
+const PATROON = { hoofd: 'mMnqMpuMmqnpnMmq-MpMmnMu-MmqMpuM-pqMmpMu-mpM', brug: 'pMum-pMqmpM-uM', ijs: 'MqpMmuMm' };
 
 // ---------------------------------------------------------------- vormen
 export function omtrek(p, n = 72) {   // gladde omtrek van een plateau, tegen de klok in
@@ -49,17 +47,27 @@ function route(punten, dicht, extra) {
      if (y0 > y1) while (i < b - 6 && i <= N && op(i)) { H[i] = y0; a = i; i++; } else if (y1 > y0) while (b - 1 > i + 6 && b - 1 <= N && op(b - 1)) { b--; H[b] = y1; }
     for (let k = i; k < b && k <= N; k++) { const t = (k - a) / (b - a); H[k] = y0 + (y1 - y0) * t + (extra?.boog && b - a > 40 ? Math.sin(t * Math.PI) * extra.boog : 0); } stukken.push({ a: a / N, b: Math.min(N, b) / N, y0, y1 }); i = b; }
   P.forEach((q, k) => { q.y = H[k]; }); if (dicht) P.pop();
-  const R = new THREE.CatmullRomCurve3(P, dicht, 'centripetal'); R.arcLengthDivisions = 2400; return { curve: R, stukken };
+  const R = new THREE.CatmullRomCurve3(P, dicht, 'centripetal'); R.arcLengthDivisions = 2400;
+  // Een trap is langer dan zijn plattegrond, dus begin en eind rekenen we om naar de afstand langs de route zelf.
+  const len = R.getLengths(2400), uit = (t) => { const k = Math.min(1, t) * 2400, j = Math.min(2399, Math.floor(k)); return (len[j] + (len[j + 1] - len[j]) * (k - j)) / len[2400]; }; for (const q of stukken) { q.a = uit(q.a); q.b = uit(q.b); }
+  return { curve: R, stukken };
 }
-// Tegels gelijk over de route verdelen. Ligt er een half onder de rand van een hoger eiland, dan schuift hij een stukje op.
-// Op een trap staat een tegel op een voetstuk dat net boven de hoogste tree uitkomt, anders steken de treden erdoorheen.
-function zetTegels(curve, f, dicht) {
+// Op een trap ligt nooit een tegel. Elk vlak stuk tussen twee trappen wordt van trap tot trap netjes gelijk gevuld, ongeveer één per 2,95 meter.
+const VRIJ = 1.3;   // zoveel ruimte houdt het midden van een tegel tot de eerste tree
+function verdeel(L, trappen, dicht) {   // geeft de plekken in meters langs de route
+  const uit = [], vul = (a, b, na = 0) => { const n = Math.max(0, Math.round((b - a) / AFSTAND + 0.22)); if (!n && b >= a) uit.push((a + b) / 2); for (let i = na; n && i <= n; i++) uit.push(a + (b - a) * i / n); }, t = trappen;
+  if (dicht) { uit.push(0); vul(0, t[0][0] - VRIJ, 1); for (let i = 1; i < t.length; i++) vul(t[i - 1][1] + VRIJ, t[i][0] - VRIJ); const a = t.at(-1)[1] + VRIJ, n = Math.round((L - a) / AFSTAND + 0.22); for (let i = 0; i < n; i++) uit.push(a + (L - a) * i / n); return uit; }
+  const EIND = 2.7; let van = EIND; for (const [a, b] of [...t, [L - EIND + VRIJ, L]]) { if (a - VRIJ >= van) vul(van, a - VRIJ); van = Math.max(van, b + VRIJ); } return uit;
+}
+// Ligt er een tegel half onder de rand van een hoger eiland, dan schuift hij een stukje op. trappen: [van, tot] in meters.
+function zetTegels(curve, f, dicht, trappen = []) {
   const L = curve.getLength(), op = (q) => curve.getPointAt(dicht ? (q + 1) % 1 : Math.max(0, Math.min(1, q))); const onder = (p) => { let n = 0; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, x = p.x + Math.cos(a) * 1.12, z = p.z + Math.sin(a) * 1.12; if (PLATEAUS.some((e) => e.y > p.y + 0.12 && e.y < p.y + 3.4 && binnen(e, x, z))) n++; } return n; };
-  // Alle tegels tegelijk op hun plek leggen: zo dicht mogelijk bij de gelijke verdeling, nooit onder een rand en nooit tegen elkaar aan.
-  const M = 17, stap = 0.1, dic = 2.45, K = 2 * M + 1, P = f.map((q) => Array.from({ length: K }, (_, k) => { const s = (k - M) * stap, p = op(q + s / L); return { q: q + s / L, p, w: onder(p) * 4 + s * s * 1.4 }; })), kost = [], van = []; const D = (a, b) => Math.hypot(a.p.x - b.p.x, a.p.z - b.p.z);
+  const diep = (m) => Math.max(0, ...trappen.map(([a, b]) => Math.min(m - (a - VRIJ), b + VRIJ - m)));   // hoe ver ligt dit punt op een trap?
+  // Alle tegels tegelijk op hun plek leggen: zo dicht mogelijk bij de gelijke verdeling, nooit onder een rand, nooit op een trap en nooit tegen elkaar aan.
+  const M = 17, stap = 0.1, dic = 2.45, K = 2 * M + 1, P = f.map((q) => Array.from({ length: K }, (_, k) => { const s = (k - M) * stap, p = op(q + s / L); return { q: q + s / L, p, w: onder(p) * 4 + s * s * 1.4 + diep(q * L + s) * 90 }; })), kost = [], van = []; const D = (a, b) => Math.hypot(a.p.x - b.p.x, a.p.z - b.p.z);
   for (let i = 0; i < f.length; i++) { kost.push([]); van.push([]); for (let k = 0; k < K; k++) { const c = P[i][k]; let m = 0, v = -1; if (i) { m = 1e9; for (let h = 0; h < K; h++) { const w = kost[i - 1][h] + Math.max(0, dic - D(P[i - 1][h], c)) * 60; if (w < m) { m = w; v = h; } } } const vast = dicht && !i && k !== M ? 1e6 : 0, sluit = dicht && i === f.length - 1 ? Math.max(0, dic - D(c, P[0][M])) * 60 : 0; kost[i][k] = m + c.w + vast + sluit; van[i][k] = v; } }
   const uit = []; let k = kost.at(-1).indexOf(Math.min(...kost.at(-1))); for (let i = f.length - 1; i >= 0; i--) { uit[i] = P[i][k].q; k = van[i][k]; }
-  return uit.map((q) => { const p = op(q).clone(); let h = p.y; for (const s of [-1.45, -1.12, -0.8, 0.8, 1.12, 1.45]) h = Math.max(h, op(q + s / L).y - Math.max(0, Math.abs(s) - 1.12) * 0.35); p.hef = 0; if (h - p.y > 0.1) { p.hef = h + 0.06 - p.y; p.y += p.hef; } return p; });
+  return uit.map((q) => Object.assign(op(q).clone(), { f: q }));
 }
 
 let plan = null;
@@ -67,18 +75,20 @@ export function maakPlan() {   // geeft elke keer verse tegels (rampen husselen 
   plan ??= reken(); return { ...plan, tegels: plan.tegels.map((t) => ({ ...t, pos: t.pos.clone(), volg: t.volg.slice() })) };
 }
 function reken() {
-  const tegels = [], h = route(HOOFD, true), curve = h.curve, n = AANTAL.hoofd;
-  zetTegels(curve, Array.from({ length: n }, (_, i) => i / n), true).forEach((pos, i) => tegels.push({ id: i, pos, hef: pos.hef, soort: i ? LET[PATROON.hoofd[(i - 1) % PATROON.hoofd.length]] : 'start', volg: [(i + 1) % n], pad: 'hoofd' }));
+  const tegels = [], h = route(HOOFD, true), curve = h.curve, trap = (st, L) => st.map((q) => [q.a * L, q.b * L]), LH = curve.getLength(), th = trap(h.stukken, LH), rond = zetTegels(curve, verdeel(LH, th, true).map((m) => m / LH), true, th), n = rond.length;
+  rond.forEach((pos, i) => tegels.push({ id: i, pos, f: pos.f, soort: i ? LET[PATROON.hoofd[(i - 1) % PATROON.hoofd.length]] : 'start', volg: [(i + 1) % n], pad: 'hoofd' }));
   const bij = (x, z) => tegels.slice(0, n).reduce((b, t) => (Math.hypot(t.pos.x - x, t.pos.z - z) < Math.hypot(b.pos.x - x, b.pos.z - z) ? t : b)).id;
   const curves = [{ naam: 'hoofd', curve, stukken: h.stukken }];
   for (const [naam, pt, extra] of [['brug', BRUG, { over: ['meer'], boog: 1.1 }], ['ijs', IJS, {}]]) {
-    const a = bij(...pt[0]), b = bij(...pt[pt.length - 1]), A = tegels[a].pos, B = tegels[b].pos; const r = route([[A.x, A.z], ...pt.slice(1, -1), [B.x, B.z]], false, { ...extra, van: A.y, naar: B.y }), c = r.curve, L = c.getLength(), rand = 3.35, k = AANTAL[naam], plek = zetTegels(c, Array.from({ length: k }, (_, i) => (rand + (L - 2 * rand) * i / (k - 1)) / L), false); let vorig = a;
-    for (let i = 1; i <= k; i++) { const id = tegels.length; tegels.push({ id, pos: plek[i - 1], hef: plek[i - 1].hef, soort: LET[PATROON[naam][(i - 1) % PATROON[naam].length]], volg: [], pad: naam }); if (i === 1) { tegels[a].volg.push(id); tegels[a].splitsing = naam; } else tegels[vorig].volg = [id]; vorig = id; } tegels[vorig].volg = [b]; curves.push({ naam, curve: c, stukken: r.stukken, van: a, naar: b });
+    const a = bij(...pt[0]), b = bij(...pt[pt.length - 1]), A = tegels[a].pos, B = tegels[b].pos; const r = route([[A.x, A.z], ...pt.slice(1, -1), [B.x, B.z]], false, { ...extra, van: A.y, naar: B.y }), c = r.curve, L = c.getLength(), tr = trap(r.stukken, L), plek = naam === 'brug' ? zetTegels(c, Array.from({ length: 14 }, (_, i) => (3.35 + (L - 6.7) * i / 13) / L), false) : zetTegels(c, verdeel(L, tr, false).map((m) => m / L), false, tr).filter((p) => !tegels.slice(0, n).some((t) => Math.abs(t.pos.y - p.y) < 1 && Math.hypot(t.pos.x - p.x, t.pos.z - p.z) < 2.4)), k = plek.length; let vorig = a;
+    for (let i = 1; i <= k; i++) { const id = tegels.length; tegels.push({ id, pos: plek[i - 1], f: plek[i - 1].f, soort: LET[PATROON[naam][(i - 1) % PATROON[naam].length]], volg: [], pad: naam }); if (i === 1) { tegels[a].volg.push(id); tegels[a].splitsing = naam; } else tegels[vorig].volg = [id]; vorig = id; } tegels[vorig].volg = [b]; curves.push({ naam, curve: c, stukken: r.stukken, van: a, naar: b });
   }
   // een splitsing mag geen lastige tegel zijn, want daar loop je vaak langs
   for (const t of tegels) if (t.splitsing) t.soort = 'neutraal';
   const richting = (id) => { const t = tegels[id], q = tegels[t.volg[0]]; return Math.atan2(q.pos.x - t.pos.x, q.pos.z - t.pos.z); };
-  return { tegels, curves, n, richting };
+  // De weg van tegel naar tegel over de route, zodat je op een trap de treden volgt. Geeft een punt bij u (0 tot 1) en de lengte.
+  const weg = (van, naar) => { const a = tegels[van], b = tegels[naar], pad = b.pad !== 'hoofd' ? b.pad : a.pad, c = curves.find((q) => q.naam === pad).curve, fa = a.pad === pad ? a.f : 0; let fb = b.pad === pad ? b.f : 1; if (pad === 'hoofd' && fb < fa) fb += 1; return { lengte: (fb - fa) * c.getLength(), punt: (u) => { const f = fa + (fb - fa) * u; return c.getPointAt(pad === 'hoofd' ? f % 1 : Math.min(1, f)); } }; };
+  return { tegels, curves, n, richting, weg };
 }
 export const SPLITS = {
   brug: [{ naam: 'Door de Stad', sub: 'Lang, langs de Poelestraat en Douwe', ic: 'rechts' }, { naam: 'Over de hangbrug', sub: 'Kort, maar vol pompeblêden', ic: 'links' }],

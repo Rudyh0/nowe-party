@@ -63,7 +63,7 @@ export class Lobby extends Toneel {
       kerstboom(b, 5.4, { x: 13.1, z: 5.6 }, L, 2); kerstboom(b, 4.6, { x: -14.0, z: 7.6 }, L, 3); kerstboom(b, 5.0, { x: -14.2, z: -8.8 }, L, 4); kerstboom(b, 5.0, { x: 14.3, z: -9.0 }, L, 5); kerstboom(b, 3.4, { x: -6.6, z: -9.9 }, L, 6); kerstboom(b, 3.4, { x: 6.6, z: -9.9 }, L, 7);
       D.palm(b, -17.2, -3, 5.5, L); D.palm(b, 17, -4, 6, L); D.palm(b, 17.5, 5, 5, L); D.palm(b, -17.8, 5, 5.4, L);
     }));
-    L.rand(9.4, 6.2, -10.0, 0.5, [KLEUR.goud, KLEUR.rood], { y: 4.0, maat: 0.5 }); L.lijn([[-4.6, 0.78, -7.42], [4.6, 0.78, -7.42]], 0.42, '#fff2c0', { soort: 'loop', snel: 1.5, maat: 0.42 });
+    L.rand(9.4, 6.2, -10.0, 0.5, [KLEUR.goud, KLEUR.rood], { y: 4.0, maat: 0.5 }); L.lijn([[-4.6, 0.78, -7.42], [4.6, 0.78, -7.42]], 0.42, '#fff2c0', { soort: 'loop', snel: 1.5, maat: 0.42, richt: 'voor' });
     for (const z of [-11, 10]) L.lijn([[-15.6, 0.22, z], [15.6, 0.22, z]], 0.8, [KLEUR.goud, KLEUR.rood, '#3fd27f'], { soort: 'knipper', snel: 3, maat: 0.4 }); for (const x of [-15.6, 15.6]) L.lijn([[x, 0.22, -11], [x, 0.22, 10]], 0.8, [KLEUR.goud, KLEUR.rood, '#3fd27f'], { soort: 'knipper', snel: 3, maat: 0.4 });
     // slingers boven de zaal
     for (const [a, b] of [[[-14, 7.5, -9], [0, 8.4, 1]], [[14, 7.5, -9], [0, 8.4, 1]], [[-15, 6.5, 7], [0, 8.4, 1]], [[15, 6.5, 7], [0, 8.4, 1]]]) L.lijn([a, b], 0.7, [KLEUR.goud, KLEUR.rood, '#4fc3ff', '#7dffa0'], { soort: 'twinkel', snel: 1.4, maat: 0.5, zak: 1.9 });

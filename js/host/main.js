@@ -10,13 +10,14 @@ import { icoon } from '../gedeeld/iconen.js';
 import { MAX_SPELERS } from '../gedeeld/hulp.js';
 import { houdWakker, wakker } from '../gedeeld/wakker.js';
 import { REGELS, standaardRegels, schatDuur } from './regels.js';
+import { lampsnoer } from './lampsnoer.js';
 import { Spel } from './spel.js';
 import { pauzemuziek } from './pauzemuziek.js';
 
 class App {
   constructor() {
     this.motor = new Motor($('doek')); this.klok = this.motor.klok; ui.klok = this.klok; this.groep = new Groep(this.klok); this.dialoog = new Dialoog(this.klok, this.groep); this.fase = 'titel'; this.qrZicht = false; try { this.potjes = Number(localStorage.getItem('nowe-potjes')) || 0; } catch { this.potjes = 0; }
-    this.regels = standaardRegels(); this.luisteraars(); this.knoppen(); this.titel(); houdWakker(); pauzemuziek.begin(); this.motor.elk.push((dt) => { ui.losOp(dt); for (const s of this.groep.lijst) s.glij(dt); });
+    this.regels = standaardRegels(); this.luisteraars(); this.knoppen(); this.titel(); houdWakker(); lampsnoer(document.querySelector('.lamprand')); pauzemuziek.begin(); this.motor.elk.push((dt) => { ui.losOp(dt); for (const s of this.groep.lijst) s.glij(dt); });
   }
 
   luisteraars() {

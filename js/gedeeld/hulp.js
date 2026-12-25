@@ -230,6 +230,13 @@ export class Bouwer {
 }
 
 export function bouw(fn, o) { const b = new Bouwer(); fn(b); return b.maak(o); }
+// twee palen met dwarsbalken achter een bord, zodat het ergens aan vastzit in plaats van zweeft. grond: waar de palen beginnen
+export function bordpalen(b, { x = 0, y, z, breed, hoog, grond = 0, k = KLEUR.goud, dik = 0.13, hoekig = false, laag = 'glans' }) {
+  const top = y + hoog / 2 + 0.28, h = top - grond, q = breed * 0.38, zp = z - dik * 1.9 - 0.05;
+  for (const s of [-1, 1]) { if (hoekig) b.doos(dik * 2, h, dik * 2, k, { x: x + s * q, y: grond + h / 2, z: zp, r: 0.02 }); else { b.cil(dik, dik * 1.15, h, k, { x: x + s * q, y: grond + h / 2, z: zp, laag }); b.bol(dik * 1.7, k, { x: x + s * q, y: top + dik, z: zp, laag }); } }
+  b.doos(breed * 0.975, hoog * 0.9, 0.04, tint(k, -0.45), { x, y, z: z - 0.03, r: 0.02 });
+  for (const s of [-1, 1]) b.doos(breed * 0.92, dik * 1.1, dik * 0.9, tint(k, -0.18), { x, y: y + s * hoog * 0.3, z: z - dik * 0.45 - 0.05, r: 0.02 });
+}
 
 // Alles van een groep opruimen (behalve gedeelde materialen).
 export function ruimOp(obj) {
@@ -363,66 +370,115 @@ export function bord(tekst, o = {}) {
 
 // ---------------------------------------------------------------- lampjes: duizenden knipperende lampjes in één tekenopdracht
 
+// Hoe fel een lampje op dit moment brandt (soort: 0 aan, 1 knipper, 2 loop, 3 twinkel). Peertje en gloed gebruiken dezelfde formule.
+const LAMP_FEL = `
+float fel_(vec4 i, float tijd){
+  if (i.y < 0.5) return 1.0;
+  if (i.y < 1.5) return 0.32 + 0.68 * smoothstep(-0.25, 0.25, sin(tijd * i.z + i.x * 6.2831));
+  if (i.y < 2.5) return 0.22 + 0.78 * smoothstep(0.55, 0.95, fract(i.x - tijd * i.z));
+  return 0.35 + 0.65 * pow(abs(sin(tijd * i.z + i.x * 37.0)), 6.0);
+}`;
+// De zachte gloed om een lamp heen.
 const LAMP_VS = `
 attribute vec3 lampKleur; attribute vec4 lampInfo; uniform float tijd; uniform float schaal; uniform float feest;
 varying vec3 vK; varying float vF;
+${LAMP_FEL}
 void main(){
-  float f; float p = lampInfo.x; float soort = lampInfo.y; float sn = lampInfo.z;
-  if (soort < 0.5) f = 1.0;
-  else if (soort < 1.5) f = 0.32 + 0.68 * smoothstep(-0.25, 0.25, sin(tijd * sn + p * 6.2831));
-  else if (soort < 2.5) f = 0.22 + 0.78 * smoothstep(0.55, 0.95, fract(p - tijd * sn));
-  else f = 0.35 + 0.65 * pow(abs(sin(tijd * sn + p * 37.0)), 6.0);
-  vF = f * mix(1.0, 1.35, feest); vK = lampKleur;
+  float f = fel_(lampInfo, tijd); vF = f * mix(1.0, 1.35, feest); vK = lampKleur;
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = clamp(lampInfo.w * (0.75 + 0.35 * f) * schaal / max(0.1, -mv.z), 1.5, 220.0);
+  gl_PointSize = clamp(lampInfo.w * (0.75 + 0.35 * f) * schaal / max(0.1, -mv.z), 1.5, 260.0);
 }`;
 const LAMP_FS = `
 varying vec3 vK; varying float vF;
 void main(){
   float d = length(gl_PointCoord - 0.5) * 2.0; if (d > 1.0) discard;
-  float kern = smoothstep(0.34, 0.2, d); float halo = pow(1.0 - d, 2.4);
-  vec3 k = vK * halo * 0.62 * vF + mix(vK, vec3(1.0), 0.72) * kern * vF;
-  gl_FragColor = vec4(k, (halo * 0.62 + kern) * vF);
+  float halo = pow(1.0 - d, 2.6), hart = pow(1.0 - d, 7.0);
+  gl_FragColor = vec4(mix(vK, vec3(1.0), hart * 0.45), (halo * 0.5 + hart * 0.35) * vF);
   #include <colorspace_fragment>
+}`;
+// Het peertje zelf: gekleurd glas met een gloeidraad erin, en een groene fitting. Ook als hij uit staat zie je hem hangen.
+const PEER_VS = `
+attribute vec3 lampKleur, lampPlek, lampRicht; attribute vec4 lampInfo; attribute float deel; uniform float tijd, feest;
+varying vec3 vK, vN, vZ; varying float vF, vD, vH;
+#include <fog_pars_vertex>
+${LAMP_FEL}
+void main(){
+  vec3 y = normalize(lampRicht), x = normalize(cross(abs(y.y) > 0.9 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0), y)), z = cross(x, y); mat3 m = mat3(x, y, z);
+  float f = fel_(lampInfo, tijd); vF = mix(lampInfo.y > 2.5 ? 0.62 : 0.22, 1.0, smoothstep(0.24, 0.95, f)) * mix(1.0, 1.15, feest); vK = lampKleur; vD = deel; vH = position.y;
+  vec4 mvPosition = modelViewMatrix * vec4(lampPlek + m * position * lampInfo.w, 1.0); vN = normalize(normalMatrix * (m * normal)); vZ = -mvPosition.xyz;
+  gl_Position = projectionMatrix * mvPosition;
+  #include <fog_vertex>
+}`;
+const PEER_FS = `
+varying vec3 vK, vN, vZ; varying float vF, vD, vH; uniform float merk_;
+#include <common>
+#include <fog_pars_fragment>
+void main(){
+  vec3 n = normalize(vN), v = normalize(vZ), l = normalize(vec3(0.35, 0.75, 0.55)); float nv = max(dot(n, v), 0.0), dif = 0.45 + 0.55 * max(dot(n, l), 0.0), gl = pow(max(dot(n, normalize(l + v)), 0.0), 46.0); vec3 k; float a = 1.0;
+  if (vD > 0.5) { k = mix(vec3(0.012, 0.075, 0.032), vK * 0.35, 0.10 + 0.25 * vF * smoothstep(0.1, 0.3, vH)) * dif * 1.5 + gl * 0.16; }
+  else {
+    float grijs = dot(vK, vec3(0.3, 0.59, 0.11)); vec3 glas = mix(vK, vec3(grijs), -0.12) * (0.20 + 0.34 * dif) + pow(1.0 - nv, 3.0) * 0.16;   // uit: gekleurd glas in het licht
+    float kern = pow(nv, 2.2) * smoothstep(1.02, 0.62, abs(vH - 0.58) + 0.42); vec3 aan = mix(vK * (0.72 + 0.3 * nv), vec3(1.0, 0.97, 0.90), kern * 0.72);
+    k = mix(glas, aan * 1.08, clamp(vF, 0.0, 1.0)) + gl * (0.75 - 0.35 * vF); a = 1.0 - merk_ * clamp(vF, 0.0, 1.0) * 0.75;
+  }
+  gl_FragColor = vec4(k, a);
+  #include <colorspace_fragment>
+  #include <fog_fragment>
 }`;
 export const lampUniform = { tijd: { value: 0 }, schaal: { value: 800 }, feest: { value: 0 } };
 // Optellend licht dat ook het merkje voor de nabewerking zet.
 export const PLUS = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
 const lampMat = new THREE.ShaderMaterial({ vertexShader: LAMP_VS, fragmentShader: LAMP_FS, uniforms: lampUniform, transparent: true, depthWrite: false, ...PLUS });
-lampMat.userData.gedeeld = true;
+const peerMat = new THREE.ShaderMaterial({ vertexShader: PEER_VS, fragmentShader: PEER_FS, fog: true, uniforms: { ...lampUniform, merk_: sfeer.merk_, fogColor: { value: new THREE.Color() }, fogNear: { value: 1 }, fogFar: { value: 1000 } } });
+const snoerMat = new THREE.MeshLambertMaterial({ color: '#12492b' });
+for (const m of [lampMat, peerMat, snoerMat]) m.userData.gedeeld = true;
+// Vorm van een klassiek kerstlampje, 1 hoog: fitting onderin, puntig peertje erbovenop.
+let _peer = null;
+function peerVorm() {
+  if (_peer) return _peer; const N = 8, pos = [], nor = [], deel = [], idx = [];
+  const draai = (pr, d) => { const o = pos.length / 3; pr.forEach(([r, y], i) => { const a = pr[Math.max(0, i - 1)], b = pr[Math.min(pr.length - 1, i + 1)], dy = b[1] - a[1], dr = b[0] - a[0], q = Math.hypot(dy, dr) || 1; for (let j = 0; j <= N; j++) { const h = j / N * TAU, c = Math.cos(h), s = Math.sin(h); pos.push(c * r, y, s * r); nor.push(c * dy / q, -dr / q, s * dy / q); deel.push(d); } }); for (let i = 0; i < pr.length - 1; i++) for (let j = 0; j < N; j++) { const a = o + i * (N + 1) + j, b = a + N + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); } };
+  draai([[0.12, -0.02], [0.15, 0.02], [0.15, 0.28]], 1); draai([[0.13, 0.26], [0.235, 0.4], [0.25, 0.54], [0.19, 0.74], [0.09, 0.92], [0, 1.0]], 0);
+  return (_peer = { pos: new THREE.Float32BufferAttribute(pos, 3), nor: new THREE.Float32BufferAttribute(nor, 3), deel: new THREE.Float32BufferAttribute(deel, 1), idx });
+}
+const RICHT = { op: [0, 1, 0], neer: [0, -1, 0], voor: [0, 0.35, 1] };
 
 export class Lampjes {
-  constructor() { this.p = []; this.k = []; this.i = []; }
-  // soort: 'aan' | 'knipper' | 'loop' | 'twinkel'
+  constructor() { this.p = []; this.k = []; this.i = []; this.d = []; this.s = []; }
+  // soort: 'aan' | 'knipper' | 'loop' | 'twinkel'. richt: 'op' | 'neer' | 'voor' of een richting [x, y, z]
   lamp(x, y, z, k = KLEUR.goud, o = {}) {
-    const c = kleur(k); this.p.push(x, y, z); this.k.push(c.r, c.g, c.b);
-    this.i.push(o.fase ?? Math.random(), { aan: 0, knipper: 1, loop: 2, twinkel: 3 }[o.soort || 'aan'], o.snel ?? 3, o.maat ?? 0.42);
+    const c = kleur(k), d = typeof o.richt === 'string' ? RICHT[o.richt] : o.richt || RICHT.op, t = o.scheef ?? 0.22; this.p.push(x, y, z); this.k.push(c.r, c.g, c.b);
+    this.i.push(o.fase ?? Math.random(), { aan: 0, knipper: 1, loop: 2, twinkel: 3 }[o.soort || 'aan'], o.snel ?? 3, o.maat ?? 0.42); this.d.push(d[0] + (Math.random() - 0.5) * t, d[1], d[2] + (Math.random() - 0.5) * t);
     return this;
   }
+  snoer(punten, zak = 0.05) { for (let i = 1; i < punten.length; i++) this.s.push([punten[i - 1], punten[i], zak]); return this; }   // groen draadje van lampje naar lampje
   lijn(punten, afstand, kleuren, o = {}) {   // lampjes langs een lijn (lijst Vector3 of [x,y,z])
     const P = punten.map((p) => (p.isVector3 ? p : new THREE.Vector3(...p)));
     const ks = Array.isArray(kleuren) ? kleuren : [kleuren];
-    let n = 0, rest = 0; const v = new THREE.Vector3();
-    const zak = o.zak || 0;
+    let n = 0, rest = 0; const v = new THREE.Vector3(), zak = o.zak || 0, rij = [];
+    // een gesloten lijst om een bord: lampjes wijzen naar buiten. Een slinger hangt naar beneden, de rest staat rechtop.
+    const plat = P.length > 3 && P[0].distanceTo(P.at(-1)) < 0.01 && P.every((p) => Math.abs(p.z - P[0].z) < 0.01), mid = plat ? P.slice(1).reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(P.length - 1) : null, std = o.richt || (zak || o.soort === 'twinkel' ? 'neer' : 'op');
     for (let i = 1; i < P.length; i++) {
       const L = P[i].distanceTo(P[i - 1]);
       let d = rest;
       for (; d <= L; d += afstand) {
-        const f = L ? d / L : 0; v.lerpVectors(P[i - 1], P[i], f);
-        this.lamp(v.x, v.y - Math.sin(f * Math.PI) * zak, v.z, ks[n % ks.length], { ...o, fase: o.fase ?? (n % (o.per || 6)) / (o.per || 6) }); n++;
+        const f = L ? d / L : 0; v.lerpVectors(P[i - 1], P[i], f); v.y -= Math.sin(f * Math.PI) * zak; let ri = std;
+        if (plat && !o.richt) { const dx = P[i].x - P[i - 1].x, dy = P[i].y - P[i - 1].y, q = Math.hypot(dx, dy) || 1, b = (v.x - mid.x) * dy - (v.y - mid.y) * dx >= 0 ? 1 : -1; ri = [dy / q * b, -dx / q * b, 0.45]; }
+        this.lamp(v.x, v.y, v.z, ks[n % ks.length], { ...o, richt: ri, fase: o.fase ?? (n % (o.per || 6)) / (o.per || 6) }); rij.push(v.clone()); n++;
       }
       rest = d - L;
     }
+    if (plat && rij.length) rij.push(rij[0]); if (o.draad !== false && (o.maat ?? 1) >= 0.05) this.snoer(rij, std === 'neer' ? afstand * 0.13 : afstand * 0.05);
     return this;
   }
   ring(cx, cy, cz, r, n, kleuren, o = {}) {
-    const ks = Array.isArray(kleuren) ? kleuren : [kleuren];
+    const ks = Array.isArray(kleuren) ? kleuren : [kleuren], rij = [];
     for (let i = 0; i < n; i++) {
-      const a = i / n * TAU, c = Math.cos(a) * r, s = Math.sin(a) * r;
-      const p = o.vlak === 'xy' ? [cx + c, cy + s, cz] : o.vlak === 'zy' ? [cx, cy + s, cz + c] : [cx + c, cy, cz + s];
-      this.lamp(p[0], p[1], p[2], ks[i % ks.length], { ...o, fase: o.fase ?? (i % (o.per || 6)) / (o.per || 6) });
+      const a = i / n * TAU, c = Math.cos(a), s = Math.sin(a), R = (b, d) => (o.vlak === 'xy' ? [c * b, s * b, d] : o.vlak === 'zy' ? [d, s * b, c * b] : [c * b * 0.45, 1, s * b * 0.45]);
+      const p = o.vlak === 'xy' ? [cx + c * r, cy + s * r, cz] : o.vlak === 'zy' ? [cx, cy + s * r, cz + c * r] : [cx + c * r, cy, cz + s * r];
+      this.lamp(p[0], p[1], p[2], ks[i % ks.length], { ...o, richt: o.richt || R(1, 0.3), fase: o.fase ?? (i % (o.per || 6)) / (o.per || 6) }); rij.push(new THREE.Vector3(...p));
     }
+    rij.push(rij[0]); if (o.draad !== false) this.snoer(rij, 0.01);
     return this;
   }
   rand(w, h, z, afstand, kleuren, o = {}) {  // lijst van lampjes om een bord heen, midden op (x, y)
@@ -430,12 +486,22 @@ export class Lampjes {
     return this.lijn([[x - a, y - b, z], [x + a, y - b, z], [x + a, y + b, z], [x - a, y + b, z], [x - a, y - b, z]], afstand, kleuren, { soort: 'loop', snel: 1, ...o });
   }
   maak() {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
-    g.setAttribute('lampKleur', new THREE.Float32BufferAttribute(this.k, 3));
-    g.setAttribute('lampInfo', new THREE.Float32BufferAttribute(this.i, 4));
-    const m = new THREE.Points(g, lampMat); m.renderOrder = 5;
-    return m;
+    const G = new THREE.Group(), n = this.p.length / 3, peer = [], licht = []; G.userData.vrij = G.userData.geenContact = true;
+    for (let i = 0; i < n; i++) { const m = this.i[i * 4 + 3]; if (m < 0.05) continue; if (m < 0.8) peer.push(i); licht.push(i); }   // de grote zijn lantaarns en schijnwerpers: alleen gloed
+    const pak = (bron, l, k, f) => { const u = new Float32Array(l.length * k); l.forEach((q, j) => { for (let e = 0; e < k; e++) u[j * k + e] = bron[q * k + e]; if (f) f(u, j, q); }); return u; };
+    const lang = (m) => Math.min(0.3, 0.05 + m * 0.42), hart = (u, j, q) => { const m = this.i[q * 4 + 3]; if (m >= 0.8) return; const d = this.d, L = Math.hypot(d[q * 3], d[q * 3 + 1], d[q * 3 + 2]) || 1; for (let e = 0; e < 3; e++) u[j * 3 + e] += d[q * 3 + e] / L * lang(m) * 0.58; };   // de gloed zit midden in het peertje
+    if (licht.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pak(this.p, licht, 3, hart), 3)); g.setAttribute('lampKleur', new THREE.BufferAttribute(pak(this.k, licht, 3), 3)); g.setAttribute('lampInfo', new THREE.BufferAttribute(pak(this.i, licht, 4), 4)); const m = new THREE.Points(g, lampMat); m.renderOrder = 5; G.add(m); }
+    if (peer.length) {
+      const v = peerVorm(), g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', v.pos); g.setAttribute('normal', v.nor); g.setAttribute('deel', v.deel); g.setIndex(v.idx); g.instanceCount = peer.length; const at = (naam, a, k) => g.setAttribute(naam, new THREE.InstancedBufferAttribute(a, k));
+      at('lampPlek', pak(this.p, peer, 3), 3); at('lampRicht', pak(this.d, peer, 3), 3); at('lampKleur', pak(this.k, peer, 3), 3); at('lampInfo', pak(this.i, peer, 4, (u, j, q) => { u[j * 4 + 3] = lang(this.i[q * 4 + 3]); }), 4);
+      const b = new THREE.Box3().setFromArray(this.p); g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 0.5; const m = new THREE.Mesh(g, peerMat); m.raycast = () => {}; G.add(m);
+    }
+    if (this.s.length) {   // de snoertjes: drie kanten is dun genoeg
+      const pos = [], nor = [], idx = [], D = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), q = new THREE.Vector3(), r = 0.013;
+      for (const [a, b, zak] of this.s) { D.subVectors(b, a); if (D.lengthSq() < 1e-6) continue; D.normalize(); X.set(0, 1, 0); if (Math.abs(D.y) > 0.9) X.set(1, 0, 0); X.cross(D).normalize(); Y.crossVectors(D, X); const o = pos.length / 3; for (let i = 0; i < 3; i++) { q.lerpVectors(a, b, i / 2); if (i === 1) q.y -= zak; for (let j = 0; j < 3; j++) { const h = j / 3 * TAU, c = Math.cos(h), s = Math.sin(h), nx = X.x * c + Y.x * s, ny = X.y * c + Y.y * s, nz = X.z * c + Y.z * s; pos.push(q.x + nx * r, q.y + ny * r, q.z + nz * r); nor.push(nx, ny, nz); } } for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) { const e = o + i * 3 + j, f = o + i * 3 + (j + 1) % 3; idx.push(e, f, e + 3, f, f + 3, e + 3); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); const m = new THREE.Mesh(g, snoerMat); m.raycast = () => {}; G.add(m);
+    }
+    return G;
   }
 }
 
@@ -452,7 +518,7 @@ export function kerstboom(b, h = 3, o = {}, lampen = null, zaad = 1) {
     if (o.sneeuw !== false) b.kegel(br * 0.62, hh * 0.46, KLEUR.sneeuw, { x, y: y + h * (0.16 + f * 0.72) + hh * 0.78, z, seg: 10, ry: i + 0.4 });
     if (lampen) {
       const n = Math.max(5, Math.round(12 * (1 - f * 0.7)));
-      for (let j = 0; j < n; j++) { const a = (j + r() * 0.5) / n * TAU; lampen.lamp(x + Math.cos(a) * br * 0.96, y + h * (0.17 + f * 0.72) + r() * 0.05 * h, z + Math.sin(a) * br * 0.96, [KLEUR.goud, KLEUR.rood, '#4fc3ff', '#7dffa0', KLEUR.roze][j % 5], { soort: 'twinkel', snel: 1.5 + r() * 2, maat: 0.1 * h + 0.12 }); }
+      const rij = []; for (let j = 0; j < n; j++) { const a = (j + r() * 0.5) / n * TAU, p = new THREE.Vector3(x + Math.cos(a) * br * 0.96, y + h * (0.17 + f * 0.72) + r() * 0.05 * h, z + Math.sin(a) * br * 0.96); const c = j ? rij.at(-1) : null; if (c) { const e = Math.atan2(c.z - z, c.x - x); let d = a - e; if (d < 0) d += TAU; for (const q of [0.34, 0.67]) rij.push(new THREE.Vector3(x + Math.cos(e + d * q) * br * 0.99, c.y + (p.y - c.y) * q - 0.012 * h, z + Math.sin(e + d * q) * br * 0.99)); } rij.push(p); lampen.lamp(p.x, p.y, p.z, [KLEUR.goud, KLEUR.rood, '#4fc3ff', '#7dffa0', KLEUR.roze][j % 5], { soort: 'twinkel', snel: 1.5 + r() * 2, maat: 0.1 * h + 0.12, richt: [Math.cos(a) * 0.55, -1, Math.sin(a) * 0.55] }); } rij.push(rij[0]); lampen.snoer(rij, 0.004 * h);
     }
   }
   const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, q = (i % 2 ? 0.45 : 1) * h * 0.09; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); }

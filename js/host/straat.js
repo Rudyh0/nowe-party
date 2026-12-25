@@ -42,7 +42,7 @@ export function pand(b, L, B, o) {
     const lk = o.luifel || ['#e0263c', '#fff4dc'], n = Math.round(br / 0.26); for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * br / n; g.doos(br / n, 0.045, 0.72, lk[i % 2], { x, y: 1.62, z: 0.36, rx: 0.42, r: 0 }); g.bol(br / n / 2, lk[i % 2], { x, y: 1.46, z: 0.69, sz: 0.25, seg: 8 }); }
   });
   if (o.naam) { B.zet(o.naam, M.clone().multiply(mat4({ y: 2.1, z: 0.12 })), br * 0.99, { k: o.k }); }
-  L.lijn([p(-br / 2, 1.42, 0.78), p(br / 2, 1.42, 0.78)], 0.24, o.lamp || [KLEUR.goud, '#ff5b6e', '#7dffa0', '#6fd0ff'], { soort: 'twinkel', snel: 2, maat: 0.2 }); const top = h + (o.gevel === 'lijst' ? 0.3 : br * 0.56); if (o.gevel !== 'lijst') { L.lijn([p(-br / 2, h, 0.14), p(0, top, 0.14), p(br / 2, h, 0.14)], 0.26, o.lamp || [KLEUR.goud, '#fff2c0'], { soort: 'loop', snel: 1, maat: 0.24 }); } else L.lijn([p(-br / 2, h, 0.2), p(br / 2, h, 0.2)], 0.24, [KLEUR.goud, '#ff7ac0'], { soort: 'loop', snel: 1.2, maat: 0.24 });
+  L.lijn([p(-br / 2, 1.42, 0.78), p(br / 2, 1.42, 0.78)], 0.24, o.lamp || [KLEUR.goud, '#ff5b6e', '#7dffa0', '#6fd0ff'], { soort: 'twinkel', snel: 2, maat: 0.2 }); const top = h + (o.gevel === 'lijst' ? 0.3 : br * 0.56); if (o.gevel !== 'lijst') { L.lijn([p(-br / 2, h, 0.14), p(0, top, 0.14), p(br / 2, h, 0.14)], 0.26, o.lamp || [KLEUR.goud, '#fff2c0'], { soort: 'loop', snel: 1, maat: 0.24 }); } else L.lijn([p(-br / 2, h, 0.2), p(br / 2, h, 0.2)], 0.24, [KLEUR.goud, '#ff7ac0'], { soort: 'loop', snel: 1.2, maat: 0.24, richt: 'neer' });
 }
 
 // ---------------------------------------------------------------- straatmeubilair
