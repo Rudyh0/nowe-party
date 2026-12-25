@@ -51,7 +51,7 @@ export class Springen extends MiniSpel {
     if (w.levens <= 0) { w.uit = this.el; w.p.tuimel(); w.vlieg = { x: w.p.obj.position.x, r: kies([-1, 1]) * (this.B + 4 + Math.random() * 3), t: 0 }; w.lab?.remove(); w.lab = null; this.fx('ooh', { min: 0.3 }); this.groep.scherm(w.s, { s: 'wacht', titel: 'Je ligt eruit!', tekst: `Je sprong ${w.punten} keer goed.`, ic: 'spring', dans: 1 }); if (this.w.filter((x) => !x.uit).length <= 1 && this.n > 1) { this.klaar = true; const l = this.w.find((x) => !x.uit); if (l) { l.p.obj.rotation.y = 0; l.p.emote('juich', 4); } } } else this.bij(w.s, { stand: `${w.levens} ${w.levens === 1 ? 'leven' : 'levens'}` });
   }
   update(dt) {
-    for (const f of this.vl) f.wapper(this.t); this.publiek.beweeg(dt); this.publiek.feest = this.klaar ? 1 : 0; if (this.loopt) { this.el += dt; while (this.volgende < this.el) this.plan(); }
+    for (const f of this.vl) f.wapper(this.t); this.publiek.beweeg(dt); this.publiek.feest = this.klaar ? 1 : 0; if (this.loopt) { this.el += dt; while (this.volgende < this.el) this.plan(); } else if (this.over) this.el += dt;   // na afloop rolt wat al voorbij was gewoon door
     for (const g of this.golven) {
       const rest = g.t - this.el, z = -g.v * rest, y = this.hoogte(z); if (z < VER + 1) { g.o.visible = false; continue; } if (!g.o.visible) { g.o.visible = true; if (g.soort === 'pijl') this.fx('pijlaf', { min: 0.12 }); else this.fx(g.soort === 'boom' ? 'boomrol' : 'balrol', { min: 0.3 }); }
       const R = DING[g.soort].r; g.o.position.set(g.x, y + (g.soort === 'pijl' ? 0.5 + Math.sin(this.t * 20 + g.id) * 0.03 : R + 0.03 + (g.soort === 'boom' ? Math.abs(Math.sin(rest * 9)) * 0.05 : Math.abs(Math.sin(rest * 6 + g.id)) * 0.06)), z); if (g.soort === 'pijl') { g.o.rotation.x = z > -9 ? 0 : 0.17; g.o.rotation.z += dt * 6; if (Math.random() < dt * 26) this.deeltjes.spuit({ pos: V(g.x, g.o.position.y, z - 0.9), soort: 'vonk', n: 2, kleur: ['#ffb52e', '#fff', '#ff5b2e'], snel: 1.5, vz: -3, leven: 0.45, maat: 0.3 }); } else g.o.rotation.x += dt * g.v / R;
@@ -64,7 +64,15 @@ export class Springen extends MiniSpel {
     }
     super.update(dt);
   }
-  einde() { for (const w of this.w) if (!w.uit) { w.p.obj.rotation.y = 0; w.p.obj.visible = true; w.bes = 0; w.p.zet('juich'); } }
+  // Afgelopen: alles wat nog op de spelers afkomt spat uit elkaar, zodat er niets in de poppetjes blijft staan.
+  einde() {
+    this.over = true; for (const g of this.golven) {
+      const z = -g.v * (g.t - this.el); if (z > 1.2) continue; g.weg = true; this.scene.remove(g.o);
+      if (g.o.visible && z > VER + 1) { const k = g.soort === 'boom' ? ['#27a05a', '#1f8a4c', '#ffe25a', '#e0263c'] : g.soort === 'bal' ? [BAL[(g.id) % 6], KLEUR.goud, '#fff'] : ['#ffb52e', '#ff5b2e', '#fff']; for (const x of g.soort === 'boom' ? this.w.map((w) => this.x(w.i)) : [g.x]) this.deeltjes.spuit({ pos: V(x, g.o.position.y + 0.1, z), soort: 'vonk', n: 16, kleur: k, snel: 4.5, op: 2, leven: 0.6, maat: 0.42 }); this.fx('sneeuwbal', { min: 0.2, v: 0.8 }); }
+      if (g.soort === 'boom') g.o.traverse((m) => m.geometry?.dispose());
+    } this.golven = this.golven.filter((g) => !g.weg);
+    for (const w of this.w) if (!w.uit) { w.p.obj.rotation.y = 0; w.p.obj.visible = true; w.bes = 0; w.p.zet('juich'); }
+  }
   uitslag() { return this.w.map((w) => ({ spelers: [w.s], score: w.uit ? w.uit / 1e5 : 10 + w.levens, tekst: w.uit ? `${w.punten}x gesprongen` : `${w.levens} ${w.levens === 1 ? 'leven' : 'levens'} over` })); }
   weg() { this.voorraad.bal.forEach((o) => o.traverse((m) => m.geometry?.dispose())); super.weg(); }
 }

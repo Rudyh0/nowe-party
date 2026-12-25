@@ -242,6 +242,11 @@ export const FINALE_SLOT = (n) => [`Drie keer hoera voor ${n}! De volgende ronde
 export const LAATSTE = (n) => [[`${n} heeft alle rondjes gelopen! We maken deze ronde nog af, en dan is het klaar.`, 'juich'], [`Kijk nou, ${n} is er al! Deze ronde nog, en dan gaan we tellen.`, 'juich'], [`${n} luidt de bel! Iedereen die nog moet, mag nog één keer. Daarna is het over.`, 'juich'], [`De finish is van ${n}! Nog even de ronde afmaken en dan weten we wie er wint.`, 'juich']];
 export const QUIZ_ONDERWERP = (o, t) => [`${o}! Drie vragen, ${t} seconden per vraag. Komt ie!`, `${o} dus. Dapper! Drie vragen, steeds ${t} seconden de tijd.`, `Aha, ${o}! Daar weet ik alles van. Jullie krijgen ${t} seconden per vraag.`, `${o}, daar gaan we. Snel zijn loont, maar je hebt ${t} seconden.`, `Drie vragen over ${o}. ${t} seconden de tijd, en geen gemopper achteraf.`];
 
+// ---------------------------------------------------------------- het beeld van Ot en Sien in Zombies in Roden: elke ronde één opmerking
+export const OT_EN_SIEN = {
+  vast: ['Kijk Sien, visite!', 'Ot, die meneer mist een arm.', 'Die is dik, Sien. Die lust graag eierballen.', 'Moeder zei: niet met vreemden praten.', 'Zo druk is het hier anders alleen met de Rodermarkt.'],
+  los: ['Ik ben niet bang. Ik ben van steen.', 'Ot, doe jij de deur even dicht?', 'In Peize hebben ze hier geen last van.', 'Ren maar, hoor! Wij blijven wel staan.', 'Sien, niet kijken.', 'Die komt vast uit Leek.'],
+};
 // ---------------------------------------------------------------- de vakantie-eilanden
 export const INTRO_VAKANTIE = ['En dan heb je nog twee vakantietegels. Turkoois is Chersonissos, oranje is onze villa in Orihuela. Rondje lopen, munten pakken, en op tijd terug bij de taxi.', 'juich'];
 export const CHERSO = {

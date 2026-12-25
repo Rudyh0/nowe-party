@@ -221,6 +221,7 @@ export const EFFECT = {
   bal: (g, t) => g.toon({ t, f: 1900 + Math.random() * 400, d: 0.035, v: 0.08, golf: 'triangle' }),
   galop: (g, t) => { for (const q of [0, 0.075, 0.15]) g.toon({ t: t + q, f: 330 - q * 700, f2: 130, d: 0.05, v: 0.08, golf: 'triangle' }); },
   hinnik: (g, t) => g.toon({ t, f: 1300, f2: 480, d: 0.75, v: 0.12, golf: 'sawtooth', filter: 2300, tril: 110, trilF: 17 }),
+  breek: (g, t) => { g.sis({ t, d: 0.13, v: 0.16, filter: 900 }); g.sis({ t: t + 0.05, d: 0.09, v: 0.09, filter: 1700 }); },
   plof: (g, t) => { g.toon({ t, f: 520, f2: 90, d: 0.13, v: 0.32 }); g.sis({ t, d: 0.06, v: 0.24, filter: 2400 }); },
   knal: (g, t) => { g.sis({ t, d: 0.7, v: 0.8, filter: 2600, filter2: 90, soort: 'lowpass', galm: 0.6 }); g.toon({ t, f: 150, f2: 32, d: 0.55, v: 0.7 }); g.sis({ t, d: 0.05, v: 0.5, filter: 5000, q: 0.3 }); },
   lont: (g, t) => g.sis({ t, d: 1.2, v: 0.09, filter: 5600, a: 0.05 }),
