@@ -352,6 +352,8 @@ for deel in index.html speel.html css js lib assets data; do
 done
 [ -f "$TMP/index.html" ] || { echo "index.html ontbreekt in de repo; niets veranderd." >&2; exit 1; }
 mkdir -p "$WEB"
+# Vooraf zo klein mogelijk inpakken: dat scheelt een telefoon op 4G wachttijd.
+find "$TMP" -type f \( -name "*.js" -o -name "*.css" -o -name "*.json" -o -name "*.svg" \) -size +1k -exec gzip -9 -k -n {} +
 rsync -a --delete --chmod=D755,F644 "$TMP/" "$WEB/"
 chown -R root:root "$WEB"
 
@@ -485,9 +487,15 @@ schrijf_site() {  # schrijf_site <cert> <key>   (leeg = alleen HTTP)
       echo "}"
       echo
       echo "server {"
-      echo "    listen 443 ssl;"
-      echo "    listen [::]:443 ssl;"
-      if versie_minstens "$NGINX_VERSIE" "1.25.1"; then echo "    http2 on;"; fi
+      # HTTP/2: alle bestanden tegelijk over één verbinding (nieuwere nginx heeft er een eigen regel voor)
+      if versie_minstens "$NGINX_VERSIE" "1.25.1"; then
+        echo "    listen 443 ssl;"
+        echo "    listen [::]:443 ssl;"
+        echo "    http2 on;"
+      else
+        echo "    listen 443 ssl http2;"
+        echo "    listen [::]:443 ssl http2;"
+      fi
       echo "    server_name $DOMEIN;"
       echo
       echo "    ssl_certificate     $crt;"
@@ -505,6 +513,9 @@ schrijf_site() {  # schrijf_site <cert> <key>   (leeg = alleen HTTP)
     echo "    client_max_body_size 1k;"
     echo
     echo "    gzip on;"
+    echo "    gzip_comp_level 6;"
+    echo "    gzip_vary on;"
+    echo "    gzip_static on;"
     echo "    gzip_types text/css application/javascript text/javascript application/xml text/xml application/json image/svg+xml;"
     echo "    gzip_min_length 512;"
     echo
@@ -630,6 +641,8 @@ else
   ufw allow 80/tcp comment "HTTP" >/dev/null
   ufw allow 443/tcp comment "HTTPS" >/dev/null
 fi
+# Telefoons op een ander netwerk (4G) vragen hier hun eigen adres op, om rechtstreeks met het grote scherm te praten.
+if [ "$CLOUDFLARE" != "ja" ]; then ufw allow 3478/udp comment "NoWe Party STUN" >/dev/null; fi
 if ! ufw status 2>/dev/null | grep -q "Status: active"; then
   ufw --force enable >/dev/null
 fi

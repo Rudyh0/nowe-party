@@ -29,6 +29,7 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; position: 
 .knop.groen { background: linear-gradient(#7df58a, #3fdc57 48%, #28c743 52%, #22bd3d); box-shadow: inset 0 3px 0 rgba(255,255,255,.55), inset 0 -7px 0 #12842a, 0 6px 12px rgba(0,0,0,.35); }
 .knop.stil { background: linear-gradient(#6fc4ff, #2f9bff 48%, #1f86ee 52%, #1c7de0); box-shadow: inset 0 3px 0 rgba(255,255,255,.5), inset 0 -6px 0 #0f4fa3, 0 5px 10px rgba(0,0,0,.35); font-size: 18px; padding-bottom: 16px; }
 .knop:disabled { filter: grayscale(.7) brightness(.75); pointer-events: none; }
+.laadring { width: 74px; height: 74px; border-radius: 50%; border: 9px solid rgba(255,255,255,.25); border-top-color: var(--goud); animation: laadring .9s linear infinite; } @keyframes laadring { to { transform: rotate(1turn); } }
 .mega { width: min(72vw, 54vh, 330px); aspect-ratio: 1; border-radius: 50%; border: 10px solid var(--room); background: radial-gradient(circle at 36% 28%, #ff6073, var(--rood) 46%, #a30f24); color: #fff; font-family: var(--kop); font-size: clamp(25px, 8.6vw, 44px); line-height: 1; box-shadow: 0 14px 0 #5f0716, 0 24px 30px rgba(0,0,0,.45); display: grid; place-content: center; justify-items: center; gap: 8px; animation: klop 1.1s infinite; touch-action: none; padding: 12px; }
 .mega .ic { font-size: 1.9em; } .mega:active, .mega.in { transform: translateY(11px); box-shadow: 0 3px 0 #5f0716; animation: none; } @keyframes klop { 50% { scale: 1.04; } }
 

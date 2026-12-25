@@ -3,9 +3,13 @@ export const el = (html) => { const t = document.createElement('template'); t.in
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export function tril(p = 12) { try { navigator.vibrate?.(p); } catch { /* iPhone kan dit niet */ } }
 
+// Hoe vaak een stand de deur uit gaat (in ms ertussen). Rechtstreeks mag dat elke beweging, langs de server wat rustiger.
+export const tempo = { ms: 22 };
+export const RUW = 'onpointerrawupdate' in window ? 'pointerrawupdate' : 'pointermove';   // Chrome geeft bewegingen dan door zodra ze er zijn, in plaats van één keer per beeldje
+
 // Joystick. cb(x, y) met waarden van -1 tot 1 (y naar boven is positief).
 // - het midden komt onder je duim te liggen en schuift mee als je te ver gaat, dus omkeren werkt meteen
-// - beginnen, stoppen en omkeren gaat direct de deur uit, daartussen ongeveer 30 keer per seconde
+// - beginnen, stoppen en omkeren gaat direct de deur uit, daartussen zo vaak als de verbinding aankan (zie tempo)
 // - zolang je hem vasthoudt wordt de stand herhaald, zodat hij ook werkt als er net een nieuw spel begint
 export function joystick(zone, cb, o = {}) {
   const basis = el(`<div class="stick ${o.lr ? 'lr' : ''}"><i></i></div>`), dop = basis.firstElementChild; zone.append(basis);
@@ -13,7 +17,7 @@ export function joystick(zone, cb, o = {}) {
   const stuur = () => { clearTimeout(wacht); wacht = null; laatst = performance.now(); vx = x; vy = y; cb(x, y); };
   const zend = () => {
     if (x === vx && y === vy) return; const nu = performance.now(), om = (!x && !y) || (!vx && !vy) || x * vx + y * vy < 0;
-    if (om || nu - laatst >= 32) stuur(); else if (!wacht) wacht = setTimeout(() => { if (x !== vx || y !== vy) stuur(); else wacht = null; }, 32 - (nu - laatst));
+    if (om || nu - laatst >= tempo.ms) stuur(); else if (!wacht) wacht = setTimeout(() => { if (x !== vx || y !== vy) stuur(); else wacht = null; }, tempo.ms - (nu - laatst));
   };
   const beeld = () => { teken = 0; if (id === null) { dop.style.transform = basis.style.transform = ''; return; } let a = ex - mx, b = ey - my; if (o.lr) b = 0; dop.style.transform = `translate3d(${a}px, ${b}px, 0)`; basis.style.transform = `translate3d(${mx - cx}px, ${my - cy}px, 0)`; };
   const zet = (e) => {
@@ -29,7 +33,7 @@ export function joystick(zone, cb, o = {}) {
     const L = Math.hypot(e.clientX - cx, o.lr ? 0 : e.clientY - cy); if (L > r.width * 0.2 && L < r.width / 2) { mx = cx; my = o.lr ? e.clientY : cy; } else { mx = e.clientX; my = e.clientY; }
     if (o.lr) cy = my; basis.classList.add('in'); zet(e); clearInterval(herhaal); herhaal = setInterval(() => { if (id !== null && (x || y)) stuur(); }, 180);
   });
-  zone.addEventListener('pointermove', (e) => { if (e.pointerId === id) zet(e); });
+  zone.addEventListener(RUW, (e) => { if (e.pointerId === id) zet(e); });
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(n, los);
   zone.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });   // geen terugveeg of vergrootglas op de iPhone
   const weg = () => los(); addEventListener('blur', weg); return { stop() { removeEventListener('blur', weg); id = null; clearTimeout(wacht); clearInterval(herhaal); cancelAnimationFrame(teken); if (vx || vy) cb(0, 0); } };

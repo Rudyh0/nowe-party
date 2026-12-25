@@ -2,13 +2,19 @@
 // Elk scherm geeft { bij(d), weg() } terug: bij() verwerkt kleine wijzigingen zonder het scherm opnieuw op te bouwen.
 import { icoon, QUIZ_ICONEN } from '../gedeeld/iconen.js';
 import { EMOTES } from '../gedeeld/onderdelen.js';
-import { el, esc, joystick, knop, veeg, tril } from './bediening.js';
-import { maker } from './maker.js';
-import { podiumpje } from './podiumpje.js';
+import { el, esc, joystick, knop, veeg, tril, tempo, RUW } from './bediening.js';
 import { teken, raad } from './tekenen.js';
 import { kaarten } from './kaarten.js';
 import { slag } from './slag.js';
 import { testmenu } from './testmenu.js';
+
+// De poppetjesmaker heeft de 3D-bibliotheek nodig. Die laden we apart, zodat de verbinding en de knoppen er al zijn terwijl hij binnenkomt.
+const lui = (laad, naam) => (root, d, stuur) => {
+  let dicht = false, echt = null; const later = [], w = el('<div class="blad midden"><div class="laadring" role="status" aria-label="Laden"></div></div>'); root.append(w);
+  const probeer = (keer) => laad().then((m) => { if (dicht) return; w.remove(); echt = m[naam](root, d, stuur) || {}; for (const q of later) echt.bij?.(q); }).catch((e) => { console.warn(e); if (!dicht && keer < 6) setTimeout(() => probeer(keer + 1), 800 * keer); }); probeer(1);
+  return { bij(q) { if (echt) echt.bij?.(q); else later.push(q); }, weg() { dicht = true; echt?.weg?.(); } };
+};
+const maker = lui(() => import('./maker.js'), 'maker');
 
 const kop = (d) => (d.titel || d.sub ? `<div class="kop">${d.titel ? `<h2>${esc(d.titel)}</h2>` : ''}${d.sub ? `<p>${esc(d.sub)}</p>` : ''}</div>` : '');
 const tijdbalk = (s) => (s ? `<div class="balkje"><i></i></div>` : '');
@@ -22,7 +28,7 @@ function wacht(root, d, stuur) {
 // Wachten met iets te doen: je eigen poppetje laten dansen. Iedereen ziet het op het grote scherm.
 function wachtdans(root, d, stuur) {
   const b = el(`<div class="blad wachtdans"><div class="wd-kop"><div class="wd-ic"></div><div><h2></h2><p></p></div></div><div class="wd-podium"></div><div class="wd-dansjes"></div></div>`); root.append(b); const zet = (q) => { if (q.titel !== undefined) b.querySelector('h2').textContent = q.titel; if (q.tekst !== undefined) b.querySelector('p').textContent = q.tekst; if (q.ic) b.querySelector('.wd-ic').innerHTML = icoon(q.ic); }; zet({ titel: '', tekst: '', ic: 'tv', ...d });
-  let P = null, weg = false; const later = setTimeout(() => { if (!weg) P = podiumpje(b.querySelector('.wd-podium')); }, 350);
+  let P = null, weg = false; const later = setTimeout(() => { import('./podiumpje.js').then((m) => { if (!weg) P = m.podiumpje(b.querySelector('.wd-podium')); }).catch(() => { /* dan alleen de knoppen */ }); }, 350);
   for (const [id, naam] of EMOTES) { const k = el(`<button>${esc(naam)}</button>`); k.onclick = () => { tril(18); stuur({ a: 'emote', id }); P?.dans(id); b.querySelectorAll('.aan').forEach((x) => x.classList.remove('aan')); k.classList.add('aan'); setTimeout(() => k.classList.remove('aan'), 4000); }; b.querySelector('.wd-dansjes').append(k); }
   return { dans: true, bij: zet, weg() { weg = true; clearTimeout(later); P?.weg(); } };
 }
@@ -80,7 +86,7 @@ function richt(root, d, stuur) {   // western: richten door te slepen, met een g
   let laatst = 0; const zend = (vuur = 0) => { clearTimeout(tm); tm = null; if (!vuil && !vuur) return; vuil = false; laatst = performance.now(); stuur({ a: 'richt', X: Math.round(X * 1e4) / 1e4, Y: Math.round(Y * 1e4) / 1e4, t: Math.round(laatst * 10) / 10, v: vuur || undefined }); };
   v.addEventListener('pointerdown', (e) => { if (id !== null) return; id = e.pointerId; try { v.setPointerCapture(id); } catch { /* mag */ } e.preventDefault(); x0 = e.clientX; y0 = e.clientY; v.firstChild.textContent = ''; stip = el('<i></i>'); v.append(stip); plek(e); });
   const plek = (e) => { const r = v.getBoundingClientRect(); stip.style.left = `${e.clientX - r.left}px`; stip.style.top = `${e.clientY - r.top}px`; };
-  v.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; const S = Math.min(v.clientWidth, 420); X += (e.clientX - x0) / S; Y -= (e.clientY - y0) / S; vuil = true; x0 = e.clientX; y0 = e.clientY; plek(e); if (!tm) { const nu = performance.now(); if (nu - laatst > 19) zend(); else tm = setTimeout(zend, 20 - (nu - laatst)); } });
+  v.addEventListener(RUW, (e) => { if (e.pointerId !== id) return; const S = Math.min(v.clientWidth, 420); X += (e.clientX - x0) / S; Y -= (e.clientY - y0) / S; vuil = true; x0 = e.clientX; y0 = e.clientY; plek(e); if (!tm) { const nu = performance.now(); const T = Math.min(20, tempo.ms); if (nu - laatst >= T) zend(); else tm = setTimeout(zend, T - (nu - laatst)); } });
   const los = (e) => { if (e.pointerId !== id) return; id = null; stip?.remove(); stip = null; zend(); }; for (const n of ['pointerup', 'pointercancel']) v.addEventListener(n, los);
   knop(b.querySelector('.vuur'), () => zend(1));
   const zet = (q) => { if (q.titel !== undefined) b.querySelector('h2').textContent = q.titel; if (q.stand !== undefined) b.querySelector('.stand').textContent = q.stand; if (q.kogels !== undefined) b.querySelector('.kogels').innerHTML = Array.from({ length: 6 }, (_, i) => `<i class="${i < q.kogels ? '' : 'op'}"></i>`).join(''); }; zet({ kogels: 6, stand: 0, ...d }); return { bij: zet, weg() { clearTimeout(tm); } };

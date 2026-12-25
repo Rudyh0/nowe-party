@@ -1,5 +1,6 @@
 // Bouwstenen voor alle 3D-dingen: materialen, een samenvoegende "Bouwer", vlaggen, neonborden en lampjes.
 import * as THREE from '../../lib/three.js';
+import { deel, smelt } from './smelt.js';
 
 export { THREE };
 
@@ -54,28 +55,35 @@ function ruisTextuur() {
 THREE.MeshStandardMaterial.prototype.onBeforeCompile = function (s) {
   ruisPlaat(); for (const k of ['ruis_', 'reli_', 'rand_K', 'nevelK_', 'nevel_']) s.uniforms[k] = sfeer[k];
   s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-varying vec3 vOP_, vON_; varying float vWY_;`).replace('#include <project_vertex>', `#include <project_vertex>
+attribute float stof_; varying vec3 vOP_, vON_; varying float vWY_, vSt_;`).replace('#include <project_vertex>', `#include <project_vertex>
 { vec4 o_ = vec4(transformed, 1.0); vec3 n_ = objectNormal;
 #ifdef USE_INSTANCING
  o_ = instanceMatrix * o_; n_ = mat3(instanceMatrix) * n_;
 #endif
- vOP_ = o_.xyz * length(modelMatrix[0].xyz); vON_ = n_; vWY_ = (modelMatrix * o_).y; }`);
+ vOP_ = o_.xyz * length(modelMatrix[0].xyz); vON_ = n_; vWY_ = (modelMatrix * o_).y; vSt_ = stof_; }`);
+  // Per stofsoort: x = sterkte van het reliëf, y = kleurvlekjes, z = maat van de korrel, w = ruwheid (0 = die van het materiaal)
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vOP_, vON_; varying float vWY_; uniform sampler2D ruis_; uniform float reli_; uniform vec3 rand_K, nevelK_, nevel_; float korrel_ = 0.0;`)
+varying vec3 vOP_, vON_; varying float vWY_, vSt_; uniform sampler2D ruis_; uniform float reli_; uniform vec3 rand_K, nevelK_, nevel_; float korrel_ = 0.0;
+vec4 soort_(float s) { return s < 0.5 ? vec4(0.42, 0.62, 1.0, 0.0) : s < 1.5 ? vec4(0.1, 0.12, 1.3, 0.5) : s < 2.5 ? vec4(1.0, 0.95, 1.0, 0.5) : s < 3.5 ? vec4(0.6, 0.16, 2.6, 0.9) : s < 4.5 ? vec4(1.9, 0.9, 2.2, 1.0) : s < 5.5 ? vec4(0.3, 1.5, 1.0, 0.0) : vec4(0.0, 0.0, 1.0, 0.0); }`)
     .replace('#include <color_fragment>', `#include <color_fragment>
-if (reli_ > 0.01) { vec3 b_ = abs(vON_); b_ *= b_; b_ *= b_; b_ /= max(b_.x + b_.y + b_.z, 1e-4); vec3 p_ = vOP_ * 0.62; vec3 r_ = texture2D(ruis_, p_.zy).rgb * b_.x + texture2D(ruis_, p_.xz).rgb * b_.y + texture2D(ruis_, p_.xy).rgb * b_.z; float g_ = texture2D(ruis_, (p_.xz + p_.y * 0.37) * 0.17).g;
- korrel_ = r_.r - 0.5; diffuseColor.rgb *= 1.0 + reli_ * (korrel_ * 0.07 + (r_.g - 0.5) * 0.13 + (g_ - 0.5) * 0.24); }`)
+vec4 stf_ = soort_(vSt_); float haar_ = step(1.5, vSt_) * step(vSt_, 2.5), hout_ = step(4.5, vSt_) * step(vSt_, 5.5);
+if (reli_ > 0.01) { vec3 b_ = abs(vON_); b_ *= b_; b_ *= b_; b_ /= max(b_.x + b_.y + b_.z, 1e-4); vec3 p_ = vOP_ * 0.62 * stf_.z; vec2 lok_ = haar_ > 0.5 ? vec2(atan(abs(vOP_.x), vOP_.z) * 0.95, vOP_.y * 0.7) : vec2(p_.y * 1.6 + p_.z * 1.6, p_.x * 0.12); b_ = mix(b_, vec3(1.0, 0.0, 0.0), max(haar_, hout_)); vec3 r_ = texture2D(ruis_, mix(p_.zy, lok_, max(haar_, hout_))).rgb * b_.x + texture2D(ruis_, p_.xz).rgb * b_.y + texture2D(ruis_, p_.xy).rgb * b_.z; r_ = mix(r_, r_.bbb, max(haar_, hout_)); float g_ = texture2D(ruis_, (p_.xz + p_.y * 0.37) * 0.17).g;
+ korrel_ = r_.r - 0.5; diffuseColor.rgb *= 1.0 + reli_ * stf_.y * (korrel_ * 0.07 * (1.0 + 3.0 * max(haar_, hout_)) + (r_.g - 0.5) * 0.13 + (g_ - 0.5) * 0.24); }`)
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-roughnessFactor = clamp(roughnessFactor * (1.0 + korrel_ * 0.5 * reli_), 0.03, 1.0);`)
+if (stf_.w > 0.0) roughnessFactor = max(stf_.w, 0.0); roughnessFactor = clamp(roughnessFactor * (1.0 + korrel_ * 0.5 * reli_ * min(1.0, stf_.y)), 0.03, 1.0);`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-if (reli_ > 0.01) { float h_ = korrel_ * 0.006 * reli_ * min(1.0, roughnessFactor * 1.4); vec3 x_ = dFdx(-vViewPosition), y_ = dFdy(-vViewPosition), a_ = cross(y_, normal), c_ = cross(normal, x_); float d_ = dot(x_, a_) * faceDirection; vec3 q_ = sign(d_) * (dFdx(h_) * a_ + dFdy(h_) * c_); normal = normalize(abs(d_) * normal - q_); }`)
-    .replace('#include <opaque_fragment>', `{ vec3 op_ = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); float rand_ = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.6) * (1.0 - smoothstep(0.7, 0.98, dot(normal, op_))); outgoingLight += (diffuseColor.rgb * 0.7 + rand_K * 0.35) * rand_ * 0.42; }
+if (reli_ > 0.01) { float h_ = korrel_ * 0.006 * reli_ * stf_.x * min(1.0, roughnessFactor * 1.4) * (1.0 - 0.88 * metalness) / stf_.z; vec3 x_ = dFdx(-vViewPosition), y_ = dFdy(-vViewPosition), a_ = cross(y_, normal), c_ = cross(normal, x_); float d_ = dot(x_, a_) * faceDirection; vec3 q_ = sign(d_) * (dFdx(h_) * a_ + dFdy(h_) * c_); normal = normalize(abs(d_) * normal - q_); }`)
+    .replace('#include <opaque_fragment>', `{ vec3 op_ = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); float nv_ = saturate(dot(normal, normalize(vViewPosition))), rand_ = pow(1.0 - nv_, 2.6) * (1.0 - smoothstep(0.7, 0.98, dot(normal, op_))), huid_ = step(0.5, vSt_) * step(vSt_, 1.5), pluis_ = step(2.5, vSt_) * step(vSt_, 4.5);
+ outgoingLight += (diffuseColor.rgb * 0.7 + rand_K * 0.35) * rand_ * 0.42 * (1.0 - huid_ * 0.45); outgoingLight += diffuseColor.rgb * vec3(0.30, 0.06, 0.02) * huid_ * pow(1.0 - nv_, 1.6) * 0.8; outgoingLight += diffuseColor.rgb * pluis_ * pow(1.0 - nv_, 3.0) * 0.16; }
 #include <opaque_fragment>`)
     .replace('#include <fog_fragment>', `#include <fog_fragment>
 gl_FragColor.rgb = mix(gl_FragColor.rgb, nevelK_, nevel_.z * smoothstep(nevel_.x, nevel_.y, vWY_));`);
 };
 
 // ---------------------------------------------------------------- materialen (gedeeld)
+
+// Stofsoorten: hetzelfde materiaal, maar huid is glad en warm, haar heeft lokken, stof een fijn weefsel en bont is pluizig.
+export const STOF = { gewoon: 0, huid: 1, haar: 2, stof: 3, bont: 4, hout: 5, glad: 6 };
 
 export const MAT = {
   mat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0 }),
@@ -102,6 +110,14 @@ export function tint(k, f) {   // f > 0 lichter, f < 0 donkerder
 }
 
 const geoCache = new Map();
+// Cilinder of kegel met een afgeronde rand boven en onder, zodat het licht er mooi omheen loopt. Kost niet meer punten dan een gewone.
+function rondeCil(rb, ro, h, seg) {
+  const g = new THREE.BufferGeometry(), pos = [], nor = [], idx = [], a = Math.min(h * 0.24, (rb || 1e9) * 0.24, (ro || 1e9) * 0.24, 0.05), l = Math.hypot(h, ro - rb) || 1, sx = h / l, sy = (ro - rb) / l, H = h / 2, R = (y) => rb + (ro - rb) * (H - y) / h;
+  const rij = (r, y, nx, ny) => { const o = pos.length / 3; for (let i = 0; i <= seg; i++) { const q = i / seg * TAU, s = Math.sin(q), c = Math.cos(q); pos.push(r * s, y, r * c); nor.push(nx * s, ny, nx * c); } return o; }, band = (o, u) => { for (let i = 0; i < seg; i++) idx.push(o + i, u + i, o + i + 1, u + i, u + i + 1, o + i + 1); };
+  let vorig; if (rb > 0) { const m = pos.length / 3; pos.push(0, H, 0); nor.push(0, 1, 0); const o = rij(rb - a, H, 0, 1); for (let i = 0; i < seg; i++) idx.push(m, o + i, o + i + 1); vorig = o; const q = rij(R(H - a), H - a, sx, sy); band(vorig, q); vorig = q; } else { const o = rij(0, H, sx * 0.5, 0.87), q = rij(R(H - h * 0.1), H - h * 0.1, sx, sy); band(o, q); vorig = q; }
+  if (ro > 0) { const q = rij(R(-H + a), -H + a, sx, sy); band(vorig, q); const u = rij(ro - a, -H, 0, -1); band(q, u); const m = pos.length / 3; pos.push(0, -H, 0); nor.push(0, -1, 0); for (let i = 0; i < seg; i++) idx.push(m, u + i + 1, u + i); } else { const q = rij(0, -H, sx * 0.5, -0.87); band(vorig, q); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); return g;
+}
 function geo(sleutel, maak) {
   let g = geoCache.get(sleutel);
   if (!g) { g = maak(); geoCache.set(sleutel, g); }
@@ -129,9 +145,10 @@ export class Bouwer {
     return this;
   }
 
+  laag_(naam) { return this.lagen[naam] || (this.lagen[naam] = { pos: [], nor: [], kle: [], stof: [], idx: [], n: 0 }); }
   voeg(g, k, o = {}) {
     const laagNaam = o.laag || 'mat';
-    const l = this.lagen[laagNaam] || (this.lagen[laagNaam] = { pos: [], nor: [], kle: [], idx: [], n: 0 });
+    const l = this.laag_(laagNaam), st = o.stof === undefined ? this.stof || 0 : STOF[o.stof] || 0;
     const m = _m2.multiplyMatrices(this.stapel[this.stapel.length - 1], this.matrix(o));
     _n3.getNormalMatrix(m);
     const om = m.determinant() < 0;
@@ -148,8 +165,9 @@ export class Bouwer {
       l.pos.push(_v.x, _v.y, _v.z);
       _v.fromBufferAttribute(N, i).applyMatrix3(_n3).normalize();
       l.nor.push(_v.x, _v.y, _v.z);
-      l.kle.push(r, gr, bl);
+      l.kle.push(r, gr, bl); l.stof.push(st);
     }
+    if (st) l.heeftStof = true;
     const I = g.index;
     const nIdx = I ? I.count : n;
     for (let i = 0; i < nIdx; i += 3) {
@@ -177,8 +195,8 @@ export class Bouwer {
     return this.voeg(g, k, { ...o, sx: (o.sx ?? 1) * r, sy: (o.sy ?? 1) * r, sz: (o.sz ?? 1) * r });
   }
   cil(rb, ro, h, k, o = {}) {
-    const seg = o.seg || (Math.max(rb, ro) > 0.4 ? (DETAIL.grof ? 18 : 28) : DETAIL.grof ? 8 : 14);
-    const g = geo(`c${rb.toFixed(3)},${ro.toFixed(3)},${h.toFixed(3)},${seg},${o.open ? 1 : 0}`, () => new THREE.CylinderGeometry(rb, ro, h, seg, 1, !!o.open));
+    const q = Math.max(rb, ro), seg = o.seg || (DETAIL.grof ? (q > 0.4 ? 18 : 8) : q > 0.4 ? 32 : q > 0.12 ? 22 : q > 0.04 ? 14 : 9);
+    const g = geo(`c${rb.toFixed(3)},${ro.toFixed(3)},${h.toFixed(3)},${seg},${o.open ? 1 : 0}`, () => (o.open || seg < 7 ? new THREE.CylinderGeometry(rb, ro, h, seg, 1, !!o.open) : rondeCil(rb, ro, h, seg)));
     return this.voeg(g, k, o);
   }
   kegel(r, h, k, o = {}) { return this.cil(0, r, h, k, o); }
@@ -186,6 +204,19 @@ export class Bouwer {
     const g = geo(`s${DETAIL.grof ? 1 : 0},${r.toFixed(3)},${l.toFixed(3)}`, () => new THREE.CapsuleGeometry(r, l, DETAIL.grof ? 3 : 5, DETAIL.grof ? 7 : 12));
     return this.voeg(g, k, o);
   }
+  tap(rb, ro, l, k, o = {}) {   // twee bollen (boven straal rb, onder ro) met een strakke huid eromheen; l = afstand tussen de middens
+    const g = geo(`p${DETAIL.grof ? 1 : 0},${rb.toFixed(3)},${ro.toFixed(3)},${l.toFixed(3)}`, () => { const f = Math.asin(klem((ro - rb) / l, -1, 1)), m = Math.max(rb, ro), n = DETAIL.grof || m < 0.02 ? 3 : 5, p = []; for (let i = 0; i <= n; i++) { const a = Math.PI / 2 - (Math.PI / 2 - f) * i / n; p.push([Math.cos(a) * rb, l / 2 + Math.sin(a) * rb]); } for (let i = 0; i <= n; i++) { const a = f - (Math.PI / 2 + f) * i / n; p.push([Math.cos(a) * ro, -l / 2 + Math.sin(a) * ro]); } return new THREE.LatheGeometry(p.reverse().map(([x, y]) => new THREE.Vector2(Math.max(0, x), y)), DETAIL.grof || m < 0.02 ? 8 : 16); });
+    return this.voeg(g, k, o);
+  }
+  // Vormen die in elkaar overlopen: s kent dezelfde vormen als deze Bouwer. zacht: hoe ruim de overgang is, cel: hoe fijn het net.
+  // Zet bij een vorm hol: 1 om iets uit te snijden, of stil: 1 als hij er al staat en je alleen de overgang wilt.
+  smelt(o, fn) {
+    const S = new Smelter(); fn(S); if (!S.l.length) return this; const f = DETAIL.grof ? 1.7 : 1, g = smelt(S.l, { zacht: o.zacht, cel: (o.cel ?? 0.03) * f, rand: o.rand }), l = this.laag_(o.laag || 'mat'), m = _m2.multiplyMatrices(this.stapel[this.stapel.length - 1], this.matrix(o)), st = STOF[o.stof] || this.stof || 0, vol = S.l.filter((d) => !d.hol && !d.weg); _n3.getNormalMatrix(m); if (st) l.heeftStof = true; const om = m.determinant() < 0;
+    for (let i = 0; i < g.n; i++) { _v.set(g.pos[i * 3], g.pos[i * 3 + 1], g.pos[i * 3 + 2]); let r = 0, gr = 0, bl = 0; for (let q = 0; q < 3; q++) { const w = g.hoe[i * 3 + q]; if (!w) continue; const d = vol[g.wie[i * 3 + q]], c = d.k; let R = c.r, G = c.g, B = c.b; if (d.onder) { const t = klem((_v.y - d.mn.y) / (d.mx.y - d.mn.y || 1), 0, 1); R = meng(d.onder.r, R, t); G = meng(d.onder.g, G, t); B = meng(d.onder.b, B, t); } r += R * w; gr += G * w; bl += B * w; } _v.applyMatrix4(m); const v = o.vervorm; if (v) v(_v); l.pos.push(_v.x, _v.y, _v.z); _v.set(g.nor[i * 3], g.nor[i * 3 + 1], g.nor[i * 3 + 2]).applyMatrix3(_n3).normalize(); l.nor.push(_v.x, _v.y, _v.z); l.kle.push(r, gr, bl); l.stof.push(st); }
+    for (let i = 0; i < g.idx.length; i += 3) { const a = l.n + g.idx[i], b = l.n + g.idx[i + 1], c = l.n + g.idx[i + 2]; if (om) l.idx.push(a, c, b); else l.idx.push(a, b, c); } l.n += g.n; return this;
+  }
+  // alles binnen fn krijgt dezelfde stofsoort
+  van(stof, fn) { const oud = this.stof; this.stof = STOF[stof] || 0; fn(this); this.stof = oud; return this; }
   ring(r, dik, k, o = {}) {
     const g = geo(`r${DETAIL.grof ? 1 : 0},${r.toFixed(3)},${dik.toFixed(3)},${(o.boog || TAU).toFixed(2)}`, () => new THREE.TorusGeometry(r, dik, DETAIL.grof ? 6 : 10, r > 1 ? (DETAIL.grof ? 32 : 48) : DETAIL.grof ? 12 : 24, o.boog || TAU));
     return this.voeg(g, k, o);
@@ -216,6 +247,7 @@ export class Bouwer {
       g.setAttribute('position', new THREE.Float32BufferAttribute(l.pos, 3));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(l.nor, 3));
       g.setAttribute('color', new THREE.Float32BufferAttribute(l.kle, 3));
+      if (l.heeftStof) g.setAttribute('stof_', new THREE.Float32BufferAttribute(l.stof, 1));
       g.setIndex(l.n > 65535 ? new THREE.Uint32BufferAttribute(l.idx, 1) : new THREE.Uint16BufferAttribute(l.idx, 1));
       const m = new THREE.Mesh(g, (o.mat && o.mat[naam]) || MAT[naam]);
       m.castShadow = naam !== 'gloei' && naam !== 'glas' && o.schaduw !== false;
@@ -229,6 +261,22 @@ export class Bouwer {
   }
 }
 
+// Verzamelt vormen voor smelt(): dezelfde namen en maten als de Bouwer zelf.
+class Smelter {
+  constructor() { this.l = []; this.B = new Bouwer(); }
+  zet_(soort, p, k, o = {}) { const m = new THREE.Matrix4().multiplyMatrices(this.B.stapel[this.B.stapel.length - 1], this.B.matrix(o)), d = deel(soort, p, m); d.k = kleur(k); d.onder = o.onder ? kleur(o.onder) : null; d.hol = !!o.hol; d.stil = !!o.stil; d.weg = !!o.weg; this.l.push(d); return this; }
+  groep(o, fn) { this.B.groep(o, () => fn(this)); return this; }
+  bol(r, k, o = {}) { return this.zet_('bol', {}, k, { ...o, sx: (o.sx ?? 1) * r, sy: (o.sy ?? 1) * r, sz: (o.sz ?? 1) * r }); }
+  kap(r, theta, k, o = {}) { return this.zet_('kap', { c: +Math.cos(theta).toFixed(4) }, k, { ...o, sx: (o.sx ?? 1) * r, sy: (o.sy ?? 1) * r, sz: (o.sz ?? 1) * r }); }
+  staaf(r, l, k, o) { return this.zet_('tap', { a: r, b: r, l }, k, o); }
+  tap(rb, ro, l, k, o) { return this.zet_('tap', { a: rb, b: ro, l }, k, o); }
+  doos(w, h, d, k, o = {}) { return this.zet_('doos', { w, h, d, r: o.r ?? Math.min(w, h, d) * 0.14 }, k, o); }
+  cil(rb, ro, h, k, o = {}) { return this.zet_('cil', { a: rb, b: ro, h, r: o.r ?? Math.min(h, Math.max(rb, ro)) * 0.14 }, k, o); }
+  kegel(r, h, k, o) { return this.cil(0, r, h, k, o); }
+  ring(R, r, k, o = {}) { return this.zet_('ring', { R, r, b: o.boog || TAU }, k, o); }
+  draai(p, k, o) { return this.zet_('draai', { p }, k, o); }
+  tussen(a, b, r, k, o = {}) { const d = new THREE.Vector3().subVectors(b, a), L = d.length(); if (L < 1e-5) return this; const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); return this.zet_('tap', { a: o.eind ?? r, b: r, l: L }, k, { ...o, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2, rx: e.x, ry: e.y, rz: e.z }); }   // eind: straal bij punt b
+}
 export function bouw(fn, o) { const b = new Bouwer(); fn(b); return b.maak(o); }
 // twee palen met dwarsbalken achter een bord, zodat het ergens aan vastzit in plaats van zweeft. grond: waar de palen beginnen
 export function bordpalen(b, { x = 0, y, z, breed, hoog, grond = 0, k = KLEUR.goud, dik = 0.13, hoekig = false, laag = 'glans' }) {

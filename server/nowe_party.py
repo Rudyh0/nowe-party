@@ -3,12 +3,15 @@
 
 Alleen Python 3 (3.8 of nieuwer), geen extra pakketten en geen database.
 De server is een doorgeefluik tussen het grote scherm (de host) en de telefoons:
-het spel zelf draait volledig in de browser van de host.
+het spel zelf draait volledig in de browser van de host. Als het kan leggen telefoon en
+scherm daarnaast een rechtstreekse lijn (WebRTC); de server geeft dan alleen de afspraken
+daarvoor door en blijft het vangnet. Met --stun helpt hij telefoons op een ander netwerk
+aan hun eigen adres.
 
 nginx stuurt /api/ en /ws door naar deze dienst (die alleen op 127.0.0.1 luistert).
 
 Gebruik:
-  python3 nowe_party.py serveer --poort 8810
+  python3 nowe_party.py serveer --poort 8810                     (en STUN op udp-poort 3478)
   python3 nowe_party.py serveer --poort 8000 --adres 0.0.0.0 --statisch .     (lokaal testen: spel + server)
 
 REST:
@@ -88,6 +91,8 @@ class Verbinding:
         self.speler = None
         self.venster = 0
         self.aantal = 0
+        self.buffer = bytearray()
+        self.gemist = 0
 
     def frame(self, opcode, inhoud):
         if not self.open:
@@ -130,24 +135,32 @@ class Verbinding:
         self.aantal += 1
         return self.aantal > BERICHTEN_PER_SECONDE.get(self.rol, 20)
 
-    async def lees_frame(self):
-        kop = await self.lezer.readexactly(2)
-        fin = bool(kop[0] & 0x80)
-        opcode = kop[0] & 0x0F
-        gemaskeerd = kop[1] & 0x80
-        n = kop[1] & 0x7F
-        if n == 126:
-            n = struct.unpack("!H", await self.lezer.readexactly(2))[0]
-        elif n == 127:
-            n = struct.unpack("!Q", await self.lezer.readexactly(8))[0]
-        if n > MAX_BERICHT or not gemaskeerd:
-            raise Dicht()
-        masker = await self.lezer.readexactly(4)
-        data = await self.lezer.readexactly(n)
-        if n:
-            sleutel = (masker * (n // 4 + 1))[:n]
-            data = (int.from_bytes(data, "big") ^ int.from_bytes(sleutel, "big")).to_bytes(n, "big")
-        return fin, opcode, data
+    def frames(self):
+        """Haalt alle berichten die compleet binnen zijn uit de buffer: (fin, opcode, inhoud)."""
+        buf, i, n0 = self.buffer, 0, len(self.buffer)
+        uit = []
+        while n0 - i >= 6:
+            a, b = buf[i], buf[i + 1]
+            n, j = b & 0x7F, i + 2
+            if n == 126:
+                if n0 - i < 8:
+                    break
+                n, j = (buf[i + 2] << 8) | buf[i + 3], i + 4
+            elif n == 127:
+                raise Dicht()                # zo groot zijn onze berichten nooit
+            if n > MAX_BERICHT or not b & 0x80:
+                raise Dicht()
+            if n0 < j + 4 + n:
+                break
+            data = b""
+            if n:
+                masker = bytes(buf[j:j + 4])
+                data = (int.from_bytes(buf[j + 4:j + 4 + n], "big") ^ int.from_bytes((masker * (n // 4 + 1))[:n], "big")).to_bytes(n, "big")
+            uit.append((bool(a & 0x80), a & 0x0F, data))
+            i = j + 4 + n
+        if i:
+            del buf[:i]
+        return uit
 
 
 class Speler:
@@ -243,7 +256,7 @@ class Kamers:
                 else:
                     v.stuur({"t": "speler_weg", "id": s.id})
 
-    def host_bericht(self, v, msg):
+    def host_bericht(self, v, msg, tekst):
         k = v.kamer
         if k is None or k.host is not v:
             return
@@ -252,7 +265,11 @@ class Kamers:
         if t == "naar" and isinstance(d, dict):
             s = k.spelers.get(msg.get("id"))
             if s and s.verbinding:
-                s.verbinding.stuur(d)
+                kop = b'{"t":"naar","id":"' + s.id.encode() + b'","d":'
+                if len(msg) == 3 and tekst.startswith(kop):       # zo stuurt het grote scherm het altijd
+                    s.verbinding.ruw(tekst[len(kop):-1])
+                else:
+                    s.verbinding.stuur(d)
         elif t == "allen" and isinstance(d, dict):
             k.allen(d)
         elif t == "kick":
@@ -308,7 +325,7 @@ class Kamers:
         if k.host:
             k.host.stuur({"t": "speler", "id": s.id, "nieuw": nieuw})
 
-    def speler_bericht(self, v, msg):
+    def speler_bericht(self, v, msg, tekst):
         k = v.kamer
         s = v.speler
         if k is None or s is None or s.verbinding is not v:
@@ -319,8 +336,8 @@ class Kamers:
                 k.host.stuur({"t": "speler_eruit", "id": s.id})
             v.sluit()
             return
-        if k.host:
-            k.host.stuur({"t": "van", "id": s.id, "d": msg})
+        if k.host:                       # de tekst is al gecontroleerd en hoeft niet opnieuw opgebouwd te worden
+            k.host.ruw(b'{"t":"van","id":"' + s.id.encode() + b'","d":' + tekst + b"}")
 
     def weg(self, v):
         k = v.kamer
@@ -336,7 +353,7 @@ class Kamers:
             if k.host and v.speler.id in k.spelers:
                 k.host.stuur({"t": "speler_weg", "id": v.speler.id})
 
-    def bericht(self, v, msg):
+    def bericht(self, v, msg, tekst):
         t = msg.get("t")
         if t == "ping":
             v.stuur({"t": "pong", "tijd": msg.get("tijd")})
@@ -346,9 +363,9 @@ class Kamers:
             elif t == "meedoen":
                 self.speler_meedoen(v, msg)
         elif v.rol == "host":
-            self.host_bericht(v, msg)
+            self.host_bericht(v, msg, tekst)
         else:
-            self.speler_bericht(v, msg)
+            self.speler_bericht(v, msg, tekst)
 
 
 # --------------------------------------------------------------------------- HTTP
@@ -670,6 +687,7 @@ class Server:
         self.hoezen = Hoezen()
         self.statisch = os.path.realpath(statisch) if statisch else None
         self.taken = set()
+        self.open = set()       # alle WebSocket-verbindingen
 
     async def verbinding(self, lezer, schrijver):
         taak = asyncio.current_task()
@@ -853,50 +871,55 @@ class Server:
                          "Sec-WebSocket-Accept: %s\r\n\r\n" % antwoord).encode())
         v = Verbinding(lezer, schrijver)
         fragment = b""
-        gemist = 0
-        lezen = None
+        self.open.add(v)
         try:
             while v.open:
-                if lezen is None:
-                    lezen = asyncio.ensure_future(v.lees_frame())
-                klaar, _ = await asyncio.wait({lezen}, timeout=15)
-                if not klaar:                 # stil: even aantikken; na drie keer geen antwoord is hij weg
-                    gemist += 1
-                    if gemist > 3:
-                        break
-                    v.frame(0x9, b"np")
-                    continue
-                fin, opcode, data = lezen.result()
-                lezen = None
-                gemist = 0
-                if opcode == 0x8:
+                stuk = await lezer.read(65536)
+                if not stuk:
                     break
-                if opcode == 0x9:
-                    v.frame(0xA, data)
-                    continue
-                if opcode not in (0x0, 0x1):
-                    continue
-                fragment += data
-                if len(fragment) > MAX_BERICHT:
-                    break
-                if not fin:
-                    continue
-                tekst, fragment = fragment, b""
-                if v.te_snel():
-                    continue
-                try:
-                    msg = json.loads(tekst.decode("utf-8"))
-                except (UnicodeDecodeError, ValueError, RecursionError):
-                    continue
-                if isinstance(msg, dict):
-                    self.kamers.bericht(v, msg)
-        except (Dicht, ConnectionError, OSError, asyncio.IncompleteReadError):
+                v.gemist = 0
+                v.buffer += stuk
+                for fin, opcode, data in v.frames():
+                    if opcode == 0x8:
+                        return
+                    if opcode == 0x9:
+                        v.frame(0xA, data)
+                        continue
+                    if opcode not in (0x0, 0x1):
+                        continue
+                    fragment = fragment + data if fragment else data
+                    if len(fragment) > MAX_BERICHT:
+                        return
+                    if not fin:
+                        continue
+                    tekst, fragment = fragment, b""
+                    if v.te_snel():
+                        continue
+                    try:
+                        msg = json.loads(tekst.decode("utf-8"))      # altijd echte UTF-8, want we geven de tekst zelf door
+                    except (UnicodeDecodeError, ValueError, RecursionError):
+                        continue
+                    if isinstance(msg, dict):
+                        self.kamers.bericht(v, msg, tekst)
+                    if not v.open:
+                        return
+        except (Dicht, ConnectionError, OSError):
             pass
         finally:
-            if lezen is not None:
-                lezen.cancel()
+            self.open.discard(v)
             self.kamers.weg(v)
             v.sluit()
+
+    async def hartslag(self):
+        """Is het ergens een tijdje stil, dan tikken we die verbinding aan. Drie keer geen antwoord: weg."""
+        while True:
+            await asyncio.sleep(8)
+            for v in list(self.open):
+                v.gemist += 1
+                if v.gemist > 4:
+                    v.sluit()
+                elif v.gemist > 1:
+                    v.frame(0x9, b"np")
 
     async def onderhoud(self):
         while True:
@@ -924,6 +947,62 @@ def toon_hoezen():
     return 0
 
 
+class Stun(asyncio.DatagramProtocol):
+    """Vertelt een telefoon of scherm zijn eigen adres (RFC 5389, alleen 'Binding'). Zo vinden ze elkaar ook vanaf een ander netwerk."""
+
+    KOEK = b"\x21\x12\xa4\x42"
+
+    def __init__(self):
+        self.weg = None
+        self.teller = {}
+        self.venster = 0
+
+    @classmethod
+    async def start(cls, poort):
+        for adres in ("::", "0.0.0.0"):          # het eerste luistert op IPv4 en IPv6 tegelijk
+            sok = None
+            try:
+                sok = socket.socket(socket.AF_INET6 if adres == "::" else socket.AF_INET, socket.SOCK_DGRAM)
+                if adres == "::":
+                    sok.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+                sok.setblocking(False)
+                sok.bind((adres, poort))
+                weg, _ = await asyncio.get_running_loop().create_datagram_endpoint(cls, sock=sok)
+                print("[nowe-party] STUN op udp-poort %d" % poort, flush=True)
+                return weg
+            except OSError as e:
+                fout = e
+                if sok:
+                    sok.close()
+        print("[nowe-party] geen STUN: %s" % fout, file=sys.stderr, flush=True)
+        return None
+
+    def connection_made(self, transport):
+        self.weg = transport
+
+    def datagram_received(self, data, adres):
+        if len(data) < 20 or data[:2] != b"\x00\x01" or data[4:8] != self.KOEK or len(data) > 548:
+            return
+        nu = int(time.monotonic())
+        if nu != self.venster:
+            self.venster, self.teller = nu, {}
+        n = self.teller[adres[0]] = self.teller.get(adres[0], 0) + 1
+        if n > 60 or len(self.teller) > 5000:
+            return
+        ip = adres[0][7:] if adres[0].startswith("::ffff:") else adres[0]
+        v6 = ":" in ip
+        try:
+            ruw = socket.inet_pton(socket.AF_INET6 if v6 else socket.AF_INET, ip.split("%")[0])
+        except OSError:
+            return
+        sleutel = self.KOEK + data[8:20]
+        waarde = b"\x00" + (b"\x02" if v6 else b"\x01") + struct.pack("!H", adres[1] ^ 0x2112) + bytes(a ^ b for a, b in zip(ruw, sleutel))
+        self.weg.sendto(b"\x01\x01" + struct.pack("!H", 4 + len(waarde)) + self.KOEK + data[8:20] + b"\x00\x20" + struct.pack("!H", len(waarde)) + waarde, adres)
+
+    def error_received(self, exc):
+        pass
+
+
 async def draai(args):
     server = Server(args.statisch)
     luister = await asyncio.start_server(server.verbinding, args.adres, args.poort, limit=64 * 1024, backlog=256)
@@ -931,7 +1010,9 @@ async def draai(args):
     if args.statisch:
         for a in lokale_adressen():
             print("[nowe-party] in je eigen netwerk: http://%s:%d" % (a, args.poort), flush=True)
-    onderhoud = asyncio.ensure_future(server.onderhoud())
+    onderhoud = [asyncio.ensure_future(server.onderhoud()), asyncio.ensure_future(server.hartslag())]
+    poort = args.stun if args.stun is not None else 0 if args.statisch else 3478
+    stun = await Stun.start(poort) if poort else None
     stop = asyncio.Event()
     lus = asyncio.get_running_loop()
     for sein in (signal.SIGTERM, signal.SIGINT):
@@ -940,7 +1021,10 @@ async def draai(args):
         except NotImplementedError:
             pass
     await stop.wait()
-    onderhoud.cancel()
+    for taak in onderhoud:
+        taak.cancel()
+    if stun:
+        stun.close()
     luister.close()
     for taak in list(server.taken):
         taak.cancel()
@@ -954,6 +1038,7 @@ def main():
     s.add_argument("--adres", default="127.0.0.1")
     s.add_argument("--poort", type=int, default=8810)
     s.add_argument("--statisch", default=None, help="map met het spel (alleen om lokaal te testen)")
+    s.add_argument("--stun", type=int, default=None, help="udp-poort waarop telefoons hun eigen adres kunnen vragen (0 = uit; standaard 3478, lokaal uit)")
     sub.add_parser("versie")
     sub.add_parser("hoezen", help="laat per nummer zien of er een hoes gevonden wordt")
     args = p.parse_args()

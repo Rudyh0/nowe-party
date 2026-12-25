@@ -15,6 +15,7 @@ export function tekenGezicht(x, M, d, st) {
   if (d.henna) { x.save(); x.translate(128, 47); x.fillStyle = x.strokeStyle = '#7a2f0c'; x.globalAlpha = 0.9; x.font = '30px Lilita, Impact'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(d.henna, 0, 0); x.lineWidth = 3; for (const k of [-1, 1]) { x.beginPath(); x.moveTo(k * 34, 2); x.bezierCurveTo(k * 46, -14, k * 60, -4, k * 50, 6); x.bezierCurveTo(k * 44, 11, k * 42, 3, k * 48, 1); x.stroke(); for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(k * (62 + i * 8), 4 + i * 3, 3 - i * 0.6, 0, T); x.fill(); } } x.restore(); }
 
   // --- make-up onder de ogen
+  if (d.makeup === 'clown') { x.save(); x.translate(128, 140); x.scale(1, 0.94); const v = x.createRadialGradient(0, 0, 60, 0, 0, 112); v.addColorStop(0, '#fffdf8'); v.addColorStop(0.86, '#fffdf8'); v.addColorStop(1, 'rgba(255,253,248,0)'); x.fillStyle = v; x.fillRect(-128, -150, 256, 280); x.restore(); }   // wit geschminkt circusgezicht, op elke huidskleur
   if (d.makeup === 'blosjes' || d.makeup === 'clown' || g === 'aangeschoten') {
     x.globalAlpha = d.makeup === 'clown' ? 0.9 : 0.5; x.fillStyle = '#ff4f6d';
     for (const k of [L - 20, R + 20]) { x.beginPath(); x.ellipse(k, 152, 19, 13, 0, 0, T); x.fill(); } x.globalAlpha = 1;
@@ -23,7 +24,7 @@ export function tekenGezicht(x, M, d, st) {
   if (d.makeup === 'smokey') { x.fillStyle = 'rgba(70,30,90,.72)'; for (const k of [L, R]) { x.beginPath(); x.ellipse(k, oogY - 4, 27, 25, 0, 0, T); x.fill(); } }
   if (d.makeup === 'glitter') { x.fillStyle = 'rgba(255,120,200,.45)'; for (const k of [L, R]) { x.beginPath(); x.ellipse(k, oogY - 10, 27, 22, 0, Math.PI, T); x.fill(); } [[70, 142], [60, 128], [78, 154], [186, 142], [197, 128], [178, 154]].forEach(([a, b], i) => ster(x, a, b, 6 + i % 3, i % 2 ? '#fff3a0' : '#ffd1ee', 4, 0.35)); }
   if (d.makeup === 'ster') { ster(x, R, oogY, 42, '#ffb400'); ster(x, R, oogY, 33, '#ffe066'); }
-  if (d.makeup === 'clown') { x.fillStyle = '#fff'; for (const k of [L, R]) { x.beginPath(); x.ellipse(k, oogY - 4, 25, 35, 0, 0, T); x.fill(); } }
+  if (d.makeup === 'clown') { x.fillStyle = '#2f7fe8'; for (const k of [L, R]) { x.beginPath(); x.moveTo(k, oogY - 46); x.quadraticCurveTo(k + 9, oogY - 12, k + 23, oogY); x.quadraticCurveTo(k + 9, oogY + 12, k, oogY + 42); x.quadraticCurveTo(k - 9, oogY + 12, k - 23, oogY); x.quadraticCurveTo(k - 9, oogY - 12, k, oogY - 46); x.fill(); } }
 
   // --- ogen
   const oog = (k, h = 23, b = 13.5) => {
@@ -55,23 +56,19 @@ export function tekenGezicht(x, M, d, st) {
   const wb = (hoek, y = 72, krom = -7) => { for (const k of [-1, 1]) { x.beginPath(); x.moveTo(128 + k * 23, y + hoek); x.quadraticCurveTo(128 + k * 42, y + krom, 128 + k * 60, y - hoek * 0.5 + 2); x.stroke(); } };
   if (g === 'boos' || g === 'gemeen') wb(13, 77, 0); else if (g === 'sip') wb(-9, 74, 0); else if (g === 'verbaasd') wb(-3, 60, -9); else if (g === 'stoer') { wb(4, 78, 0); } else wb(0);
 
-  // --- baard
+  // --- baard (volle baarden en snorren zijn echte vormen, zie kapsel.js)
   const bk = d.baard === 'kerstman' ? '#f7f7f5' : d.haarTint;
   x.fillStyle = bk; x.strokeStyle = bk;
-  const snor = () => { x.beginPath(); x.moveTo(128, 160); x.bezierCurveTo(108, 150, 84, 158, 76, 176); x.bezierCurveTo(98, 180, 118, 178, 128, 170); x.bezierCurveTo(138, 178, 158, 180, 180, 176); x.bezierCurveTo(172, 158, 148, 150, 128, 160); x.fill(); };
   switch (d.baard) {
     case 'stoppels': x.globalAlpha = 0.45; for (let i = 0; i < 150; i++) { const a = (i * 137.5) * Math.PI / 180, r = Math.sqrt(i / 150); const px = 128 + Math.cos(a) * r * 78, py = 200 + Math.sin(a) * r * 44; if (py > 168) x.fillRect(px, py, 3, 3); } x.globalAlpha = 1; break;
-    case 'snor': snor(); break;
-    case 'krulsnor': snor(); x.lineWidth = 8; for (const k of [-1, 1]) { x.beginPath(); x.arc(128 + k * 57, 163, 11, k > 0 ? Math.PI * 0.5 : Math.PI * 0.5, k > 0 ? -Math.PI * 0.6 : Math.PI * 1.6, k > 0); x.stroke(); } break;
     case 'sik': x.beginPath(); x.moveTo(110, 208); x.quadraticCurveTo(128, 202, 146, 208); x.quadraticCurveTo(146, 244, 128, 252); x.quadraticCurveTo(110, 244, 110, 208); x.fill(); break;
     case 'ringbaard': x.lineWidth = 13; x.beginPath(); x.ellipse(128, 190, 38, 30, 0, 0, T); x.stroke(); x.beginPath(); x.ellipse(128, 226, 20, 18, 0, 0, T); x.fill(); break;
-    case 'vol': case 'kerstman': x.beginPath(); x.moveTo(20, 128); x.bezierCurveTo(48, 160, 72, 156, 92, 160); x.bezierCurveTo(112, 150, 144, 150, 164, 160); x.bezierCurveTo(184, 156, 208, 160, 236, 128); x.lineTo(256, 256); x.lineTo(0, 256); x.closePath(); x.fill(); break;
   }
 
   // --- mond
   const my = 190, lip = d.makeup === 'lippen' ? '#d4122f' : d.makeup === 'clown' ? '#e0142f' : null;
   const mond = d.huidDonker;
-  if (d.makeup === 'clown') { x.fillStyle = '#fff'; x.beginPath(); x.ellipse(128, my, 50, 27, 0, 0, T); x.fill(); }
+  if (d.makeup === 'clown') { x.strokeStyle = '#e0142f'; x.lineCap = 'round'; x.lineWidth = 9; x.beginPath(); x.moveTo(80, my - 14); x.quadraticCurveTo(128, my + 48, 176, my - 14); x.stroke(); }
   const openMond = (b, h, tong = true) => { x.fillStyle = '#6b1420'; x.beginPath(); x.moveTo(128 - b, my - h * 0.35); x.quadraticCurveTo(128, my - h * 0.1, 128 + b, my - h * 0.35); x.quadraticCurveTo(128 + b * 0.75, my + h, 128, my + h); x.quadraticCurveTo(128 - b * 0.75, my + h, 128 - b, my - h * 0.35); x.fill(); if (tong) { x.save(); x.clip(); x.fillStyle = '#ff7488'; x.beginPath(); x.ellipse(128, my + h * 0.95, b * 0.6, h * 0.5, 0, 0, T); x.fill(); x.fillStyle = '#fff'; x.fillRect(128 - b, my - h * 0.5, b * 2, h * 0.36); x.restore(); } if (lip) { x.strokeStyle = lip; x.lineWidth = 7; x.stroke(); } };
   const lijn = (kr, b = 27, dik = 7) => { x.strokeStyle = lip || mond; x.lineWidth = lip ? dik + 6 : dik; x.beginPath(); x.moveTo(128 - b, my - kr * 0.5); x.quadraticCurveTo(128, my + kr, 128 + b, my - kr * 0.5); x.stroke(); if (lip) { x.strokeStyle = 'rgba(60,0,10,.5)'; x.lineWidth = 2.5; x.stroke(); } };
   if (st.praat > 0.05) openMond(15 + st.praat * 8, 6 + st.praat * 20, st.praat > 0.5);

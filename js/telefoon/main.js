@@ -1,8 +1,8 @@
 // De telefoon: verbinden met het spel en tonen wat het grote scherm vraagt.
-import { Lijn } from '../gedeeld/netwerk.js';
+import { Lijn, SnelLijn, Volgorde, kanSnel } from '../gedeeld/netwerk.js';
 import { icoon } from '../gedeeld/iconen.js';
 import { SCHERMEN } from './schermen.js';
-import { el, esc, tril } from './bediening.js';
+import { el, esc, tril, tempo } from './bediening.js';
 import { houdWakker } from '../gedeeld/wakker.js';
 
 const $ = (i) => document.getElementById(i);
@@ -11,11 +11,37 @@ const lees = (k) => { try { return S?.getItem(k); } catch { return null; } }, ze
 let code = (new URLSearchParams(location.search).get('c') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 let lijn = null, huidig = null, laatsteJson = '', meldTimer = null, hostWeg = false, vergeet = false;
 
+// ------------------------------------------------------------ sturen (zie netwerk.js). De nummering heet _n, _p en _r: berichten gebruiken n, p en r zelf ook.
+const STAND = { joy: 1, mik: 2, richt: 3 }, BEWAAR = new Set(['pop', 'ready', 'kleed', 'verder', 'over', 'opnieuw', 'raad', 'kaart']), sessie = Math.floor(Math.random() * 1e9) + 1;
+let snel = null, snelG = 0, nr = 0, q = Math.floor(Date.now() / 10) | 0, getoond = 0, rij = [], vorig = {}, nog = {};
+function stuur(m) {
+  const s = STAND[m.a]; if (s && !m.v) { stand(m, s); return; }
+  if (!lijn?.open && !snel?.open) { if (BEWAAR.has(m.a) || m.v !== undefined) rij.push([Date.now(), m]); return; }   // even geen verbinding: een antwoord gaat niet verloren
+  const tekst = JSON.stringify({ t: 'in', ...m, _n: ++nr, _p: sessie, ms: m.v === undefined ? undefined : Math.round(performance.now() - getoond) }); snel?.vast(tekst); if (lijn?.open) lijn.ws.send(tekst);
+}
+// Een stand van de joystick of het vizier. Rechtstreeks als dat kan; beginnen, stoppen en omkeren gaat voor de zekerheid ook langs de server.
+function stand(m, s) {
+  q = (q + 1) | 0; const v = vorig[s] || { x: 0, y: 0 }, rand = s === 3 ? false : (!m.x && !m.y) || (!v.x && !v.y) || m.x * v.x + m.y * v.y < 0; vorig[s] = m; clearTimeout(nog[s]); const r = s === 3 ? [3, q, m.X, m.Y, m.t] : [s, q, m.x, m.y];
+  if (snel?.los(r)) { let keer = 0; const nogEens = () => { snel?.los(r); if (++keer < 2) nog[s] = setTimeout(nogEens, 70); }; nog[s] = setTimeout(nogEens, 30); if (!rand) return; }   // is er na 30 ms niets nieuws, dan nog eens: een kwijtgeraakt pakketje valt zo niet op
+  lijn?.stuur({ t: 'in', ...m, q });
+}
+function tempoZet() { tempo.ms = snel?.open ? 8 : 22; }
+function rtc(m) {   // het grote scherm stelt een rechtstreekse lijn voor
+  if (!kanSnel()) return; if (m.g !== snelG || !snel) { if (m.soort !== 'offer') return; snel?.stop(); snelG = m.g; let S; S = snel = new SnelLijn({ sein: (d) => lijn?.stuur({ t: 'in', a: 'rtc', g: m.g, ...d }), vast: (t) => { let d; try { d = JSON.parse(t); } catch { return; } if (snel === S) bericht(d); }, staat: (aan) => { if (snel !== S) return; tempoZet(); if (aan) { if (hostWeg || !lijn?.open) overlay(); } else if (!lijn?.open) kwijt(); else if (hostWeg) wachtHost(); }, klaar: () => { if (snel === S) snel = null; tempoZet(); } }); }
+  snel.sein(m);
+}
+let reeks = 0, orde = null;
+// Berichten van het grote scherm komen over twee wegen: op volgorde zetten en dubbele weglaten.
+function bericht(m) {
+  if (m.t === 'rtc') { rtc(m); return; } if (!m._n) { verwerk(m); return; } if (m._r < reeks) return; if (m._r > reeks || !orde) { reeks = m._r; orde?.stop(); orde = new Volgorde(verwerk, 400); }
+  const n = m._n; delete m._n; delete m._r; orde.neem(n, m);
+}
+
 function toon(d) {
   const j = JSON.stringify(d); if (j === laatsteJson && huidig) return; laatsteJson = j;
   if (d.s === 'wacht' && d.dans && huidig?.dans) { huidig.bij({ titel: '', tekst: '', ...d }); return; }   // blijf lekker dansen als alleen de tekst verandert
   try { huidig?.weg?.(); } catch (e) { console.error(e); }
-  $('scherm').innerHTML = ''; const f = SCHERMEN[d.s]; if (!f) return; huidig = f($('scherm'), d, (m) => lijn?.stuur({ t: 'in', ...m })) || {};
+  $('scherm').innerHTML = ''; const f = SCHERMEN[d.s]; if (!f) return; getoond = performance.now(); huidig = f($('scherm'), d, stuur) || {};
 }
 function overlay(ic, kop, tekst, knop) { const v = $('verbinding'); if (!ic) { v.hidden = true; return; } $('verbIc').innerHTML = icoon(ic); $('verbKop').textContent = kop; $('verbTekst').textContent = tekst; const k = $('verbKnop'); k.hidden = !knop; if (knop) { k.textContent = knop[0]; k.onclick = knop[1]; } v.hidden = false; }
 function status(d) {
@@ -24,10 +50,10 @@ function status(d) {
 }
 function melding(t) { const m = $('melding'); m.textContent = t; m.hidden = false; clearTimeout(meldTimer); meldTimer = setTimeout(() => { m.hidden = true; }, 2600); }
 
-function bericht(m) {
+function verwerk(m) {
   switch (m.t) {
-    case 'welkom': zet('nowe-sleutel-' + m.code, m.sleutel); hostWeg = !m.host; if (m.host) { overlay(); if (!huidig) toon({ s: 'wacht', titel: 'Je bent erbij!', tekst: 'Even geduld, je scherm wordt klaargezet.' }); } else wachtHost(); break;
-    case 'host_weg': hostWeg = true; wachtHost(); break;
+    case 'welkom': zet('nowe-sleutel-' + m.code, m.sleutel); hostWeg = !m.host; lijn?.stuur({ t: 'in', a: 'hoi', p: sessie, kan: kanSnel(), snel: !!snel?.open }); { const oud = rij; rij = []; for (const [t, x] of oud) if (Date.now() - t < 8000) stuur(x); } if (m.host) { overlay(); if (!huidig) toon({ s: 'wacht', titel: 'Je bent erbij!', tekst: 'Even geduld, je scherm wordt klaargezet.' }); } else wachtHost(); break;
+    case 'host_weg': hostWeg = true; if (!snel?.open) wachtHost(); break;
     case 'host_terug': hostWeg = false; overlay(); break;
     case 'scherm': hostWeg = false; overlay(); toon(m); break;
     case 'bij': huidig?.bij?.(m); laatsteJson = ''; break;
@@ -46,18 +72,19 @@ function bericht(m) {
 const PAUZES = [['plas', 'Plasje'], ['poep', 'Poepje'], ['peuk', 'Peukje'], ['drank', 'Drankje']]; let pauzeTik = null;
 function pauze(m) {
   const P = $('pauze'); clearInterval(pauzeTik); P.hidden = !m.aan; P.innerHTML = ''; if (!m.aan) return; const eind = Date.now() + m.rest * 1000;
-  P.append(el(`<div class="pz"><div class="pz-ic">${icoon(m.soort)}</div><h2>${m.jij ? 'Neem je tijd!' : `${esc(m.wie)} ${esc(m.doet)}`}</h2><b></b><p>${m.jij ? 'Het spel wacht op je. Ben je eerder terug, tik dan op de knop.' : 'Het spel staat stil. Dus moet jij ook even? Dit is je kans.'}</p>${m.jij ? '<button class="knop groen">Ik ben er weer!</button>' : ''}</div>`)); const b = P.querySelector('b'), zetTijd = () => { const r = Math.max(0, Math.ceil((eind - Date.now()) / 1000)); b.textContent = `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`; }; zetTijd(); pauzeTik = setInterval(zetTijd, 250); const k = P.querySelector('button'); if (k) k.onclick = () => lijn?.stuur({ t: 'in', a: 'verder' });
+  P.append(el(`<div class="pz"><div class="pz-ic">${icoon(m.soort)}</div><h2>${m.jij ? 'Neem je tijd!' : `${esc(m.wie)} ${esc(m.doet)}`}</h2><b></b><p>${m.jij ? 'Het spel wacht op je. Ben je eerder terug, tik dan op de knop.' : 'Het spel staat stil. Dus moet jij ook even? Dit is je kans.'}</p>${m.jij ? '<button class="knop groen">Ik ben er weer!</button>' : ''}</div>`)); const b = P.querySelector('b'), zetTijd = () => { const r = Math.max(0, Math.ceil((eind - Date.now()) / 1000)); b.textContent = `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`; }; zetTijd(); pauzeTik = setInterval(zetTijd, 250); const k = P.querySelector('button'); if (k) k.onclick = () => stuur({ a: 'verder' });
 }
 $('pauzeknop').onclick = () => {
   const P = $('pauze'), n = $('pauzeknop').querySelector('span').textContent; P.innerHTML = ''; P.hidden = false; const d = el(`<div class="pz"><h2>Pauze nemen?</h2><p>Zeven minuten, of korter als je eerder terug bent. Je hebt er nog ${parseInt(n, 10)}.</p><div class="pz-keus">${PAUZES.map(([id, naam]) => `<button data-id="${id}">${icoon(id)}<span>${naam}</span></button>`).join('')}</div><button class="knop stil">Toch niet</button></div>`); P.append(d);
-  d.querySelector('.stil').onclick = () => { P.hidden = true; }; for (const b of d.querySelectorAll('[data-id]')) b.onclick = () => { P.hidden = true; lijn?.stuur({ t: 'in', a: 'pauze', soort: b.dataset.id }); };
+  d.querySelector('.stil').onclick = () => { P.hidden = true; }; for (const b of d.querySelectorAll('[data-id]')) b.onclick = () => { P.hidden = true; stuur({ a: 'pauze', soort: b.dataset.id }); };
 };
 const wachtHost = () => overlay('tv', 'Het grote scherm is even weg', 'Laat je telefoon aan. Je gaat vanzelf verder zodra het scherm terug is.');
-function einde(kop, tekst) { lijn?.stop(); lijn = null; overlay('kroon', kop, tekst, ['Opnieuw meedoen', () => { if (!vergeet) try { S?.removeItem('nowe-sleutel-' + code); } catch { /* mag */ } location.reload(); }]); }
+const kwijt = () => { if (!hostWeg) overlay('wifi', 'Verbinding kwijt', 'Ik probeer het vanzelf opnieuw.'); };
+function einde(kop, tekst) { lijn?.stop(); lijn = null; snel?.stop(); snel = null; overlay('kroon', kop, tekst, ['Opnieuw meedoen', () => { if (!vergeet) try { S?.removeItem('nowe-sleutel-' + code); } catch { /* mag */ } location.reload(); }]); }
 
 function verbind() {
   overlay('wifi', 'Verbinden', 'Een momentje.');
-  lijn = new Lijn({ open: () => lijn.stuur({ t: 'meedoen', code, sleutel: lees('nowe-sleutel-' + code) || undefined }), bericht, dicht: () => { if (!hostWeg) overlay('wifi', 'Verbinding kwijt', 'Ik probeer het vanzelf opnieuw.'); } });
+  lijn = new Lijn({ open: () => lijn.stuur({ t: 'meedoen', code, sleutel: lees('nowe-sleutel-' + code) || undefined }), bericht, dicht: () => { if (!snel?.open) kwijt(); } });
 }
 function vraagCode(fout) {
   lijn?.stop(); lijn = null; overlay(); huidig = null; laatsteJson = '';

@@ -165,10 +165,25 @@ python3 server/nowe_party.py serveer --poort 8000 --adres 0.0.0.0 --statisch .
 
 Open `http://localhost:8000`. De QR-code gebruikt dan het adres van je computer in je eigen netwerk. De knop Testgame staat er dan altijd bij.
 
+## De verbinding
+
+Telefoon en groot scherm praten over twee wegen tegelijk:
+
+1. **Via de server** (WebSocket). Die is er altijd en regelt ook het meedoen.
+2. **Rechtstreeks** (WebRTC), zodra telefoon en groot scherm elkaar in hetzelfde wifi-netwerk kunnen vinden. Een druk op de knop hoeft dan niet meer via internet heen en terug.
+
+Lukt rechtstreeks niet, dan gaat alles via de server en merk je verder niets. Valt de server tijdens een potje weg, dan speelt wie rechtstreeks verbonden is gewoon door.
+
+- Standen van de joystick en het vizier gaan zonder herhaling: alleen de nieuwste telt. Knoppen, antwoorden en schermen zijn genummerd en gaan over beide wegen; wat het eerst binnen is telt.
+- Bij de quiz telt de tijd waarop je tikte, niet de tijd waarop je antwoord aankwam (hooguit een halve seconde verschil).
+- Rechtstreeks verbinden werkt binnen het wifi-netwerk zonder instellingen. Voor telefoons op 4G of 5G helpt de server een handje op UDP-poort 3478. De installer zet die poort open, behalve achter Cloudflare.
+- De code staat in `js/gedeeld/netwerk.js` (telefoon en scherm), `js/host/spelers.js` en `server/nowe_party.py`.
+
 ## Techniek
 
 - HTML, CSS en JavaScript-modules zonder bouwstap. Het hele spel draait in de browser van het grote scherm.
 - `server/nowe_party.py`: Python 3 zonder extra pakketten en zonder database. Geeft alleen berichten door tussen het grote scherm en de telefoons.
 - Muziek en geluiden staan in `assets/geluid/`. Herkomst en naamsvermelding staan in [GELUID.md](GELUID.md). Lukt het laden niet, dan speelt een ingebouwde synthesizer.
 - `lib/three.js` is three.js met een paar uitbreidingen, samengevoegd met esbuild. Licenties staan in `lib/`.
-- Tests: `python3 tests/test_server.py`
+- Welke bestanden de pagina's vooraf ophalen staat in `index.html` en `speel.html`. Nieuw bestand of andere import? Draai `node tests/voorladen.mjs`.
+- Tests: `python3 tests/test_server.py`, `node tests/test_netwerk.mjs` en `node tests/voorladen.mjs --kijk`

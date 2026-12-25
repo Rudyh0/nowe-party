@@ -47,7 +47,7 @@ export class Western extends MiniSpel {
     b.af = Math.min(b.af + 0.02, af); const jit = af - b.af; b.jit = jit > b.jit ? jit : b.jit + (jit - b.jit) * 0.02; const v = b.rij.at(-1); if (v && d.t - v.t > 60) b.rij.push({ t: d.t - 22, X: v.X, Y: v.Y }); if (b.rij.length < 200) b.rij.push({ t: d.t, X: d.X, Y: d.Y, v: d.v });   // na stilstaan begint de beweging pas nu
   }
   speelNa(w, dt) {
-    const b = w.buf; if (!b?.rij.length || w.s.auto) return; b.wacht += (klem(b.jit + 24, 24, 110) - b.wacht) * (1 - Math.exp(-dt * 3)); const T = performance.now() - b.af - b.wacht, R = b.rij, naar = (X, Y) => { w.mx = klem((w.mx ?? w.x) + (X - b.X) * 2.5, -0.96, 0.96); w.my = klem((w.my ?? w.y) + (Y - b.Y) * 2.5, -0.92, 0.92); b.X = X; b.Y = Y; };
+    const b = w.buf; if (!b?.rij.length || w.s.auto) return; const min = w.s.direct ? 9 : 24; b.wacht += (klem(b.jit + min, min, 110) - b.wacht) * (1 - Math.exp(-dt * 3)); const T = performance.now() - b.af - b.wacht, R = b.rij, naar = (X, Y) => { w.mx = klem((w.mx ?? w.x) + (X - b.X) * 2.5, -0.96, 0.96); w.my = klem((w.my ?? w.y) + (Y - b.Y) * 2.5, -0.92, 0.92); b.X = X; b.Y = Y; };
     while (R.length && R[0].t <= T) { const q = b.vorig = R.shift(); naar(q.X, q.Y); if (q.v && this.loopt) this.knop(w.s, 'A'); } const p = b.vorig, q = R[0]; if (p && q && q.t > p.t) { const f = klem((T - p.t) / (q.t - p.t), 0, 1); naar(p.X + (q.X - p.X) * f, p.Y + (q.Y - p.Y) * f); }
     const g = b.jit < 12 ? 1 : 1 - Math.exp(-dt * klem(62 - b.jit * 0.45, 20, 60)); if (w.mx !== undefined) { w.x += (w.mx - w.x) * g; w.y += (w.my - w.y) * g; }   // op een slecht netwerk ook nog wat gladstrijken
   }
