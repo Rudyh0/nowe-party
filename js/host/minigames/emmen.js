@@ -1,6 +1,6 @@
 // Het filmpje voor Neongolf: een winteravond op het plein in Emmen, met het theater en de dierentuin op de achtergrond. Iedereen loopt het zwarte gebouwtje in.
-import { THREE, bouw, KLEUR, klem, TAU, zaadje, neon, basisLicht, Poppetje, sneeuwval, doek, textuur, vlag, gloed, V, D, geluid, Lampjes, zacht } from './basis.js';
-import { Toneel } from '../motor.js';
+import { THREE, bouw, KLEUR, klem, TAU, zaadje, neon, basisLicht, sneeuwval, doek, textuur, vlag, gloed, V, D, geluid, Lampjes, zacht } from './basis.js';
+import { Binnenkomst } from './binnen.js';
 import { Borden, Publiek, mat4, bank, rondeBoom } from '../straat.js';
 
 const P = Math.PI, SN = KLEUR.sneeuw, GLAS = ['#1fa48f', '#7fe6d0', '#d9fff4', '#12706a', '#0d4a4c', '#3cc4ab'], DEUR = [9.4, 0.4];
@@ -37,9 +37,9 @@ function hok(b) {
 }
 const plaveisel = () => doek(512, 512, (x) => { const r = zaadje(7); for (let j = 0; j < 32; j++) for (let i = 0; i < 8; i++) { const k = 150 + Math.floor(r() * 55); x.fillStyle = `rgb(${k},${k - 4},${k - 8})`; x.fillRect(i * 64 + (j % 2) * 32 - 32, j * 16, 63, 15); x.fillRect(i * 64 + (j % 2) * 32 + 32, j * 16, 63, 15); } x.globalAlpha = 0.45; for (let i = 0; i < 60; i++) { x.fillStyle = '#fff'; x.beginPath(); x.ellipse(r() * 512, r() * 512, 4 + r() * 26, 2 + r() * 9, r() * 0.6, 0, TAU); x.fill(); } x.globalAlpha = 1; });
 
-export class EmmenPlein extends Toneel {
+export class EmmenPlein extends Binnenkomst {
   constructor(c) {
-    super({ fov: 40 }); Object.assign(this, c); const s = this.scene, L = new Lampjes(), U = new Borden(), T = textuur(plaveisel(), { herhaal: [14, 9] }); this.omgevingSterk = 0.4; this.contactVloer = null; s.fog = new THREE.Fog('#5a5a8c', 46, 120); this.lu = D.lucht('#101a44', '#4d4f92', '#ff8f6a', 170); s.add(this.lu); basisLicht(s, { vanaf: [-9, 18, 14], bereik: 20, zon: 1.5, hemel: 0.95, kleur: '#ffe2c4', lucht: '#c9d4ff', grond: '#6a6a80' });
+    super(c); const s = this.scene, L = new Lampjes(), U = new Borden(), T = textuur(plaveisel(), { herhaal: [14, 9] }); s.fog = new THREE.Fog('#5a5a8c', 46, 120); this.lu = D.lucht('#101a44', '#4d4f92', '#ff8f6a', 170); s.add(this.lu); basisLicht(s, { vanaf: [-9, 18, 14], bereik: 20, zon: 1.5, hemel: 0.95, kleur: '#ffe2c4', lucht: '#c9d4ff', grond: '#6a6a80' });
     const gr = new THREE.Mesh(new THREE.PlaneGeometry(90, 60), new THREE.MeshStandardMaterial({ map: T, roughness: 0.85 })); gr.rotation.x = -P / 2; gr.position.z = -6; gr.receiveShadow = true; s.add(gr); s.add(bouw((b) => theater(b, L, U)), bouw(hok));
     s.add(bouw((b) => {   // groene perken met bomen, bankjes, wegwijzer en de glijbaan bij de speeltuin
       for (const [x, z, r] of [[-13, -6, 2.6], [-5.5, -9.5, 2.1], [-19, -10, 2.3], [17.5, -7, 2.4], [-15, 3.5, 2.3]]) { b.cil(r, r + 0.12, 0.32, '#dfe4ea', { x, y: 0.16, z, seg: 30 }); b.cil(r - 0.22, r - 0.22, 0.36, '#3f7a44', { x, y: 0.17, z, seg: 28 }); b.cil(r - 0.6, r - 0.5, 0.42, SN, { x: x + 0.2, y: 0.18, z: z - 0.1, seg: 22 }); rondeBoom(b, L, x, 0.3, z, 3.4, '#2f8a50'); }
@@ -51,15 +51,14 @@ export class EmmenPlein extends Toneel {
     // schuifdeuren
     this.deur = [-1, 1].map((k) => { const d = bouw((b) => { b.doos(1.2, 2.66, 0.12, '#1a1730', { y: 1.35, r: 0.02 }); b.doos(0.86, 2.1, 0.13, '#3a1f6a', { y: 1.45, r: 0.02, laag: 'glans' }); b.doos(0.06, 0.7, 0.2, '#ff4fd2', { x: -k * 0.42, y: 1.3, r: 0.02, laag: 'gloei' }); }); d.position.set(DEUR[0] + k * 0.6, 0, DEUR[1] - 0.05); d.userData.levend = true; s.add(d); return { d, k }; });
     this.vl = [['drenthe', -21.5, -12.5], ['drenthe', 15.2, -12.5]].map(([k, x, z]) => { const f = vlag(k, 2.2, 1.5, { stok: 6.5 }); f.position.set(x, 0, z); s.add(f); return f; }); const pl = []; for (let i = 0; i < 26; i++) { const x = -20 + (i * 7.3) % 39, z = -14.4 + (i * 3.7) % 5.5; if (Math.abs(x - 9) < 5 && z > -9) continue; pl.push({ x, y: 0, z, ry: Math.sin(i * 2) * 1.4, s: 1.3, doe: i % 5 ? 'staan' : 'juich' }); } for (let i = 0; i < 6; i++) { const z = -11.5 + i * 1.6, v = (i % 2 ? 1 : -1) * (1.1 + i * 0.14); pl.push({ x: 0, y: 0, z, s: 1.3, doe: (t) => ({ x: (((t * v + i * 9) % 44) + 44) % 44 - 22, z, ry: v > 0 ? P / 2 : -P / 2 }) }); } this.pub = new Publiek(pl); s.add(this.pub.obj);
-    s.add(L.maak()); s.add(sneeuwval(320, 46, 16, 34)); const n = this.spelers.length; this.w = this.spelers.map((sp, i) => { const p = new Poppetje({ ...sp.pop, obj: 'geen' }, { geenFiets: true }); p.obj.scale.setScalar(1.12); s.add(p.obj); return { p, i, klaar: false, zij: (i % 2 ? 1 : -1) * (0.28 + (i % 3) * 0.08), op: 0.35 + i * Math.min(0.42, 3.6 / n) }; }); this.tijd = 0; this.zetCamera([-14.5, 5.8, 17], [1.5, 5.6, -16]); this.loopjes(0);
+    s.add(L.maak()); s.add(sneeuwval(320, 46, 16, 34)); this.lopers(); this.zetCamera([-14.5, 5.8, 17], [1.5, 5.6, -16]); this.loopjes(0);
   }
+  get deurplek() { return V(DEUR[0], 1.4, DEUR[1] - 0.4); }
   // het pad over het plein naar de deur
   pad(f) { const a = V(-9.5, 0, 9.2), b = V(1.5, 0, 9.4), c = V(8.6, 0, 7.6), d = V(DEUR[0], 0, DEUR[1] - 3.6); if (f < 0.42) return a.lerp(b, f / 0.42); if (f < 0.66) return b.lerp(c, (f - 0.42) / 0.24); return c.lerp(d, (f - 0.66) / 0.34); }
-  loopjes(dt) { for (const w of this.w) { const o = w.p.obj.position, f = klem((this.tijd - w.op) / 5.6, 0, 1), a = this.pad(f), b = this.pad(Math.min(1, f + 0.012)), h = Math.atan2(b.x - a.x, b.z - a.z), smal = f > 0.62 ? 0.4 : 1; o.set(a.x + Math.cos(h) * w.zij * smal, 0.02, a.z - Math.sin(h) * w.zij * smal); if (f > 0 && f < 1) { let q = (h - w.p.obj.rotation.y) % TAU; if (q > P) q -= TAU; if (q < -P) q += TAU; w.p.obj.rotation.y += q * Math.min(1, dt * 10); if (dt === 0) w.p.obj.rotation.y = h; } else if (f === 0) w.p.obj.rotation.y = P / 2; w.p.snelheid = f > 0 && f < 1 ? 1.15 : 0; w.p.obj.visible = f < 0.985; w.p.update(dt); if (!w.klaar && f > 0.9) { w.klaar = true; geluid.fx('bliep', { n: w.i % 12, min: 0.09, v: 0.5 }); this.deeltjes.spuit({ pos: V(DEUR[0], 1.4, DEUR[1] - 0.4), soort: 'vonk', n: 10, kleur: ['#ff4fd2', '#38e1ff', '#7dff5a'], snel: 2.6 }); } } }
   update(dt) { this.tijd += dt; for (const f of this.vl) f.wapper(this.t); this.pub.beweeg(dt); this.loopjes(dt); const o = zacht(klem((this.tijd - 2.6) / 0.6, 0, 1)); for (const { d, k } of this.deur) d.position.x = DEUR[0] + k * (0.6 + o * 1.12); super.update(dt); this.lu.position.x = this.camera.position.x * 0.5; }
   async speel() {
-    const K = this.klok, duur = 6.1 + Math.min(0.42, 3.6 / this.spelers.length) * this.spelers.length; geluid.fx('jingle', { v: 0.6 }); K.wacht(2.6).then(() => geluid.fx('deur')); await this.vlieg(K, [-7.5, 3.4, 16.4], [5.5, 4.4, -10], 2.9); await this.vlieg(K, [4.6, 2.3, 11.4], [9.0, 2.5, 0], Math.max(1.6, duur - 5.0)); geluid.fx('whoosh'); await this.vlieg(K, [DEUR[0], 1.75, 6.4], [DEUR[0], 1.6, -4], 1.0); await this.vlieg(K, [DEUR[0], 1.55, -1.3], [DEUR[0], 1.5, -8], 1.0, (f) => f * f);
+    const K = this.klok, duur = this.looptijd; geluid.fx('jingle', { v: 0.6 }); K.wacht(2.6).then(() => geluid.fx('deur')); await this.vlieg(K, [-7.5, 3.4, 16.4], [5.5, 4.4, -10], 2.9); await this.vlieg(K, [4.6, 2.3, 11.4], [9.0, 2.5, 0], Math.max(1.6, duur - 5.0)); geluid.fx('whoosh'); await this.vlieg(K, [DEUR[0], 1.75, 6.4], [DEUR[0], 1.6, -4], 1.0); await this.vlieg(K, [DEUR[0], 1.55, -1.3], [DEUR[0], 1.5, -8], 1.0, (f) => f * f);
   }
-  weg() { for (const w of this.w) w.p.weg?.(); super.weg(); }
 }
 
