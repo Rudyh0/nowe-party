@@ -5,7 +5,7 @@ import { plateau, grond, randAfstand } from './bordplan.js';
 const L = -1, R_ = 1;   // wijst naar links of rechts
 // [deel van het bord, plek (een 1 erachter betekent: precies hier), armen: [plaats, kilometers, kant, land]]
 export const WEGWIJZERS = [
-  ['plein', [4.75, 15.75, 1], [['Leek', 3, R_], ['Roden', 4, L]]], ['plein', [-4.5, 15.5], [['Groningen', 17, L], ['Nietap', 2, R_]]], ['plein', [-7.5, 21.6], [['Tolbert', 5, L], ['Peize', 10, R_]]], ['kermis', [18.5, 19.4], [['Peize', 8, R_]]],
+  ['plein', [4.75, 15.75, 1], [['Leek', 3, R_], ['Roden', 4, L]]], ['plein', [-4.5, 15.5], [['Groningen', 17, L], ['Nietap', 2, R_]]], ['plein', [-7.5, 21.6], [['Tolbert', 5, L], ['Peize', 10, R_]]], ['kermis', [24.7, 16.1, 1], [['Peize', 8, R_]]],
   ['stadion', null, [['Nieuw-Roden', 3, R_], ['Leek', 8, L]]], ['straat', [21.3, -12.9, 1], [['Groningen', 1, R_], ['Roden', 18, L]]], ['top', null, [['Vlaardingen', 250, L], ['heel ver weg', '', L, 'geel']]], ['gokrots', null, [['Chersonisos (GR)', 3300, R_, 'gr']]], ['gokrots', [-15.4, -9.6], [['Orihuela (ES)', 2100, R_, 'es']]],
   ['hei', null, [['Langelo', 4, L], ['Nieuw-Roden', 6, R_]]], ['boerenland', null, [['Tolbert', 2, L], ['Nietap', 4, R_]]],
 ];
