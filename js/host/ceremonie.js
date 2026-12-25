@@ -40,6 +40,8 @@ export class MiniPodium extends Toneel {
       }
     }
   }
+  // De ranglijst komt eroverheen: namen weg en de camera laat het naambord boven uit beeld schuiven.
+  achterLijst() { for (const [l] of this.labels) l.remove(); this.labels = []; this.volg([0, 3.4, 10.8 + this.breed * 1.25], [0, 1.0, -1], 2.4); }
   update(dt) { this.u.t.value += dt; this.sier.beweeg(dt); this.vuur.update(dt); for (const t of this.tr) if (t) for (const p of t.p) p.update(dt); for (const p of this.volk) p.update(dt); if (this.feest && Math.random() < dt * 5) this.deeltjes.spuit({ pos: V(tussen(-6, 6), 9, tussen(-2, 3)), n: 3, snel: 1.5, leven: 4, zwaar: 2.4 }); super.update(dt); for (const [l, p, op] of this.labels) { const v = p.obj.getWorldPosition(V(0, 0, 0)); v.y += 2.75 + op; ui.volgLabel(l, v, this.camera); } }
   weg() { for (const [l] of this.labels) l.remove(); super.weg(); }
 }
