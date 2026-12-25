@@ -4,7 +4,7 @@ import { basisLicht } from '../gedeeld/licht.js';
 import { laadPlaatje } from '../gedeeld/iconen.js';
 import { Poppetje } from '../gedeeld/poppetje.js';
 import { Toneel, sneeuwval, EASE } from './motor.js';
-import { maakPlan, SOORTEN, PLATEAUS } from './bordplan.js';
+import { maakPlan, SOORTEN, PLATEAUS, grond } from './bordplan.js';
 import { bouwWereld } from './wereld.js';
 import { Ruimte } from './ruimte.js';
 import { zetPlaatsnamen } from './plaatsnamen.js';
@@ -44,7 +44,7 @@ export class Bord extends Toneel {
     this.wereld = bouwWereld(this, this.plan); s.add(this.wereld.L.maak());
     // --- pad: rode loper op de eilanden, sokkels onder de tegels op trappen en bruggen
     const opStuk = (c, f) => c.stukken.some((q) => f >= q.a - 0.0005 && f <= q.b + 0.0005); for (const c of this.plan.curves) for (const m of this.loper(c)) s.add(m);
-    s.add(bouw((b) => { const Y = plateauHoogtes(); for (const t of T) { if (Y.some((y) => Math.abs(y - t.pos.y) < 0.04)) continue; b.cil(1.16, 1.24, t.pad === 'brug' ? 0.24 : 0.9, '#fff1dc', { x: t.pos.x, y: t.pos.y - (t.pad === 'brug' ? 0.08 : 0.41), z: t.pos.z, seg: 26, onder: '#a48fc0' }); } }));
+    s.add(bouw((b) => { const Y = plateauHoogtes(); for (const t of T) { if (Y.some((y) => Math.abs(y - t.pos.y) < 0.04)) continue; const h = (t.pad === 'brug' ? 0.24 : 0.9) + t.hef * 2.1; b.cil(1.16, 1.24, h, '#fff1dc', { x: t.pos.x, y: t.pos.y + 0.04 - h / 2, z: t.pos.z, seg: 26, onder: '#a48fc0' }); } }));
     this.bouwTegels();
     for (const c of this.plan.curves) { const n = Math.round(c.curve.getLength() / 0.62), k = c.naam === 'hoofd' ? [KLEUR.goud, '#fff3c9'] : [KLEUR.rood, KLEUR.goud]; for (let i = 0; i < n; i++) { if (opStuk(c, i / n)) continue; const p = c.curve.getPointAt(i / n), t = c.curve.getTangentAt(i / n), x = -t.z, z = t.x, q = Math.hypot(x, z) || 1; for (const kant of [-1, 1]) L.lamp(p.x + x / q * kant * 1.26, p.y + 0.12, p.z + z / q * kant * 1.26, k[i % 2], { soort: 'loop', snel: 1.1, fase: (i % 10) / 10, maat: 0.42 }); } }
     this.fruitT = 4;
@@ -85,13 +85,21 @@ export class Bord extends Toneel {
   }
 
   // ---------------------------------------------------------------- spelers op het bord
-  zetSpelers(lijst) { for (const s of lijst) { const p = new Poppetje(s.pop); p.obj.scale.setScalar(lijst.length > 8 ? 1.0 : 1.12); if (lijst.length > 8) p.obj.traverse((m) => { m.castShadow = false; }); this.scene.add(p.obj); this.poppen.set(s, p); s.tegel = 0; } this.schik(); }
+  zetSpelers(lijst) { for (const s of lijst) { const p = new Poppetje(s.pop); p.maat = lijst.length > 8 ? 1.0 : 1.12; p.obj.scale.setScalar(p.maat); if (lijst.length > 8) p.obj.traverse((m) => { m.castShadow = false; }); this.scene.add(p.obj); this.poppen.set(s, p); s.tegel = 0; } this.schik(); }
   plek(s, id = s.tegel) {   // staan er meer op dezelfde tegel, dan netjes om elkaar heen
-    const t = this.tegels[id].pos, l = [...this.poppen.keys()].filter((x) => x.tegel === id), n = l.length, i = l.indexOf(s), v = new THREE.Vector3(t.x, t.y + 0.25, t.z); if (n > 1 && i >= 0) { const veel = n > 7, k = veel ? (i % 3 ? 1 : 0) : 1, a = i / n * TAU + 0.6, r = veel ? (k ? 1.5 : 0.62) : n > 4 ? 1.05 : 0.72; v.x += Math.cos(a) * r; v.z += Math.sin(a) * r; } return v;
+    const t = this.tegels[id].pos, l = [...this.poppen.keys()].filter((x) => x.tegel === id), n = l.length, i = l.indexOf(s); if (n < 2 || i < 0) return new THREE.Vector3(t.x, t.y + 0.25, t.z); return this.plekken(id, n)[i].clone();
   }
-  schik(behalve = null, duur = 0.3) { for (const [s, p] of this.poppen) if (s !== behalve) { const a = p.obj.position.clone(), b = this.plek(s), r = this.plan.richting(s.tegel); if (duur && a.distanceTo(b) > 0.02 && a.lengthSq() > 0) this.klok.beweeg(duur, (f) => p.obj.position.lerpVectors(a, b, f)); else p.obj.position.copy(b); p.rust = r * 0.5; } }
+  // Vrije plekken rond een tegel: niet in een kraam, paal of trapleuning, en altijd met vaste grond onder je voeten.
+  plekken(id, n) {
+    const k = `${id}:${n}`; this._plek ??= new Map(); if (this._plek.has(k)) return this._plek.get(k); const t = this.tegels[id].pos, R0 = id ? 0.92 : 1.3;
+    const maak = (x, z) => { const r = Math.hypot(x, z), a = t.x + x, c = t.z + z; let y = null; if (r <= R0) y = t.y + 0.25; else { const g = grond(a, c); if (g !== null && Math.abs(g - t.y) < 0.3 && [[0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35]].every(([u, w]) => grond(a + u, c + w) === g)) y = g + 0.07; } return y === null || this.ruimte.bezet(a, c, 0.3, y + 0.45, y + 2.1) > 0 ? null : new THREE.Vector3(a, y, c); };
+    let uit = null; if (n < 7) zoek: for (const r of [n > 4 ? 1.08 : n > 2 ? 0.86 : 0.7, 0.9, 1.1, 1.3]) for (let d = 0; d < 12; d++) { const l = Array.from({ length: n }, (_, i) => { const a = i / n * TAU + 0.6 + d * TAU / n / 12; return maak(Math.cos(a) * r, Math.sin(a) * r); }); if (l.every(Boolean)) { uit = l; break zoek; } }
+    if (!uit) { const kan = [maak(0, 0) || new THREE.Vector3(t.x, t.y + 0.25, t.z)]; for (let r = 0.7; r < 2.7; r += 0.14) for (let q = 0; q < 26; q++) { const a = q / 26 * TAU + r * 2, p = maak(Math.cos(a) * r, Math.sin(a) * r); if (p) kan.push(p); } for (const af of [1.0, 0.92, 0.84, 0.76, 0.68, 0.58, 0.48, 0.36, 0.2, 0]) { const l = []; for (const p of kan) if (l.length < n && l.every((q) => Math.hypot(q.x - p.x, q.z - p.z) >= af)) l.push(p); if (l.length >= n) { uit = l; uit.af = af; break; } } uit ??= Array.from({ length: n }, () => kan[0]); }
+    this._plek.set(k, uit); return uit;
+  }
+  schik(behalve = null, duur = 0.3) { for (const [s, p] of this.poppen) p.krap = [...this.poppen.keys()].filter((x) => x.tegel === s.tegel).length > 3; for (const [s, p] of this.poppen) if (s !== behalve) { const a = p.obj.position.clone(), b = this.plek(s), r = this.plan.richting(s.tegel), n = [...this.poppen.keys()].filter((x) => x.tegel === s.tegel).length, af = n > 1 ? this.plekken(s.tegel, n).af ?? 1 : 1, m0 = p.obj.scale.x, m1 = p.maat * klem(af / 0.68, 0.6, 1); if (Math.abs(m1 - m0) > 0.005) { if (duur) this.klok.beweeg(duur, (f) => p.obj.scale.setScalar(m0 + (m1 - m0) * f)); else p.obj.scale.setScalar(m1); } if (duur && a.distanceTo(b) > 0.02 && a.lengthSq() > 0) this.klok.beweeg(duur, (f) => p.obj.position.lerpVectors(a, b, f)); else p.obj.position.copy(b); p.rust = r * 0.5; } }
   async stap(s, naar, i, snel = 1) {
-    const p = this.poppen.get(s), a = p.obj.position.clone(), b = this.tegels[naar].pos.clone(); b.y += 0.25; const h = Math.atan2(b.x - a.x, b.z - a.z); s.tegel = naar; geluid.fx('whoosh', { min: 9 }); p.zet('spring'); if (p.fiets) p.zet('staan'); p.snelheid = p.fiets ? 1.6 : 0;
+    const p = this.poppen.get(s), a = p.obj.position.clone(), b = this.tegels[naar].pos.clone(); b.y += 0.25; const h = Math.atan2(b.x - a.x, b.z - a.z); s.tegel = naar; p.krap = false; if (p.obj.scale.x < p.maat - 0.01) { const m0 = p.obj.scale.x; this.klok.beweeg(0.25, (f) => p.obj.scale.setScalar(m0 + (p.maat - m0) * f)); } geluid.fx('whoosh', { min: 9 }); p.zet('spring'); if (p.fiets) p.zet('staan'); p.snelheid = p.fiets ? 1.6 : 0;
     const r0 = p.obj.rotation.y; let dr = (h - r0) % TAU; if (dr > P) dr -= TAU; if (dr < -P) dr += TAU;
     await this.klok.beweeg(0.33 / snel, (f) => { p.obj.position.lerpVectors(a, b, f); p.obj.position.y += Math.sin(f * P) * (p.fiets ? 0.35 : 0.75); p.obj.rotation.y = r0 + dr * Math.min(1, f * 2.2); }, null); geluid.fx('tegel', { n: i, min: 0 }); this.deeltjes.spuit({ pos: b, soort: 'vonk', n: 7, kleur: [SOORTEN[this.tegels[naar].soort].kleur, '#fff'], snel: 2.2, op: 1.2, leven: 0.45 }); p.zet('staan');
   }

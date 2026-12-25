@@ -277,7 +277,7 @@ export class Poppetje {
     let opFiets = false;
     if (this.emoteNu) { DANS[this.emoteNu](p, this.emoteTijd, this); }
     else if (this.pose !== 'staan') HOUDING[this.pose](p, this.t, this);
-    else if (this.fiets && !this.o.geenFiets) { HOUDING.fiets(p, this.t, this); opFiets = true; if (v < 0.1) { p.bL = [-0.75, 0, 0.42]; p.kL = [0.35, 0, 0]; } }
+    else if (this.fiets && !this.o.geenFiets && !this.krap) { HOUDING.fiets(p, this.t, this); opFiets = true; if (v < 0.1) { p.bL = [-0.75, 0, 0.42]; p.kL = [0.35, 0, 0]; } }
     else if (v > 0.1) HOUDING.lopen(p, this.t, this); else HOUDING.staan(p, this.t, this);
     if (this.handding) {
       const toon = !this.emoteNu && ['staan', 'balen', 'juich'].includes(this.pose); this.handding.visible = toon;
@@ -293,6 +293,8 @@ export class Poppetje {
     if (p.ry) nu.ry = p.ry; else { nu.ry %= TAU; if (nu.ry > P) nu.ry -= TAU; nu.ry += -nu.ry * f; }
     g.wortel.position.set(nu.x, nu.y, nu.z); g.wortel.rotation.y = nu.ry;
     if (this.fiets) { this.fiets.visible = opFiets || !!this.emoteNu; this.fiets.position.x = opFiets ? 0 : -0.75; this.fiets.rotation.z = opFiets ? 0 : 0.18; this.fiets.update(dt, opFiets ? v : 0); if (this.o.geenFiets) this.fiets.visible = false; }
+    // Staat hij in een drukke groep, dan gaat zijn huisdier of fiets even weg, zodat niets door elkaar steekt.
+    this.krapF = (this.krapF || 0) + ((this.krap && !this.emoteNu ? 1 : 0) - (this.krapF || 0)) * (meteen ? 1 : 1 - Math.exp(-dt * 9)); const kr = this.krapF; if (kr > 0.01 || this._kr) { this._kr = kr > 0.01; if (this.vriendHouder) { this.vriendHouder.visible = kr < 0.95; this.vriendHouder.scale.setScalar((0.72 + 0.28 * Math.min(1, (this.o.ruimte ?? 2) / 1.7)) * Math.max(0.01, 1 - kr)); } if (this.fiets && !opFiets) this.fiets.visible = this.fiets.visible && kr < 0.6; }
     if (this.vriend) { this.vriend.position.y = 0; this.vriend.update(this.t, v, this.actie); if (this.emoteNu) { this.vriend.rotation.y = Math.sin(this.t * 3) * 0.6; this.vriend.position.y += Math.abs(S(this.t * 6.3)) * 0.12; } else this.vriend.rotation.y *= 0.9; }
 
     // gezicht

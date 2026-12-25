@@ -5,8 +5,8 @@ import { plateau, grond, randAfstand } from './bordplan.js';
 const L = -1, R_ = 1;   // wijst naar links of rechts
 // [deel van het bord, plek (een 1 erachter betekent: precies hier), armen: [plaats, kilometers, kant, land]]
 export const WEGWIJZERS = [
-  ['plein', [4.75, 15.75, 1], [['Leek', 3, R_], ['Roden', 4, L]]], ['plein', [-4.5, 15.5], [['Groningen', 17, L], ['Nietap', 2, R_]]], ['plein', [-7.5, 21.6], [['Tolbert', 5, L], ['Peize', 10, R_]]], ['kermis', [18.5, 19.4, 1], [['Peize', 8, R_]]],
-  ['stadion', null, [['Nieuw-Roden', 3, R_], ['Leek', 8, L]]], ['straat', [21.3, -12.9, 1], [['Groningen', 1, R_], ['Roden', 18, L]]], ['top', null, [['Vlaardingen', 250, L], ['heel ver weg', '', L, 'geel']]], ['gokrots', null, [['Chersonisos (GR)', 3300, R_, 'gr']]], ['gokrots', [-15.4, -9.6, 1], [['Orihuela (ES)', 2100, R_, 'es']]],
+  ['plein', [4.75, 15.75, 1], [['Leek', 3, R_], ['Roden', 4, L]]], ['plein', [-4.5, 15.5], [['Groningen', 17, L], ['Nietap', 2, R_]]], ['plein', [-7.5, 21.6], [['Tolbert', 5, L], ['Peize', 10, R_]]], ['kermis', [18.5, 19.4], [['Peize', 8, R_]]],
+  ['stadion', null, [['Nieuw-Roden', 3, R_], ['Leek', 8, L]]], ['straat', [21.3, -12.9, 1], [['Groningen', 1, R_], ['Roden', 18, L]]], ['top', null, [['Vlaardingen', 250, L], ['heel ver weg', '', L, 'geel']]], ['gokrots', null, [['Chersonisos (GR)', 3300, R_, 'gr']]], ['gokrots', [-15.4, -9.6], [['Orihuela (ES)', 2100, R_, 'es']]],
   ['hei', null, [['Langelo', 4, L], ['Nieuw-Roden', 6, R_]]], ['boerenland', null, [['Tolbert', 2, L], ['Nietap', 4, R_]]],
 ];
 const STIJL = { nl: ['#0b4a9e', '#ffffff', '#ffffff'], geel: ['#ffcf1a', '#141414', '#141414'], es: ['#ffffff', '#141414', '#141414'], gr: ['#0a58a8', '#ffffff', '#ffffff'] }, SCHREEF = '"Arial Narrow", "Helvetica Neue", Arial, "Liberation Sans", sans-serif';
@@ -30,7 +30,9 @@ export function zetPlaatsnamen(B) {
     if (!best) for (let x = Math.min(...xs); x <= Math.max(...xs); x += 0.35) for (let z = Math.min(...zs); z <= Math.max(...zs); z += 0.35) {
       if ([-0.5, 0, 0.5].some((k) => grond(x + k * br, z) !== p.y || randAfstand(p, x + k * br, z) < 0.55)) continue; let d = 1e9; for (const q of paden) if (Math.abs(q.y - p.y) < 2.5) { const a = Math.hypot(Math.max(0, Math.abs(q.x - x) - br / 2), q.z - z); if (a < d) d = a; } if (d < 1.75 || d > 5) continue; if (gezet.some((q) => Math.hypot(q[0] - x, q[1] - z) < 5)) continue;
       const vol = [-0.45, -0.15, 0.15, 0.45].reduce((n, k) => n + R.bezet(x + k * br, z, 0.3, p.y + 0.35, p.y + 2.0), 0); if (vol > 1) continue; let t = null, m = 1e9; for (const q of B.tegels) { const a = Math.hypot(q.pos.x - x, q.pos.z - z) + Math.abs(q.pos.y - p.y) * 2; if (a < m) { m = a; t = q.pos; } }
-      const cam = new THREE.Vector3(t.x, t.y + 6.4, t.z + 9.2); let dicht = 0; for (const k of [-0.45, 0, 0.45]) dicht += R.tussen(cam, new THREE.Vector3(x + k * br, p.y + 1.35, z), 0.7); const w = dicht * 1.4 + d * 0.8 + (z > t.z ? (d < 3.2 ? 14 : 1.5) : 0) + (bij ? Math.hypot(x - bij[0], z - bij[1]) * 1.2 : 0) + vol; if (!best || w < best.w) best = { w, x, z, dicht, d };
+      const cam = new THREE.Vector3(t.x, t.y + 6.4, t.z + 9.2); let dicht = 0; for (const k of [-0.45, 0, 0.45]) dicht += R.tussen(cam, new THREE.Vector3(x + k * br, p.y + 1.35, z), 0.7); // geen bord voor een tegel langs, gezien vanaf de camera die bij die tegel hoort
+      let ervoor = 0; for (const q of B.tegels) { const dz = z - q.pos.z; if (dz < 0.4 || dz > 8 || Math.abs(q.pos.x - x) > 4) continue; const f = dz / 9.2, hy = q.pos.y + 0.3 + (6.1) * f, over = Math.max(0, Math.abs(q.pos.x - x) - br / 2 - 0.9 * (1 - f)); if (over < 0.15 && p.y + 2.3 > hy - 0.5 && p.y + 1.0 < hy + 1.8) ervoor++; }
+      const w = ervoor * 9 + dicht * 1.4 + d * 0.8 + (z > t.z ? (d < 3.2 ? 14 : 1.5) : 0) + (bij ? Math.hypot(x - bij[0], z - bij[1]) * 1.2 : 0) + vol; if (!best || w < best.w) best = { w, x, z, dicht, d };
     }
     if (!best) { console.warn('geen plek voor', naam); continue; } const { x, z } = best; gezet.push([x, z]); const g = new THREE.Group(), H = armen.length > 1 ? 2.2 : 1.85; g.position.set(x, p.y, z); g.rotation.y = (gezet.length % 3 - 1) * 0.06;
     // paal: in Nederland wit met blauwe banden, in Spanje en Griekenland kaal verzinkt staal
