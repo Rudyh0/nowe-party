@@ -18,7 +18,7 @@ export function portret(s) {
 }
 
 class UI {
-  constructor() { this.klok = null; this.stripStaat = ''; }
+  constructor() { this.klok = null; this.stripStaat = ''; this.labels = new Set(); }
 
   // ---------------------------------------------------------------- spelersbalk
   strip(groep, beurt = null) {
@@ -57,7 +57,13 @@ class UI {
 
   // naam boven een poppetje: labels volgen een 3D-punt
   label(tekst, k, klas = '') { const d = el(`<div class="naamlabel ${klas}" style="--k:${k}">${esc(tekst)}</div>`); $('vakken').append(d); return d; }
-  volgLabel(d, punt, camera) { const v = punt.clone().project(camera), zien = v.z < 1 && Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.15; d.style.display = zien ? '' : 'none'; if (zien) { const t = d.textContent; if (d._t !== t) { d._t = t; d._b = 0; } if (!d._b) { d._b = d.offsetWidth; d._h = d.offsetHeight; } const m = d._b / 2 / innerWidth * 100 + 0.8, h = d._h / innerHeight * 100 + 0.8; d.style.left = `${klem((v.x + 1) * 50, m, 100 - m).toFixed(2)}%`; d.style.top = `${Math.max((1 - v.y) * 50, h).toFixed(2)}%`; } }
+  volgLabel(d, punt, camera) { const v = punt.clone().project(camera), zien = v.z < 1 && Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.15; d.style.display = zien ? '' : 'none'; d._zien = zien; this.labels.add(d); if (zien) { const t = d.textContent; if (d._t !== t) { d._t = t; d._b = 0; } if (!d._b) { d._b = d.offsetWidth; d._h = d.offsetHeight; } const m = d._b / 2 / innerWidth * 100 + 0.8, h = d._h / innerHeight * 100 + 0.8; const x = klem((v.x + 1) * 50, m, 100 - m), y = Math.max((1 - v.y) * 50, h); d._x = x * innerWidth / 100; d._y = y * innerHeight / 100; d.style.left = `${x.toFixed(2)}%`; d.style.top = `${y.toFixed(2)}%`; } }
+  // Staan spelers dicht op elkaar, dan schuiven hun namen boven elkaar in plaats van over elkaar heen.
+  losOp(dt) {
+    const l = []; for (const d of this.labels) { if (!d.isConnected) { this.labels.delete(d); continue; } if (d._zien) l.push(d); else if (d._dy) d._dy = 0; } if (l.length < 2 && !l.some((d) => d._dy)) return;
+    l.sort((a, b) => b._y - a._y || (a._x - b._x)); const klaar = []; for (const d of l) { let y = d._y; const hoog = d._h * 0.92, max = d._y - Math.min(d._h * 3.2, d._y - d._h); for (let r = 0; r < 6; r++) { const q = klaar.find((k) => Math.abs(k.x - d._x) < (k.b + d._b) / 2 - 2 && y > k.y - k.h && y - hoog < k.y); if (!q) break; y = q.y - q.h; if (y < max) { y = d._y; break; } } klaar.push({ x: d._x, y, b: d._b, h: hoog }); d._doel = y - d._y; }
+    for (const d of l) { const v = d._dy || 0, n = v + (d._doel - v) * Math.min(1, dt * 11); if (Math.abs(n - v) > 0.15 || (d._dy && !d._doel)) { d._dy = Math.abs(n) < 0.3 ? 0 : n; d.style.marginTop = d._dy ? `${d._dy.toFixed(1)}px` : ''; } }
+  }
 
   // ---------------------------------------------------------------- overgang met het rode gordijn
   async gordijn(wissel) { const g = $('gordijn'); g.classList.remove('direct'); g.classList.add('zicht'); void g.offsetWidth; g.classList.add('dicht'); geluid.fx('gordijn'); await this.klok.wacht(1.15); await wissel?.(); await this.klok.wacht(0.35); g.classList.remove('dicht'); geluid.fx('gordijn'); this.klok.wacht(0.8).then(() => { if (!g.classList.contains('dicht')) g.classList.remove('zicht'); }); await this.klok.wacht(0.45); }
