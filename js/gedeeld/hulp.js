@@ -236,6 +236,7 @@ export function ruimOp(obj) {
   if (!obj) return;
   obj.traverse((n) => {
     if (n.geometry && !n.geometry.userData.gedeeld) n.geometry.dispose();
+    if (n.isLight) n.dispose?.();   // de schaduwkaart van de zon is groot en bleef anders in het geheugen staan
     const ms = Array.isArray(n.material) ? n.material : n.material ? [n.material] : [];
     for (const m of ms) if (!m.userData.gedeeld) { if (m.map && !m.map.userData.gedeeld) m.map.dispose(); m.dispose(); }
   });
