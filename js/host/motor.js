@@ -123,7 +123,9 @@ export class Motor {
   zet(toneel) { this.toneel = toneel; if (toneel) this.gezien?.add(toneel); if (toneel && !toneel.scene.environment) { toneel.scene.environment = this.env; toneel.scene.environmentIntensity = toneel.omgevingSterk ?? 0.45; } if (toneel && toneel.contactVloer !== null && !toneel._contact) { toneel._contact = true; contactSchaduw(this.r, toneel.scene, toneel.contactVloer || [{ y: 0, vak: [-17, 17, -13, 13] }], toneel.contact); } }
   beeld(t) {
     if (this.handmatig) return;
-    const echt = this.laatst ? Math.min(0.25, (t - this.laatst) / 1000) : 0.016; this.laatst = t; this.meet(echt); this.stap(echt * this.snelheid); this.teken();
+    const echt = this.laatst ? Math.min(0.25, (t - this.laatst) / 1000) : 0.016; this.laatst = t; this.meet(echt); 
+    // Gaat er in een scène iets mis, dan bevriest het beeld niet stil: na een seconde fouten achter elkaar krijgt het spel het te horen.
+    try { this.stap(echt * this.snelheid); this.teken(); this.fouten = 0; } catch (e) { if (!this.fouten) console.error(e); if (++this.fouten === 40) this.opFout?.(e); }
   }
   stap(dt) {   // grote sprongen in stukjes, zodat botsingen en bewegingen blijven kloppen
     let n = Math.max(1, Math.ceil(dt / 0.034)); if (n > 60) n = 60; const d = dt / n;

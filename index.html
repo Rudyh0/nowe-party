@@ -21,6 +21,7 @@
   <section id="titel" class="laag" hidden>
     <div class="logo" aria-label="NoWe Party!"><span class="lamprand"></span><b>NoWe</b><i>Party!</i><small>Noordenveld × Westerkwartier</small></div>
     <div class="titelknoppen"><button id="nieuw" class="knop groot">Nieuw spel</button><button id="testgame" class="knop stil" hidden>Testgame</button></div>
+    <div id="verderblok" hidden><button id="verder" class="knop groen">Verder spelen</button><p></p></div>
     <p class="telefoonhint" id="testhint" hidden>De testgame staat uit. Zet hem op de server aan met <code>sudo nowe-party-test</code></p>
     <button id="schermhint" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Volledig scherm aanzetten<small hidden>Dan start ook de muziek</small></span></button>
     <p class="telefoonhint" id="telefoonhint" hidden>Dit is het grote scherm. Meedoen met je telefoon? <a href="speel.html">Ga naar de afstandsbediening</a></p>
@@ -36,6 +37,7 @@
     <ul id="plekken"></ul>
     <div id="lobbytekst"></div>
     <button id="botbij" class="knop stil klein">Computerspeler erbij</button>
+    <button id="gaverder" class="knop groen klein" hidden>Verder spelen</button>
   </section>
 
   <div id="strip" hidden></div>
@@ -57,6 +59,7 @@
     <small class="bron" id="wakker"></small>
     <div id="menuSpelers"></div>
     <button class="knop" id="naarTest" hidden>Terug naar het testmenu</button>
+    <button class="knop" id="naarWorp" hidden>Terug naar de laatste worp</button>
     <div class="acties"><button class="knop" id="volscherm">Volledig scherm</button><button class="knop stil" id="stoppen">Spel stoppen</button><button class="knop groen" id="menuDicht" autofocus>Verder spelen</button></div>
     <small class="bron" id="versienr"></small>
     <button class="creditlink" id="installeer" hidden>Als app installeren (dan start de muziek altijd meteen)</button>

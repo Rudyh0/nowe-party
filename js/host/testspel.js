@@ -8,7 +8,6 @@ import { MINIGAMES } from './minigames/index.js';
 import { GOKSPELLEN } from './gokken/index.js';
 import { Studio, laadVragen, uitzending } from './quiz.js';
 import { MiniPodium } from './ceremonie.js';
-import { pauzemuziek } from './pauzemuziek.js';
 import { geluid } from './geluid.js';
 import { ui, esc } from './ui.js';
 import * as T from './teksten.js';
@@ -36,8 +35,7 @@ function onderdelen(vragen) {
 
 export class TestSpel extends Spel {
   constructor(app) { super(app); this.test = true; this.inst = app.testInst ??= { niveau: 1, tijd: 0, kaal: 0 }; this.laatst = null; }
-  begin() { super.begin(); ui.ronde(null); this.motor.gezien = new Set(); this.elk0 = this.motor.elk.slice(); this.onthoud(); }
-  weg() { this.motor.gezien = null; super.weg(); }
+  begin() { super.begin(); ui.ronde(null); this.onthoud(); }
   onthoud() { this.soorten = this.bord.tegels.map((t) => t.soort); this.bezet = this.spelers.slice(); }
   toonRonde() { ui.ronde('<b>Testgame</b>'); }
   get leider() { return this.groep.mensen.find((s) => s.pop && s.verbonden) || null; }
@@ -120,12 +118,8 @@ export class TestSpel extends Spel {
   // Wat nog liep wordt weggegooid: alle wachtende stappen vervallen, en het bord wordt achter het gordijn opnieuw opgebouwd.
   get magTerug() { return !!this.bezig && !this.breekt; }
   async afbreken() {
-    if (!this.magTerug) return; this.breekt = true; const K = this.klok, M = this.motor, P = this.pauze; this.actief = null; if (this.mini) this.mini.loopt = false; K.taken = []; K.pauze = K.rust = false; this.groep.vragen.clear(); M.snelheid = 1; M.zwaai = null; M.elk = this.elk0.slice();
-    if (P.nu) { clearInterval(P.nu.tik); P.nu = null; document.getElementById('pauze').hidden = true; geluid.rustig(false); pauzemuziek.stop(); for (const x of this.spelers) P.stuur(x); } P.wens = null; P.dicht();
-    this.overslaan = null; this.over = this.dia.over = this.dia.magOver = false; document.getElementById('overslaan').hidden = true; geluid.stopReclame(); this.groep.kijk('Terug naar het testmenu', 'Een momentje.', 'loop'); for (const x of this.spelers) this.groep.tril(x, 30);
-    await ui.gordijn(() => {
-      ui.alles_weg(); document.body.classList.remove('film', 'zwart'); document.getElementById('kaarten').classList.remove('eindstand'); const oud = new Set([...M.gezien, this.mini, this.huldiging, this.eindpodium, this.bord].filter(Boolean)); this.mini = this.huldiging = this.eindpodium = null; this.bord = new Bord(K); this.bord.zetSpelers(this.spelers); this.onthoud(); M.zet(this.bord); this.bord.zetCamera([0, 31, 53], [0, 1.2, -2]); M.gezien.clear(); ui.stripWeg(false); ui.stripUit(); this.strip(); geluid.muziek('bord'); geluid.sfeer('dorp');
-      for (const t of oud) try { t.weg(); } catch (e) { console.warn(e); }
-    }); this.breekt = false; this.bezig = null; this.app.speelSpel();
+    if (!this.magTerug) return; this.breekt = true; this.stopAlles(); this.groep.kijk('Terug naar het testmenu', 'Een momentje.', 'loop'); for (const x of this.spelers) this.groep.tril(x, 30);
+    await ui.gordijn(() => { const B = new Bord(this.klok); this.ruimToneel(B); this.bord = B; B.zetSpelers(this.spelers); this.onthoud(); this.motor.gezien = new Set(); this.motor.zet(B); B.zetCamera([0, 31, 53], [0, 1.2, -2]); ui.stripWeg(false); this.strip(); geluid.muziek('bord'); geluid.sfeer('dorp'); });
+    this.breekt = false; this.bezig = null; this.app.speelSpel();
   }
 }

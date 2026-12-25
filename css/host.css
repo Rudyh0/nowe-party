@@ -146,4 +146,5 @@ body::before, body::after { content: ''; position: fixed; left: 0; right: 0; hei
 .sp .kr { z-index: 2; } #banner:has(.onderin) { place-content: end center; padding-bottom: 11.5vh; } #banner .onderin { gap: .2rem; } #banner .onderin h1 { font-size: 6.4rem; }
 html::after { content: ''; position: fixed; inset: 0; background: #02010a; z-index: 19; pointer-events: none; opacity: 0; transition: opacity .3s; } html:has(body.zwart)::after { opacity: 1; }
 .naamlabel.balnaam { font-size: 1.25rem; padding: 0 .55rem .05rem; border-radius: .6rem; opacity: .92; }
-#naarTest { display: block; width: 100%; margin: 1.2rem 0 1rem; } #naarTest[hidden], #testgame[hidden] { display: none; } #testhint code { color: var(--goud); font-size: 1.05em; }
+#naarTest, #naarWorp { display: block; width: 100%; margin: 1.2rem 0 1rem; } #naarTest[hidden], #naarWorp[hidden], #verderblok[hidden], #testgame[hidden] { display: none; } #testhint code { color: var(--goud); font-size: 1.05em; }
+#verderblok { margin-top: 1.8rem; display: flex; align-items: center; gap: 1.6rem; background: rgba(10,31,43,.85); padding: 1rem 2rem 1rem 1.1rem; border-radius: 1.6rem; } #verderblok p { max-width: 42rem; text-align: left; font-size: 1.7rem; line-height: 1.3; }

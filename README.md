@@ -117,6 +117,8 @@ Na het eerste uitgespeelde potje kun je de uitleg vooraf overslaan, met de knop 
 
 **Bij Douwe:** blackjack, slotmachine, kraslot, dobbelen, paardenrace, toto, roulette en rad van fortuin. Alles met nepmunten.
 
+**Automatisch opslaan:** na elke worp bewaart het grote scherm de stand. Loopt er iets vast, dan spoelt het spel vanzelf terug naar de laatste worp. Dat kan ook zelf, met **Terug naar de laatste worp** in het menu. Is de pagina dicht of de computer uit geweest, dan staat er op het startscherm **Verder spelen**. Telefoons die nog open staan komen vanzelf terug op hun plek, andere scannen de code en kiezen wie ze waren. De stand staat in de browser van het grote scherm en blijft een dag bewaard.
+
 Valt een telefoon weg, dan speelt de computer even voor die speler. Open de pagina opnieuw en je gaat verder waar je was.
 
 Op het grote scherm: `F` volledig scherm, `M` geluid uit, spatie of Enter om een tekst door te klikken.

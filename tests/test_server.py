@@ -165,6 +165,17 @@ def main():
         klopt("te veel berichten worden afgeknepen (%d van 400)" % aantal, aantal < 200)
         h3.stuur({"t": "kick", "id": sp[9].welkom["id"]})
         klopt("speler verwijderen", sp[9].tot("gekickt")["t"] == "gekickt")
+        # opgeslagen potje: bestaat de kamer niet meer, dan krijgt het grote scherm dezelfde code terug
+        h4 = WS(poort)
+        h4.stuur({"t": "maak", "code": "WXYZ", "sleutel": "k" * 24, "max": 4})
+        nw = h4.lees()
+        klopt("verlopen kamer komt terug met dezelfde code en sleutel", (nw["code"], nw["sleutel"], nw["terug"]) == ("WXYZ", "k" * 24, False))
+        t4 = WS(poort)
+        t4.stuur({"t": "meedoen", "code": "WXYZ"})
+        klopt("nieuwe telefoon krijgt geen nummer van een oude speler", int(t4.lees()["id"][1:]) >= 1000)
+        h5 = WS(poort)
+        h5.stuur({"t": "maak", "code": "WXYZ", "sleutel": "x" * 24})
+        klopt("een ander kan die code niet overnemen", h5.lees()["code"] != "WXYZ")
         # pauzemuziek: alleen met de sleutel, met stukjes (Range) en zonder uitstapjes buiten de map
         klopt("zonder muziekmap is de lijst gewoon leeg", json.load(api("/api/muziek")) == {"gekoppeld": False, "nummers": []})
         with tempfile.TemporaryDirectory() as d:

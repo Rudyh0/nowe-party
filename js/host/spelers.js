@@ -65,6 +65,8 @@ export class Groep {
       }
     }
   }
+  // Een telefoon met een nieuwe sleutel krijgt de plek van een speler uit een opgeslagen potje.
+  neemPlek(nieuw, s) { this.lijst = this.lijst.filter((x) => x !== nieuw); for (const [v, q] of this.vragen) if (q.s === nieuw) this.vragen.delete(v); s.sid = nieuw.sid; s.verbonden = true; s.wegSinds = 0; s.zoek = false; this.laatsteStatus.delete(s); this.stuurStatus(s); if (s.scherm) { this.naar(s, { t: 'scherm', ...s.scherm }); if (s.patch) this.naar(s, { t: 'bij', ...s.patch }); } this.luister.terug?.(s); }
   uniek(naam, s) { let x = naam, i = 2; while (this.lijst.some((q) => q !== s && q.naam.toLowerCase() === x.toLowerCase())) x = `${naam.slice(0, 10)} ${i++}`; return x; }
 
   // ------------------------------------------------------------ telefoonschermen

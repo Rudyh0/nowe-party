@@ -49,7 +49,7 @@ WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 KAMER_TEKENS = "ABCDEFGHJKLMNPRSTUVWXYZ"      # zonder I, O en Q: die lijken te veel op andere tekens
 MAX_KAMERS = 300
 MAX_SPELERS = 12
-WACHT_HOST = 15 * 60                          # zo lang blijft een kamer bestaan als het grote scherm wegvalt
+WACHT_HOST = 60 * 60                          # zo lang blijft een kamer bestaan als het grote scherm wegvalt
 WACHT_SPELER = 60 * 60                        # zo lang mag een speler terugkomen
 MAX_BERICHT = 32 * 1024
 MAX_WACHTRIJ = 512 * 1024                     # te trage verbinding: dan sluiten we hem
@@ -216,12 +216,20 @@ class Kamers:
                 oud.stuur({"t": "overgenomen"})
                 oud.sluit()
         else:
-            code = self.nieuwe_code() if len(self.kamers) < MAX_KAMERS else None
+            # Bestaat de kamer van een opgeslagen potje niet meer, dan krijgt het grote scherm dezelfde code terug.
+            zelfde = k is None and len(sleutel) >= 20 and len(code) == 4 and all(c in KAMER_TEKENS for c in code)
+            if len(self.kamers) >= MAX_KAMERS:
+                code = None
+            elif not zelfde:
+                code = self.nieuwe_code()
             if code is None:
                 v.stuur({"t": "fout", "code": "vol", "melding": "Er zijn nu te veel spellen tegelijk bezig. Probeer het zo nog eens."})
                 return
-            sleutel = secrets.token_urlsafe(18)
+            if not zelfde:
+                sleutel = secrets.token_urlsafe(18)
             k = Kamer(code, sleutel, maximum)
+            if zelfde:                       # nieuwe telefoons mogen niet hetzelfde nummer krijgen als een speler van toen
+                k.volgende = 1000 + secrets.randbelow(10 ** 6)
             k.host = v
             self.kamers[code] = k
         v.rol = "host"
