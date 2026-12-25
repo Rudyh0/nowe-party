@@ -93,6 +93,6 @@ class Geluid extends Synth {
 }
 const VERDER = new Set(['bord', 'lobby', 'titel']);   // deze gaan verder waar ze gebleven waren
 // lengte van elke lus in seconden
-const LUS = { spring: 73.84615, bord: 111.30435, titel: 121.90476, lobby: 116.36363, show: 61.93549, quiz: 66.20689, douwe: 110.76923, gok: 68.57143, race: 46.82927, western: 102.85714, vissen: 76.8, strijd: 51.89188, kermis: 65.45454, voetbal: 60.0, spanning: 41.73914, finale: 62.60868, bowl: 54.68354, teken: 123.87098, sneeuw: 92.53011, bowlen: 65.08474, spleef: 54.08451, zombie: 50.52633, cherso: 60, villa: 73.84615 };
+const LUS = { spring: 73.84615, bord: 111.30435, titel: 121.90476, lobby: 116.36363, show: 61.93549, quiz: 66.20689, douwe: 110.76923, gok: 68.57143, race: 46.82927, western: 102.85714, vissen: 76.8, strijd: 51.89188, kermis: 65.45454, voetbal: 60.0, spanning: 41.73914, finale: 62.60868, bowl: 54.68354, teken: 123.87098, sneeuw: 92.53011, bowlen: 65.08474, spleef: 54.08451, zombie: 50.52633, cherso: 60, villa: 73.84615, slinger: 50.52633, schans: 70.2439, moi: 67.36841 };
 const SFEER = { casino: 22.8, storm: 18.8, stadion: 16.8, wind: 14.8, water: 16.8, dorp: 20.8, race: 14.8 };
 export const geluid = new Geluid();

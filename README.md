@@ -50,9 +50,17 @@ Langs Start komen levert 10 munten op. Het spel stopt als iemand alle rondjes he
 
 **Bowlen:** voor 2 tot 6 spelers, ieder op een eigen baan. Je gooit twee keer, een strike geeft een extra worp.
 
+**Slingeraap:** voor 2 tot 12 spelers. Zwaai met de joystick mee aan het touw, laat op het goede moment los en fladder zo ver mogelijk. Drie keer slingeren, de verste vlucht telt.
+
+**Skischans:** voor 2 tot 12 spelers, van de VAM-berg af. Hurken, op het groene vlak loslaten, in de lucht recht blijven en vlak voor de landing nog een keer drukken voor 5 meter extra. Ook hier telt de verste van drie sprongen. Het record van beide spellen blijft bewaard op de computer van het grote scherm.
+
+**MOI!:** snel kaarten in het bruine café, voor 2 tot 12 spelers. Leg een kaart met hetzelfde plaatje (kerstballen, sterren, eierballen of biertjes) of hetzelfde aantal. Heb je precies dezelfde kaart, dan mag je hem er altijd tussen gooien. Bij je laatste kaart moet je op MOI! drukken, anders pak je er twee. Is na twee minuten nog niemand uit, dan wint wie de minste kaarten heeft.
+
 **Spleef:** voor 2 tot 12 spelers. Hak de sneeuwblokken onder de anderen weg. Een geraakt blok scheurt eerst en valt dan in de lava. Je hebt 3 levens.
 
 **Zombies in Roden:** voor 2 tot 12 spelers, met twee joysticks op je telefoon: links lopen, rechts richten en schieten. Elke ronde komen er meer. In de kisten zitten betere wapens, bommen, snelheid en extra levens, en rode tonnen ontploffen.
+
+**Het kroontje:** wie de meeste munten heeft, krijgt een zwevend kroontje boven het hoofd. Neemt iemand anders de leiding, dan zie je het kroontje overvliegen. Bij een gelijke stand houdt de drager zijn kroon.
 
 Na elke minigame staat de top drie eerst op het podium, daarna volgt de hele lijst. Is een minigametegel gespeeld, dan is hij op tot de eerstvolgende speler zijn rondje afmaakt. Wie niet was ingeloot krijgt 2 munten.
 

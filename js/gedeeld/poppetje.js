@@ -167,10 +167,14 @@ const HOUDING = {
   spring(p) { p.aL = [-0.3, 0, 2.5]; p.aR = [-0.3, 0, -2.5]; p.bL = [-0.75, 0, 0]; p.kL = [1.2, 0, 0]; p.bR = [0.15, 0, 0]; p.kR = [0.55, 0, 0]; p.hoofd = [-0.3, 0, 0]; },
   hurk(p) { p.y = -0.16; p.bL = [-0.95, 0, 0.1]; p.bR = [-0.95, 0, -0.1]; p.kL = [1.5, 0, 0]; p.kR = [1.5, 0, 0]; p.romp = [0.3, 0, 0]; p.aL = [0.7, 0, 0.2]; p.aR = [0.7, 0, -0.2]; p.hoofd = [-0.3, 0, 0]; },
   juich: DANS.juich,
+  hang(p, t, z) { const k = z.zwaai || 0; p.aL = [-1.75, 0, -0.12]; p.aR = [-1.95, 0, 0.12]; p.eL = [-0.45, 0, -0.25]; p.eR = [-0.35, 0, 0.25]; p.bL = [k * 0.95 - 0.55, 0, 0.04]; p.bR = [k * 0.75 - 0.7, 0, -0.04]; p.kL = [0.3 + Math.max(0, k) * 0.7, 0, 0]; p.kR = [0.5 + Math.max(0, k) * 0.7, 0, 0]; p.romp = [k * 0.22, 0, 0]; p.hoofd = [-0.15 - k * 0.2, 0, 0]; },
+  fladder(p, t, z) { const q = z.wapper ?? 0.3, s = S(t * (q > 0.5 ? 34 : 13)); p.aL = [-0.25, 0, 1.55 + s * (0.35 + q * 0.6)]; p.aR = [-0.25, 0, -1.55 - s * (0.35 + q * 0.6)]; p.bL = [0.35 + S(t * 9) * 0.25, 0, 0.14]; p.bR = [0.35 - S(t * 9) * 0.25, 0, -0.14]; p.kL = [0.35, 0, 0]; p.kR = [0.35, 0, 0]; p.hoofd = [-0.55, 0, 0]; p.hard = q > 0.5 ? 1 : 0; },
+  zweefski(p, t) { p.romp = [0.28, 0, 0]; p.hoofd = [-0.5, 0, 0]; p.aL = [0.55, 0, 0.32 + S(t * 11) * 0.05]; p.aR = [0.55, 0, -0.32 - S(t * 11 + 1) * 0.05]; p.bL = [0.12, 0, 0.12]; p.bR = [0.12, 0, -0.12]; },
   balen(p, t) { p.romp = [0.35, 0, 0]; p.hoofd = [0.4, S(t * 3) * 0.22, 0]; p.aL = [-0.1, 0, 0.06]; p.aR = [-0.1, 0, -0.06]; p.y = -0.03; },
   lig(p, t) { const a = S(t * 1.6); p.aL = [-2.7, 0, 0.55]; p.eL = [0, 0, -1.9]; p.aR = [0.1, 0, -0.3]; p.bL = [0, 0, 0.12]; p.bR = [0, 0, -0.12]; p.romp = [a * 0.02, 0, 0]; p.hoofd = [0.12, S(t * 0.5) * 0.2, 0]; },
   duim(p, t) { p.aL = [-1.25, 0, 0.35]; p.eL = [-0.5, 0, 0]; p.aR = [-1.25, 0, -0.35 + S(t * 2) * 0.06]; p.eR = [-0.5, 0, 0]; p.bL = [-0.1 + S(t * 2) * 0.15, 0, 0.14]; p.bR = [-0.1 - S(t * 2) * 0.15, 0, -0.14]; p.hoofd = [0.35, S(t * 0.6) * 0.2, 0]; },
   zit(p) { p.bL = [-1.5, 0, 0.12]; p.bR = [-1.5, 0, -0.12]; p.kL = [1.45, 0, 0]; p.kR = [1.45, 0, 0]; p.aL = [-0.6, 0, 0.1]; p.aR = [-0.6, 0, -0.1]; p.eL = [-0.6, 0, 0]; p.eR = [-0.6, 0, 0]; },
+  kaart(p, t, z) { HOUDING.zit(p); const l = z.legt || 0, a = z.aanzet || 0; p.aL = [-0.62, 0, -0.34]; p.eL = [-1.1, 0, 0.1]; p.aR = [-0.62 - l * 0.85, 0, 0.34 - l * 0.4]; p.eR = [-1.1 + l * 0.9, 0, -0.1]; p.romp = [0.03 + a * 0.07 + l * 0.12, 0, S(t * 1.1) * 0.02]; p.hoofd = [0.2 - l * 0.12 - a * 0.06, S(t * 0.6) * 0.2 * (1 - a), S(t * 0.8) * 0.04]; p.y = a * Math.abs(S(t * 3)) * 0.018; },   // aan tafel met kaarten in de hand
   stuur(p, t, z) { HOUDING.zit(p); const s = z.stuur || 0; p.aL = [-1.15 - s * 0.35, 0, 0.05]; p.aR = [-1.15 + s * 0.35, 0, -0.05]; p.eL = [-0.45, 0, 0]; p.eR = [-0.45, 0, 0]; const h = z.hel || [0, 0]; p.hoofd = [h[0] * 1.5, s * 0.3, s * 0.12 + h[1] * 1.3]; p.romp = [0.08 + h[0] * 1.8, 0, s * 0.12 + h[1] * 1.8]; },
   fiets(p, t, z) { const f = z.stap * 0.6; p.y = 0.33; p.romp = [0.3, 0, 0]; p.aL = [-1.25, 0, 0.12]; p.aR = [-1.25, 0, -0.12]; p.eL = [-0.1, 0, 0]; p.eR = [-0.1, 0, 0]; p.bL = [-0.95 + S(f) * 0.3, 0, 0.1]; p.bR = [-0.95 - S(f) * 0.3, 0, -0.1]; p.kL = [1.05 + C(f) * 0.25, 0, 0]; p.kR = [1.05 - C(f) * 0.25, 0, 0]; p.hoofd = [-0.22, 0, 0]; p.z = -0.22; },
   duw(p, t) { p.romp = [0.35, 0, 0]; p.aL = [-1.5, 0, 0.1]; p.aR = [-1.5, 0, -0.1]; p.eL = [-0.05, 0, 0]; p.eR = [-0.05, 0, 0]; p.bL = [-0.5, 0, 0]; p.kL = [0.5, 0, 0]; p.bR = [0.5, 0, 0]; p.kR = [0.1, 0, 0]; },
@@ -308,7 +312,7 @@ export class Poppetje {
     if (this.handding) {
       const toon = !this.emoteNu && ['staan', 'balen', 'juich'].includes(this.pose); this.handding.visible = toon;
       if (toon && this.pose === 'staan') { const drink = this.actie > 0; p.aR = drink ? [-1.0, 0, 0.3] : [-0.4, 0, -0.14]; p.eR = drink ? [-1.75, 0, 0] : [-1.15, 0, 0]; }
-      this.g.hR.rotation.x = toon ? -((p.aR?.[0] || 0) + (p.eR?.[0] || 0)) + (this.actie > 0 && ['wijn', 'bier', 'eierbal'].includes(this.handId) ? -0.95 : 0) : 0;
+      this.g.hR.rotation.x = toon ? -((p.aR?.[0] || 0) + (p.eR?.[0] || 0)) + (this.actie > 0 && ['wijn', 'bier', 'cola', 'eierbal'].includes(this.handId) ? -0.95 : 0) : 0;
     }
     if (this.emoteNu === 'schlager') { if (!this.schlager) { this.schlager = maakSchlagerVlag(); this.g.hR.add(this.schlager); this.schlager.rotation.x = 2.75; this.schlager.position.y = 0.0; } this.schlager.visible = true; this.schlager.wapper(this.t * 1.6); } else if (this.schlager) this.schlager.visible = false;
 

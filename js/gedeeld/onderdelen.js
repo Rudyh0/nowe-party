@@ -52,6 +52,7 @@ export const OBJECT = [
   ['sigaret', 'Sigaret', 'hand', 'Rookkringel'],
   ['wijn', 'Fles wijn', 'hand', 'Slok nemen'],
   ['bier', 'Bierpul', 'hand', 'Proosten'],
+  ['cola', 'Bacardi-cola', 'hand', 'Slok nemen'],
   ['toverstaf', 'Toverstaf', 'hand', 'Toveren'],
   ['kwast', 'Kwast', 'hand', 'Verven'],
   ['boek', 'Boek', 'hand', 'Voorlezen'],

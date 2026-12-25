@@ -1,4 +1,5 @@
 // Het spelbord als 3D-wereld: Las Vegas met kerst, maar dan tussen Roden en Zuidhorn.
+import { Kroon } from './kroon.js';
 import { THREE, DETAIL, bouw, KLEUR, Lampjes, tint, kleur, klem, meng, tussen, kies, TAU, zaadje, kerstboom, vlag, bord as neon, gloed, doek, textuur, pompeblad } from '../gedeeld/hulp.js';
 import { basisLicht } from '../gedeeld/licht.js';
 import { laadPlaatje } from '../gedeeld/iconen.js';
@@ -85,7 +86,7 @@ export class Bord extends Toneel {
   }
 
   // ---------------------------------------------------------------- spelers op het bord
-  zetSpelers(lijst) { for (const s of lijst) { const p = new Poppetje(s.pop); p.maat = lijst.length > 8 ? 1.0 : 1.12; p.obj.scale.setScalar(p.maat); if (lijst.length > 8) p.obj.traverse((m) => { m.castShadow = false; }); this.scene.add(p.obj); this.poppen.set(s, p); s.tegel = 0; } this.schik(); }
+  zetSpelers(lijst) { this.kroon ??= new Kroon(this); for (const s of lijst) { const p = new Poppetje(s.pop); p.maat = lijst.length > 8 ? 1.0 : 1.12; p.obj.scale.setScalar(p.maat); if (lijst.length > 8) p.obj.traverse((m) => { m.castShadow = false; }); this.scene.add(p.obj); this.poppen.set(s, p); s.tegel = 0; } this.schik(); }
   plek(s, id = s.tegel) {   // staan er meer op dezelfde tegel, dan netjes om elkaar heen
     const t = this.tegels[id].pos, l = [...this.poppen.keys()].filter((x) => x.tegel === id), n = l.length, i = l.indexOf(s); if (n < 2 || i < 0) return new THREE.Vector3(t.x, t.y + 0.25, t.z); return this.plekken(id, n)[i].clone();
   }
@@ -146,7 +147,7 @@ export class Bord extends Toneel {
     // onweer
     this.bliksem *= Math.exp(-dt * 6); const F = this.stormF, u = this.hemel.u; u.donker.value = F; u.flits.value = this.bliksem * F; this.hemel.sterren.material.opacity = 0.85 * (1 - F); this.licht.zon.intensity = this.lichtBasis[0] * (1 - F * 0.68) + this.bliksem * 3; this.licht.hemel.intensity = this.lichtBasis[1] * (1 - F * 0.5) + this.bliksem; this.licht.zon.color.set('#ffe8c2').lerp(kleur('#8fb4ff'), F); this.scene.fog.color.copy(this.fogKleur).lerp(kleur('#0c1420'), F * 0.8);
     if (F > 0) { this.regen.material.opacity = 0.42 * F; const a = this.regen.geometry.attributes.position; for (let i = 0; i < a.count; i += 2) { let y = a.getY(i) - dt * 26; if (y < 0) y += 24; a.setY(i, y); a.setY(i + 1, y + 1.1); } a.needsUpdate = true; if (F > 0.6 && Math.random() < dt * 0.16) this.flits(); }
-    super.update(dt);
+    this.kroon?.beweeg(dt); super.update(dt);
   }
 }
 export { klem, pompeblad };

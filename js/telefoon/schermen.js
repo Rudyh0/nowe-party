@@ -6,6 +6,7 @@ import { el, esc, joystick, knop, veeg, tril } from './bediening.js';
 import { maker } from './maker.js';
 import { podiumpje } from './podiumpje.js';
 import { teken, raad } from './tekenen.js';
+import { kaarten } from './kaarten.js';
 
 const kop = (d) => (d.titel || d.sub ? `<div class="kop">${d.titel ? `<h2>${esc(d.titel)}</h2>` : ''}${d.sub ? `<p>${esc(d.sub)}</p>` : ''}</div>` : '');
 const tijdbalk = (s) => (s ? `<div class="balkje"><i></i></div>` : '');
@@ -52,13 +53,13 @@ function uitleg(root, d, stuur) {
 
 // Universele besturing: joystick en/of knoppen. knoppen: [{k, tekst, ic, kleur, groot, letter}]
 function pad(root, d, stuur) {
-  const b = el(`<div class="pad"><div class="boven"><h2></h2><p></p><div class="stand" hidden></div></div><div class="vloer"><div class="stickzone"></div><div class="knoppen"></div></div></div>`); root.append(b);
+  const b = el(`<div class="pad"><div class="boven"><h2></h2><p></p><div class="stand" hidden></div>${d.balans ? '<div class="balans" hidden><i></i></div>' : ''}</div><div class="vloer"><div class="stickzone"></div><div class="knoppen"></div></div></div>`); root.append(b);
   if (d.lobby) { const rij = el('<div class="lobbyrij"><button class="knop stil dansknop">Dansjes</button><button class="knop groen" hidden>Klaar!</button><button class="knop kleed">Omkleden</button></div>'); b.prepend(rij); rij.children[0].onclick = () => emotes(b, stuur); const dr = el('<div class="dansrooster"></div>'); dansjes(dr, stuur); b.querySelector('.boven').after(dr); rij.children[2].onclick = () => { tril(18); stuur({ a: 'kleed', aan: true }); }; let aan = false; rij.children[1].onclick = () => { aan = !aan; stuur({ a: 'ready', aan }); tril(25); }; b._ready = (zien, op) => { aan = op; rij.children[1].hidden = !zien; rij.children[1].textContent = op ? 'Toch niet klaar' : 'Ik ben klaar!'; rij.children[1].classList.toggle('stil', op); rij.children[1].classList.toggle('groen', !op); }; b._ready(!!d.magKlaar, !!d.klaar); }
   let js = null; if (d.stick) js = joystick(b.querySelector('.stickzone'), (x, y) => stuur({ a: 'joy', x, y }), { lr: d.stick === 'lr' });
   const kn = b.querySelector('.knoppen'), K = {}; for (const o of d.knoppen || []) { const q = el(`<button class="rond ${o.groot ? 'groot' : ''}" style="--k:${o.kleur || '#1fa35c'}" aria-label="${esc(o.tekst)}"><i class="laad"></i>${o.letter ? `<b class="letter">${o.letter}</b>` : ''}${o.ic ? icoon(o.ic) : ''}<span>${esc(o.tekst)}</span></button>`); knop(q, () => stuur({ a: 'knop', k: o.k, neer: 1 }), () => stuur({ a: 'knop', k: o.k, neer: 0 })); kn.append(q); K[o.k] = q; }
   if (!d.stick) b.querySelector('.stickzone').remove(), b.querySelector('.vloer').style.gridTemplateColumns = '1fr', kn.style.justifyContent = 'center';
   if (!(d.knoppen || []).length) { kn.remove(); b.classList.add('alleenstick'); }
-  const zet = (q) => { if (q.titel !== undefined) b.querySelector('h2').textContent = q.titel; if (q.sub !== undefined) b.querySelector('.boven p').textContent = q.sub; if (q.stand !== undefined) { const s = b.querySelector('.stand'); s.hidden = q.stand === null; s.textContent = q.stand ?? ''; } if (q.teksten) for (const [k, t] of Object.entries(q.teksten)) if (K[k]) { K[k].querySelector('span').textContent = t; } if (q.uit) for (const [k, u] of Object.entries(q.uit)) K[k]?.classList.toggle('uit', !!u); if (q.laad) for (const [k, v] of Object.entries(q.laad)) K[k]?.style.setProperty('--l', v); if (b._ready && (q.magKlaar !== undefined || q.klaar !== undefined)) { d = { ...d, ...q }; b._ready(!!d.magKlaar, !!d.klaar); } }; zet(d);
+  const zet = (q) => { if (q.titel !== undefined) b.querySelector('h2').textContent = q.titel; if (q.sub !== undefined) b.querySelector('.boven p').textContent = q.sub; if (q.stand !== undefined) { const s = b.querySelector('.stand'); s.hidden = q.stand === null; s.textContent = q.stand ?? ''; } if (q.bal !== undefined) { const m = b.querySelector('.balans'); if (m) { m.hidden = q.bal === null; if (q.bal !== null) { m.firstChild.style.left = `${50 + q.bal * 46}%`; m.classList.toggle('mis', Math.abs(q.bal) > 0.62); } } } if (q.teksten) for (const [k, t] of Object.entries(q.teksten)) if (K[k]) { K[k].querySelector('span').textContent = t; } if (q.uit) for (const [k, u] of Object.entries(q.uit)) K[k]?.classList.toggle('uit', !!u); if (q.laad) for (const [k, v] of Object.entries(q.laad)) K[k]?.style.setProperty('--l', v); if (b._ready && (q.magKlaar !== undefined || q.klaar !== undefined)) { d = { ...d, ...q }; b._ready(!!d.magKlaar, !!d.klaar); } }; zet(d);
   return { bij: zet, weg() { js?.stop(); } };
 }
 function dansjes(rooster, stuur, na) { for (const [id, naam] of EMOTES) { const k = el(`<button>${esc(naam)}</button>`); k.onclick = () => { tril(18); stuur({ a: 'emote', id }); na?.(); }; rooster.append(k); } }
@@ -117,4 +118,4 @@ function eind(root, d, stuur) {
   const zet = (q) => { if (q.wil !== undefined) hint.textContent = q.wil || uitleg; }; zet({ wil: '', ...d }); return { bij: zet };
 }
 
-export const SCHERMEN = { maker, wacht, gooi, knop: drukknop, keuze, quiz, uitleg, pad, twee, richt, veeg: veegscherm, blackjack, slot, kras, toto, eind, teken, raad };
+export const SCHERMEN = { maker, wacht, gooi, knop: drukknop, keuze, quiz, uitleg, pad, twee, richt, veeg: veegscherm, blackjack, slot, kras, toto, eind, teken, raad, kaarten };

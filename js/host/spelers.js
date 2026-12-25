@@ -54,6 +54,7 @@ export class Groep {
       case 'ready': this.luister.ready?.(s, !!d.aan); break;
       case 'teken': this.luister.teken?.(s, d); break;
       case 'raad': this.luister.raad?.(s, String(d.tekst ?? '').slice(0, 60)); break;
+      case 'kaart': this.luister.kaart?.(s, d); break;
       case 'over': this.luister.over?.(s); break;
       case 'opnieuw': this.luister.opnieuw?.(s, d.naar === 'potje' ? 'potje' : 'lobby'); break;
       case 'kleed': this.luister.kleed?.(s, !!d.aan); break;

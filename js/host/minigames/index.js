@@ -12,6 +12,9 @@ import { Sneeuwballen } from './sneeuwballen.js';
 import { Bowlen } from './bowlen.js';
 import { Spleef } from './spleef.js';
 import { Zombies } from './zombie.js';
+import { Slinger } from './slinger.js';
+import { Schans } from './schans.js';
+import { Moi } from './moi.js';
 
 export const MINIGAMES = [
   { id: 'race', naam: 'Glibberrace', kort: 'Racen over een besneeuwde baan', min: 2, max: 12, muziek: 'race', sfeer: 'race', Spel: Race, start: 'Gas!', eigenTijd: 120, stappen: [['hendel', 'Wijs met de joystick waar je heen wilt.'], ['powerup', 'Met de turboknop ga je even keihard. Dozen geven een nieuwe turbo.'], ['start', 'Drie rondes. Wie het eerst onder de finishboog door is, wint.']] },
@@ -27,5 +30,8 @@ export const MINIGAMES = [
   { id: 'bowlen', naam: 'Bowlen', kort: 'Twee worpen, strike is een extra worp', min: 2, max: 6, muziek: 'bowlen', Spel: Bowlen, start: 'Rollen!', eigenTijd: 90, stappen: [['omhoog', 'Veeg de bal omhoog over je scherm. De richting telt!'], ['bowlen', 'Je gooit twee keer op tien kegels.'], ['ster', 'Alles in één worp om? Dan krijg je een extra worp.']] },
   { id: 'spleef', naam: 'Spleef', kort: 'Hak de grond onder de rest weg', min: 2, max: 12, muziek: 'spleef', Spel: Spleef, start: 'Hakken!', eigenTijd: 100, stappen: [['hendel', 'Loop met de joystick. Het gekleurde blok hak je weg.'], ['spleef', 'Hak de sneeuw onder de anderen weg. Een rood blok valt zo naar beneden!'], ['kroon', 'Je hebt 3 levens. Blijf niet stilstaan, want dan smelt je blok.']] },
   { id: 'zombie', naam: 'Zombies in Roden', kort: 'Houd de horde tegen', min: 2, max: 12, muziek: 'zombie', Spel: Zombies, start: 'Overleef!', eigenTijd: 110, stappen: [['hendel', 'Links loop je, rechts richt je. Zolang je richt, schiet je.'], ['zombie', 'Punten voor elke zombie en voor stenen die je opraapt. Pak kisten voor betere wapens!'], ['kroon', 'Je hebt 3 levens en een bom voor als het te druk wordt.']] },
+  { id: 'slinger', naam: 'Slingeraap', kort: 'Slinger aan het touw en vlieg het verst', min: 2, max: 12, muziek: 'slinger', sfeer: 'wind', Spel: Slinger, start: 'Slingeren!', eigenTijd: 90, stappen: [['hendel', 'Duw met de joystick mee met de slinger. Zo ga je steeds hoger.'], ['omhoog', 'Laat los als je naar voren omhoog zwaait. In de lucht kun je fladderen!'], ['slinger', 'Drie keer slingeren, je verste vlucht telt. Landen op een schaap? Dan stuiter je door!']] },
+  { id: 'schans', naam: 'Skischans', kort: 'Spring het verst van de VAM-berg', min: 2, max: 12, muziek: 'schans', sfeer: 'wind', Spel: Schans, start: 'Van de berg af!', eigenTijd: 90, stappen: [['schans', 'Houd de knop vast om te hurken. Laat los op het groene vlak, vlak voor de rand.'], ['hendel', 'In de lucht blijf je recht met de joystick. Scheef hangen kost meters.'], ['ster', 'Druk vlak voor de landing nog een keer: 5 meter extra. Drie sprongen, de verste telt.']] },
+  { id: 'moi', naam: 'MOI!', kort: 'Snel kaarten in het bruine café', min: 2, max: 12, muziek: 'moi', sfeer: null, Spel: Moi, start: 'Kaarten maar!', eigenTijd: 120, stappen: [['moi', 'Leg een kaart met hetzelfde plaatje of hetzelfde aantal. Kan dat niet? Dan pak je er een.'], ['ertussen', 'Heb je precies dezelfde kaart? Gooi hem ertussen, ook als je niet aan de beurt bent!'], ['kroon', 'Nog één kaart over? Druk op MOI!, anders pak je er twee. Wie het eerst alles kwijt is wint.']] },
   { id: 'quiz', naam: 'Quiz', kort: 'Drie vragen, iedereen doet mee', min: 1, max: 12, stappen: [] },
 ];

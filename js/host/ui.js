@@ -21,10 +21,10 @@ class UI {
   constructor() { this.klok = null; this.stripStaat = ''; this.labels = new Set(); }
 
   // ---------------------------------------------------------------- spelersbalk
-  strip(groep, beurt = null) {
+  strip(groep, beurt = null, kroon = null) {
     const S = $('strip'); S.hidden = false; const l = groep.spelend; S.classList.toggle('veel', l.length > 6); const vorm = l.map((s) => `${s.sid || s.naam}|${s._portret?.k ? 1 : 0}|${s.naam}`).join();
-    if (vorm !== this.stripStaat || !S.children.length) { S.innerHTML = ''; for (const s of l) { const d = el(`<div class="sp" style="--k:${s.kleur}"><img alt=""><div><b>${esc(s.naam)}</b><span>${icoon('munt')}<u style="text-decoration:none"></u></span></div><i class="plek" style="font-style:normal"></i><div class="extra"></div></div>`); d.querySelector('img').src = portret(s); s._kaart = d; S.append(d); } this.stripStaat = l.map((s) => `${s.sid || s.naam}|${s._portret?.k ? 1 : 0}|${s.naam}`).join(); }
-    for (const s of l) { const d = s._kaart, p = groep.plek(s); d.className = `sp p${p} ${s === beurt ? 'beurt' : ''} ${!s.bot && !s.verbonden ? 'weg' : ''}`; d.querySelector('u').textContent = s.munten; d.querySelector('.plek').textContent = `${p}e`; const x = (s.dubbelMunt ? icoon('dubbelmunt') : '') + (s.dubbelDobbel ? icoon('dubbeldobbel') : ''); if (d.dataset.x !== x) { d.dataset.x = x; d.querySelector('.extra').innerHTML = x; } }
+    if (vorm !== this.stripStaat || !S.children.length) { S.innerHTML = ''; for (const s of l) { const d = el(`<div class="sp" style="--k:${s.kleur}"><img alt=""><div><b>${esc(s.naam)}</b><span>${icoon('munt')}<u style="text-decoration:none"></u></span></div><i class="plek" style="font-style:normal"></i><i class="kr">${icoon('kroon')}</i><div class="extra"></div></div>`); d.querySelector('img').src = portret(s); s._kaart = d; S.append(d); } this.stripStaat = l.map((s) => `${s.sid || s.naam}|${s._portret?.k ? 1 : 0}|${s.naam}`).join(); }
+    for (const s of l) { const d = s._kaart, p = groep.plek(s); d.className = `sp p${p} ${s === beurt ? 'beurt' : ''} ${s === kroon ? 'gekroond' : ''} ${!s.bot && !s.verbonden ? 'weg' : ''}`; d.querySelector('u').textContent = s.munten; d.querySelector('.plek').textContent = `${p}e`; const x = (s.dubbelMunt ? icoon('dubbelmunt') : '') + (s.dubbelDobbel ? icoon('dubbeldobbel') : ''); if (d.dataset.x !== x) { d.dataset.x = x; d.querySelector('.extra').innerHTML = x; } }
     const maat = `${this.stripStaat}|${innerWidth}x${innerHeight}`; if (S._maat !== maat && S.clientWidth) { S._maat = maat; this.pas(S.querySelectorAll('.sp b')); }
   }
   stripWeg(weg = true) { $('strip').classList.toggle('weg', weg); }
