@@ -89,6 +89,8 @@ Titel en artiest komen uit de tags in het bestand. Staan die er niet in, dan lee
 
 **Vakantietegels:** turkoois brengt je naar de strip van Chersonissos, oranje naar de villa in Orihuela. Je loopt met de joystick een rondje, pakt munten en stapt weer in de taxi. Dat kost iets meer tijd dan een gewone tegel en levert vaak ook wat meer op.
 
+**Na de finale** kies je op je telefoon of op het grote scherm: meteen nog een potje, of terug naar de lobby. In de lobby kun je je omkleden en kunnen er anderen bij.
+
 **Aan de beurt?** Kijk met de joystick eerst rond over het bord voor je gooit. Bij een splitsing zie je per route op welke tegel je landt. Wie wacht, kan zijn poppetje laten dansen op het grote scherm.
 
 **Computerspelers** hebben drie niveaus: makkelijk, normaal en pittig. Je kiest het bij de spelregels.

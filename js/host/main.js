@@ -23,13 +23,14 @@ class App {
   luisteraars() {
     const L = this.groep.luister;
     L.erbij = (s) => { if (this.fase !== 'lobby') return; geluid.fx('klaar'); if (!s.bot) this.groep.scherm(s, { s: 'maker' }); this.plekken(); };
-    L.pop = (s) => { if (this.fase === 'lobby') { this.lobby.zetSpeler(s); this.plekken(); } };
+    L.pop = (s) => { s.kleedt = false; if (this.fase === 'lobby') { this.lobby.zetSpeler(s); this.plekken(); } };
     L.eruit = (s) => { this.lobby?.haalWeg(s); if (this.fase === 'lobby') this.plekken(); this.spel?.eruit?.(s); };
     L.weg = () => { if (this.fase === 'lobby') this.plekken(); this.spel?.strip?.(); }; L.terug = (s) => { if (this.fase === 'lobby') this.plekken(); this.spel?.strip?.(); if (s) this.spel?.pauze?.terug(s); };
-    L.ready = (s, aan) => { if (this.fase !== 'lobby' || !s.pop || !this.lobby.magKlaar) return; s.klaar = aan; geluid.fx(aan ? 'klaar' : 'klik'); this.groep.bij(s, { klaar: aan }); this.plekken(); };
+    L.ready = (s, aan) => { if (this.fase !== 'lobby' || !s.pop || s.kleedt || !this.lobby.magKlaar) return; s.klaar = aan; geluid.fx(aan ? 'klaar' : 'klik'); this.groep.bij(s, { klaar: aan }); this.plekken(); };
     L.knop = (s, k) => { if (this.fase === 'lobby') this.lobby.knop(s, k); else this.spel?.knop?.(s, k); }; L.los = (s, k) => this.spel?.los?.(s, k); L.richt = (s, x, y, d) => this.spel?.richt?.(s, x, y, d); L.pauze = (s, soort) => this.spel?.pauze?.vraag(s, soort); L.verder = (s) => this.spel?.pauze?.verder(s); L.gooi = (s, d) => this.spel?.actief?.gooi?.(s, d); L.teken = (s, d) => this.spel?.actief?.streek?.(s, d); L.raad = (s, t) => this.spel?.actief?.raad?.(s, t);
     L.emote = (s, id) => { if (this.fase === 'lobby') this.lobby.emote(s, id); else this.spel?.emote?.(s, id); }; L.over = (s) => { if (this.dialoog.leider === s) this.spel?.overslaan?.(); }; L.druk = (s) => { if (this.dialoog.leider === s) this.dialoog.druk(); };
-    L.verbinding = (aan) => { $('offline').hidden = aan; }; L.opnieuw = () => this.spel?.opnieuw?.(); L.nieuweCode = () => { if (this.fase === 'lobby') this.toonCode(); };
+    L.verbinding = (aan) => { $('offline').hidden = aan; }; L.opnieuw = (s, naar) => this.spel?.opnieuw?.(naar, s);
+    L.kleed = (s, aan) => { if (this.fase !== 'lobby' || !s.pop) return; s.kleedt = aan; s.stilte(); if (aan) { s.klaar = false; geluid.fx('gordijn'); this.groep.scherm(s, { s: 'maker', terug: 1, pop: s.pop, naam: s.naam }); const w = this.lobby.wie.get(s); if (w) this.lobby.praat(w, 'Even omkleden!'); } else this.lobby.bediening(s); this.plekken(); }; L.nieuweCode = () => { if (this.fase === 'lobby') this.toonCode(); };
     L.fout = (m) => { if (m.t === 'overgenomen') { this.groep.lijn?.stop(); this.klok.pauze = true; ui.banner('Geopend in een ander venster', 'Het spel loopt daar verder.', Infinity); } else alert(m.melding); }; L.klaarTel = (n, van) => ui.uitlegVoet(`${n} van ${van} klaar`);
   }
 
@@ -84,7 +85,7 @@ class App {
   }
   plekken() {
     if (this.fase !== 'lobby') return; const l = this.groep.lijst, U = $('plekken'), mensen = this.groep.mensen, klaarMetPop = mensen.length > 0 && mensen.every((s) => s.pop), vol = mensen.length >= this.regels.spelers; const mag = klaarMetPop && l.length >= 2;
-    U.innerHTML = l.map((s) => `<li><i style="background:${s.kleur}"></i><span>${s.pop ? esc(s.naam) : 'Maakt een poppetje'}</span>${s.klaar || s.bot ? `<span class="ok">${icoon('klaar')}</span>` : s.verbonden ? '' : '<em>even weg</em>'}</li>`).join('') + Array.from({ length: Math.max(0, this.regels.spelers - mensen.length) }, () => '<li class="leeg"><i></i>Vrije plek</li>').join('');
+    U.innerHTML = l.map((s) => `<li><i style="background:${s.kleur}"></i><span>${s.pop ? esc(s.naam) : 'Maakt een poppetje'}</span>${s.kleedt && s.verbonden ? '<em>kleedt zich om</em>' : s.klaar || s.bot ? `<span class="ok">${icoon('klaar')}</span>` : s.verbonden ? '' : '<em>even weg</em>'}</li>`).join('') + Array.from({ length: Math.max(0, this.regels.spelers - mensen.length) }, () => '<li class="leeg"><i></i>Vrije plek</li>').join('');
     if (this.lobby.magKlaar !== mag) { this.lobby.magKlaar = mag; for (const s of mensen) if (s.pop) this.groep.bij(s, { magKlaar: mag }); }
     $('botbij').hidden = this.ruimte() < 1; const nk = mensen.filter((s) => !s.klaar).map((s) => s.naam || 'een nieuwe speler');
     $('lobbytekst').textContent = !mensen.length ? '' : !mag ? (l.length < 2 ? 'Nog minstens één speler nodig. Of zet er een computerspeler bij.' : 'Even wachten tot iedereen een poppetje heeft.') : nk.length ? `${vol ? 'Iedereen is er!' : 'Er is nog plek.'} Druk op "Ik ben klaar!" op je telefoon. Nog niet klaar: ${nk.length > 4 ? `${nk.length} spelers` : nk.join(', ')}.` : 'Daar gaan we!';
@@ -92,11 +93,15 @@ class App {
   async wachtLobby() {
     const mensen = () => this.groep.mensen; await this.klok.tot(() => { if (!mensen().length || !this.lobby.magKlaar || !mensen().every((s) => s.klaar || !s.verbonden) || !mensen().some((s) => s.klaar)) { this.sinds = null; return false; } this.sinds ??= this.klok.t; return this.klok.t - this.sinds > 1.2; });
     for (const s of mensen().filter((x) => !x.pop)) this.groep.eruit(s); this.fase = 'spel'; this.groep.slot(true); this.laag(null); geluid.sfeer(null); this.qrZicht = false; ui.banner('Daar gaan we!', 'Kijk naar het grote scherm', 2, { ic: 'tv' }); geluid.fx('fanfare'); this.groep.kijk('Daar gaan we!'); for (const w of this.lobby.wie.values()) w.p.emote('juich', 3); await this.klok.wacht(1.6);
-    this.spel = new Spel(this); await ui.gordijn(() => { this.lobby.stop(); ui.alles_weg(); this.spel.begin(); });
+    this.spel = new Spel(this); await ui.gordijn(() => { this.lobby.stop(); ui.alles_weg(); this.spel.begin(); }); this.speelSpel();
+  }
+  async speelSpel() {
     try { await this.spel.speel(); } catch (e) { console.error(e); ui.banner('Oeps, er ging iets mis', String(e.message || e).slice(0, 90), Infinity); }
   }
+  // Na afloop meteen door: zelfde spelers, zelfde regels, zonder de uitleg vooraf.
+  async nogEenPotje() { const oud = this.spel; this.groep.kijk('Nog een potje!', 'Daar gaan we weer.', 'dobbel'); geluid.fx('fanfare'); await ui.gordijn(() => { oud.weg(); ui.alles_weg(); ui.stripUit(); ui.ronde(null); this.spel = new Spel(this); this.spel.zonderIntro = true; this.spel.begin(); }); this.speelSpel(); }
   // Na afloop: zelfde spelers, terug naar de lobby.
-  async terugNaarLobby() { await ui.gordijn(async () => { this.spel.weg(); this.spel = null; ui.alles_weg(); ui.stripUit(); ui.ronde(null); this.groep.inSpel = false; this.lobby.weg(); this.lobby = new Lobby(this); this.motor.zet(this.lobby); this.fase = 'lobby'; this.laag('lobbyhud'); this.qrZicht = true; this.groep.slot(false); this.lobby.magKlaar = false; geluid.muziek('lobby'); geluid.sfeer('casino'); for (const s of this.groep.lijst.slice()) { s.klaar = false; s.nieuw(); if (s.pop) this.lobby.zetSpeler(s); } this.groep.laatsteStatus.clear(); this.groep.status(); this.plekken(); }); this.wachtLobby(); }
+  async terugNaarLobby() { await ui.gordijn(async () => { this.spel.weg(); this.spel = null; ui.alles_weg(); ui.stripUit(); ui.ronde(null); this.groep.inSpel = false; this.lobby.weg(); this.lobby = new Lobby(this); this.motor.zet(this.lobby); this.fase = 'lobby'; this.laag('lobbyhud'); this.qrZicht = true; this.groep.slot(false); this.lobby.magKlaar = false; geluid.muziek('lobby'); geluid.sfeer('casino'); for (const s of this.groep.lijst.slice()) { s.klaar = s.kleedt = false; s.nieuw(); if (s.pop) this.lobby.zetSpeler(s); } this.groep.laatsteStatus.clear(); this.groep.status(); this.plekken(); }); this.wachtLobby(); }
 }
 
 async function start() { await Promise.all([document.fonts.load('40px Lilita')].map((p) => p.catch(() => {}))); window.nowe = new App(); }

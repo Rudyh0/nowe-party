@@ -60,7 +60,7 @@ export class Spel {
   // ------------------------------------------------------------ intro
   // Heb je al eens een potje uitgespeeld, dan kun je de uitleg op elk moment overslaan (telefoon van de leider of het grote scherm).
   async intro() {
-    if (!this.regels.intro) return; const lang = () => (this.regels.intro === 2 ? this.introLang() : this.introKort()), knop = document.getElementById('overslaan'), B = this.bord; if (!this.app.potjes) return lang();
+    if (!this.regels.intro || this.zonderIntro) return; const lang = () => (this.regels.intro === 2 ? this.introLang() : this.introKort()), knop = document.getElementById('overslaan'), B = this.bord; if (!this.app.potjes) return lang();
     let sein; const over = new Promise((ok) => { sein = ok; }); this.dia.magOver = true; knop.hidden = false; this.overslaan = () => { this.overslaan = null; this.over = this.dia.over = true; sein(true); };
     const klaar = lang().catch((e) => { if (!this.over) throw e; }); if (await Promise.race([klaar.then(() => false), over])) await ui.gordijn(async () => { const v = this.motor.snelheid; this.motor.snelheid = Math.max(v, 12); await klaar; this.motor.snelheid = v; this.dichtDialoog(); ui.alles_weg(); for (const st of B.stenen || []) st.weg(); B.stenen = []; B.podium.visible = B.eppo.obj.visible = B.douwe.obj.visible = false; B.eppo.praat = B.douwe.praat = false; B.stormF = 0; B.regen.visible = false; B.schud = 0; geluid.sfeer('dorp'); geluid.muziek('bord'); B.zetCamera([0, 31, 53], [0, 1.2, -2]); });
     knop.hidden = true; this.overslaan = null; this.over = this.dia.over = this.dia.magOver = false;
@@ -84,13 +84,13 @@ export class Spel {
 
   // ------------------------------------------------------------ wie begint?
   async volgorde() {
-    const B = this.bord, l = this.spelers, n = l.length, br = Math.min(2.5, 17 / n), z = 21.8; B.verbergFiguur(B.eppo); B.podium.visible = false; B.volg([0, 4.4, z + 9.6 + n * 0.55], [0, 2.1, z - 1], 3); l.forEach((s, i) => { const p = B.poppen.get(s), a = p.obj.position.clone(), b = V((i - (n - 1) / 2) * br, 0, z); p.rust = 0; p.lopend = false; this.klok.beweeg(0.7, (f) => { p.obj.position.lerpVectors(a, b, f); p.obj.position.y += Math.sin(f * Math.PI) * 1.6; }); }); geluid.fx('spring'); await this.klok.wacht(0.8);
+    const B = this.bord, l = this.spelers, n = l.length, br = Math.min(2.5, 17 / n), z = 21.8; B.verbergFiguur(B.eppo); B.podium.visible = false; B.volg([0, 4.4, z + 9.6 + n * 0.55], [0, 2.1, z - 1], 3); const klaar = []; l.forEach((s, i) => { const p = B.poppen.get(s), b = V((i - (n - 1) / 2) * br, 0, z); klaar.push(B.loopNaar(s, b, 5).then(() => { p.rust = 0; })); }); await Promise.all(klaar); await this.klok.wacht(0.25);
     ui.banner('Wie mag beginnen?', 'Spring tegen de dobbelsteen!', 1.8); let mee = l.slice(); const worp = new Map(); B.stenen = [];
     while (mee.length) {
       this.groep.kijk('Wie mag beginnen?', 'Even wachten op de anderen.', 'dobbel'); await Promise.all(mee.map(async (s) => { const p = B.poppen.get(s), st = new Dobbelsteen(this.regels.dobbel); st.obj.position.copy(p.obj.position).setY(3.25); if (n > 6) st.obj.scale.setScalar(0.85); B.scene.add(st.obj); B.stenen.push(st); await this.groep.vraag(s, { s: 'knop', titel: 'Wie mag beginnen?', sub: 'De hoogste worp gaat eerst.', tekst: 'Spring!', ic: 'dobbel' }, { soort: 'druk', tijd: 20, bot: () => ({}), denk: 0.8, denkPlus: 2 }); worp.set(s, await this.spring(s, st, 1 + Math.floor(Math.random() * this.regels.dobbel))); this.groep.scherm(s, { s: 'wacht', titel: `Je gooide ${worp.get(s)}`, tekst: 'Even wachten op de anderen.', ic: 'dobbel' }); }));
       await this.klok.wacht(0.9); const top = Math.max(...worp.values()), gelijk = l.filter((s) => worp.get(s) === top); for (const st of B.stenen) st.weg(); B.stenen = []; if (gelijk.length < 2) break; await ui.banner('Gelijk!', `${gelijk.map((s) => s.naam).join(' en ')} gooien opnieuw`, 1.6); mee = gelijk; for (const s of gelijk) worp.set(s, -1); for (const s of l) if (!gelijk.includes(s)) worp.set(s, worp.get(s) - 100);
     }
-    this.volg = l.map((s) => [s, worp.get(s) + Math.random() * 0.5]).sort((a, b) => b[1] - a[1]).map((x) => x[0]); const w = this.volg[0], p = B.poppen.get(w); p.emote('juich', 3); B.deeltjes.spuit({ pos: p.obj.position.clone().setY(2.5), n: 60 }); geluid.fx('fanfare'); B.kijkNaar(w, { af: 8, hoog: 3, kijk: 0.2 }); this.leiderAan(); B.toonFiguur(B.eppo, p.obj.position.clone().add(V(1.9, 0.1, 1.9)), 0.9, -0.35, true); await this.dia.zeg(B.eppo, T.trek('BEGINT', w.naam), { gebaar: 'wijs' }); B.verbergFiguur(B.eppo); for (const s of l) s.tegel = 0; B.schik(null, 0.8); geluid.fx('spring'); B.overzicht(2); await this.klok.wacht(1.1);
+    this.volg = l.map((s) => [s, worp.get(s) + Math.random() * 0.5]).sort((a, b) => b[1] - a[1]).map((x) => x[0]); const w = this.volg[0], p = B.poppen.get(w); p.emote('juich', 3); B.deeltjes.spuit({ pos: p.obj.position.clone().setY(2.5), n: 60 }); geluid.fx('fanfare'); B.kijkNaar(w, { af: 8, hoog: 3, kijk: 0.2 }); this.leiderAan(); B.toonFiguur(B.eppo, p.obj.position.clone().add(V(1.9, 0.1, 1.9)), 0.9, -0.35, true); await this.dia.zeg(B.eppo, T.trek('BEGINT', w.naam), { gebaar: 'wijs' }); B.verbergFiguur(B.eppo); B.volg([0, 5.6, z + 8.6 + n * 0.3], [0, 1.5, z - 3], 2.6); this.groep.kijk('Op naar de start!', `${w.naam} begint.`, 'dobbel'); await this.klok.wacht(0.3); await B.naarStart(this.volg); await this.klok.wacht(0.35); B.overzicht(2); await this.klok.wacht(0.7);
   }
   // Poppetje springt tegen de steen; geeft het gegooide getal terug.
   async spring(s, st, n) {
@@ -220,14 +220,29 @@ export class Spel {
     this.dichtDialoog(); B.verbergFiguur(B.eppo); B.podium.visible = false; await this.klok.wacht(0.3);
   }
 
+  // Na de eindstand: meteen nog een potje, of terug naar de lobby. Wie voor de lobby kiest krijgt direct zijn zin.
+  // Wil iemand nog een potje, dan loopt er een korte aftelling, zodat een ander nog naar de lobby kan. Kan op elke telefoon en met de muis.
+  watNu(l) {
+    return new Promise((ok) => {
+      const V = document.createElement('div'); V.className = 'eindknoppen'; V.innerHTML = '<p></p><div><button class="knop groen">Nog een potje</button><button class="knop stil">Terug naar de lobby</button></div>'; document.getElementById('kaarten').append(V); const p = V.querySelector('p'), [potje, lobby] = V.querySelectorAll('button'), wil = new Set(); let rest = null, klaar = false, laatst = -1; p.textContent = 'Kies op je telefoon, of hier.';
+      const af = (naar) => { if (klaar) return; klaar = true; this.opnieuw = null; geluid.fx('kies'); V.remove(); ok(naar); };
+      this.opnieuw = (naar, s) => {
+        if (klaar) return; if (naar === 'lobby') { af('lobby'); return; } wil.add(s || 'host'); if (rest === null) { rest = WACHT_POTJE; geluid.fx('klaar'); potje.disabled = true; const wie = s ? `${s.naam} wil nog een potje!` : 'Nog een potje!'; this.wie = wie; for (const q of l) if (!q.bot) this.groep.bij(q, { wil: `${q === s ? 'Zo meteen beginnen we.' : wie} Liever eerst naar de lobby? Dan kan dat nu nog.` }); }
+        const mee = l.filter((q) => !q.bot && q.verbonden); if (mee.length && mee.every((q) => wil.has(q))) rest = Math.min(rest, 1.2);
+      };
+      potje.onclick = () => this.opnieuw?.('potje', null); lobby.onclick = () => this.opnieuw?.('lobby', null);
+      this.klok.elk((dt) => { if (klaar) return true; if (rest !== null) { rest -= dt; const n = Math.max(1, Math.ceil(rest)); if (n !== laatst) { laatst = n; p.textContent = `${this.wie} We beginnen over ${n}...`; geluid.fx('tik'); } if (rest <= 0) af('potje'); } return klaar; });
+    });
+  }
   // ------------------------------------------------------------ finale
   async finale() {
     const g = this.groep, l = this.spelers.filter((s) => g.lijst.includes(s)); let P; ui.ronde(null); g.kijk('De finale!', 'Kijk naar het grote scherm.', 'kroon'); await ui.gordijn(() => { ui.alles_weg(); ui.stripWeg(true); P = this.eindpodium = new Podium(this.klok, l); this.motor.zet(P); this.app.potjes++; try { localStorage.setItem('nowe-potjes', this.app.potjes); } catch { /* mag */ } geluid.muziek('show'); }); this.leiderAan(); await this.dia.reeks(P.eppo, T.trek('FINALE')); const bonus = new Map(l.map((s) => [s, 0]));
     if (this.regels.bonus) { await this.dia.zeg(P.eppo, T.trek('FINALE_BONUS')[0], { gebaar: 'juich' }); const kan = schud(Object.keys(T.BONUS)).filter((k) => l.some((s) => s.stat[k] > 0)).slice(0, 3); for (const k of kan) { const top = Math.max(...l.map((s) => s.stat[k])), w = l.filter((s) => s.stat[k] === top); geluid.fx('trommel', { d: 1.4 }); await this.dia.zeg(P.eppo, `En ${T.BONUS[k][0]} gaat naar...`, { gebaar: 'wijs', wacht: 0.5 }); geluid.fx('fanfare'); for (const s of w) { bonus.set(s, bonus.get(s) + 10); P.eierbal(s); g.tril(s, [60, 40, 60, 40, 120]); g.meld(s, 'Je wint een Gouden Eierbal!'); } await ui.banner(w.map((s) => s.naam).join(' & '), `${T.BONUS[k][1]}: +10 punten`, 2.4, { ic: 'kroon' }); } }
     const eind = l.map((s) => ({ s, punten: s.munten + bonus.get(s) })).sort((a, b) => b.punten - a.punten); let nr = 0; eind.forEach((e, i) => { if (!i || e.punten !== eind[i - 1].punten) nr = i + 1; e.nr = nr; }); const top = eind.filter((e) => e.nr === 1), namen = top.map((e) => e.s.naam).join(' en ');
     geluid.muziek('spanning'); await this.klok.wacht(0.6); geluid.fx('trommel', { d: 2.2 }); await P.onthul(eind); geluid.muziek('finale'); geluid.fx('fanfare'); geluid.fx('applaus', { n: 120 }); await this.dia.zeg(P.eppo, T.trek('FINALE_WINNAAR', namen), { gebaar: 'juich', wacht: 1.8 }); P.douweBalen(); await this.dia.zeg(P.douwe, T.trek('FINALE_DOUWE')[0], { gebaar: 'boos' }); await this.dia.zeg(P.eppo, T.trek('FINALE_SLOT', namen), { gebaar: 'juich' }); ui.ranglijst('Eindstand', eind.map((e) => ({ s: e.s, nr: e.nr, score: `${e.s.munten} munten${bonus.get(e.s) ? ` + ${bonus.get(e.s)} bonus` : ''}`, winst: 0 }))); document.querySelectorAll('.rang .winst').forEach((w, i) => { w.textContent = `${eind[i].punten} pt`; });
-    for (const e of eind) g.scherm(e.s, { s: 'eind', plek: e.nr, titel: e.nr === 1 ? 'Gewonnen!' : `${e.nr}e plek`, tekst: `Je eindigt met ${e.punten} punten.`, leider: true }); P.feest = true; P.uitzoomen(); document.getElementById('kaarten').classList.add('eindstand'); await new Promise((ok) => { this.opnieuw = ok; }); document.getElementById('kaarten').classList.remove('eindstand'); this.bord.weg(); this.bord = P; await this.app.terugNaarLobby();
+    for (const e of eind) g.scherm(e.s, { s: 'eind', plek: e.nr, titel: e.nr === 1 ? 'Gewonnen!' : `${e.nr}e plek`, tekst: `Je eindigt met ${e.punten} punten.`, leider: true }); P.feest = true; P.uitzoomen(); document.getElementById('kaarten').classList.add('eindstand'); const naar = await this.watNu(eind.map((e) => e.s)); document.getElementById('kaarten').classList.remove('eindstand'); this.bord.weg(); this.bord = P; if (naar === 'potje') await this.app.nogEenPotje(); else await this.app.terugNaarLobby();
   }
 }
+const WACHT_POTJE = 6;   // zoveel tellen kan iemand nog voor de lobby kiezen
 const P2 = Math.PI / 2;
 export { tussen, TAU };

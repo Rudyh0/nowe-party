@@ -55,7 +55,8 @@ export class Groep {
       case 'teken': this.luister.teken?.(s, d); break;
       case 'raad': this.luister.raad?.(s, String(d.tekst ?? '').slice(0, 60)); break;
       case 'over': this.luister.over?.(s); break;
-      case 'opnieuw': this.luister.opnieuw?.(s); break;
+      case 'opnieuw': this.luister.opnieuw?.(s, d.naar === 'potje' ? 'potje' : 'lobby'); break;
+      case 'kleed': this.luister.kleed?.(s, !!d.aan); break;
       default: {
         if (d.v === undefined || d.v === null) { if (d.a === 'druk') this.luister.druk?.(s); else if (d.a === 'gooi') this.luister.gooi?.(s, d); return; }
         const q = this.vragen.get(d.v); if (q && q.s === s && q.soort === d.a) { if (q.keur && !q.keur(d)) return; if (q.elk) q.elk(d); else { this.vragen.delete(d.v); q.ok(d); } }

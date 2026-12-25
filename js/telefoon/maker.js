@@ -31,7 +31,8 @@ export function maker(root, d, stuur) {
   const bk = el(`<div class="maker">
     <div class="naamrij"><input maxlength="12" placeholder="Je naam" aria-label="Je naam" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button class="knop" aria-label="Verras me">${icoon('dobbel')}</button></div>
     <div class="podium"><canvas></canvas></div><div class="tabs" role="tablist"></div><div class="keuzes"></div>
-    <div class="onderrij"><button class="knop groen">Dit ben ik!</button></div></div>`);
+    <div class="onderrij">${d.terug ? '<button class="knop stil terug">Toch niet</button>' : ''}<button class="knop groen">Dit ben ik!</button></div></div>`);
+  if (d.terug) bk.querySelector('.terug').onclick = () => { bewaar('nowe-pop', JSON.stringify(schoonPop(d.pop))); stuur({ a: 'kleed', aan: false }); };
   root.append(bk);
   const inv = bk.querySelector('input'), canvas = bk.querySelector('canvas'), tabs = bk.querySelector('.tabs'), keuzes = bk.querySelector('.keuzes');
   inv.value = schoonNaam(d.naam || lees('nowe-naam') || '');
@@ -72,7 +73,7 @@ export function maker(root, d, stuur) {
   }
   function nieuw() { p3.stel(pop); bewaar('nowe-pop', JSON.stringify(pop)); }
   bk.querySelector('.naamrij .knop').onclick = () => { pop = willekeurig(); tril([10, 40, 10]); nieuw(); p3.emote('juich', 1.2); toonTab(false); };
-  bk.querySelector('.onderrij .knop').onclick = () => {
+  bk.querySelector('.onderrij .groen').onclick = () => {
     const naam = schoonNaam(inv.value); if (!naam) { inv.classList.remove('fout'); void inv.offsetWidth; inv.classList.add('fout'); inv.placeholder = 'Vul je naam in'; inv.focus(); tril([30, 40, 30]); return; }
     inv.blur(); bewaar('nowe-naam', naam); bewaar('nowe-pop', JSON.stringify(pop)); stuur({ a: 'pop', naam, pop });
   };
