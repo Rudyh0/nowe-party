@@ -24,7 +24,7 @@ void main(){ vec2 p = (vU - 0.5) * 2.0; float r = length(p), h = atan(p.y, p.x);
  #include <colorspace_fragment>
 }`;
 const SFEER = { rust: ['#2a0a5e', '#7a1fd0', '#ffc53d'], vraag: ['#0a1f6b', '#1f6be0', '#8fe0ff'], goed: ['#064a34', '#17b36a', '#fff2a0'], fout: ['#4a0618', '#c21d36', '#ff9a5a'] };
-class Studio extends Toneel {
+export class Studio extends Toneel {
   constructor(spelers) {
     super({ fov: 34 }); this.contactVloer = [{ y: -0.47, vak: [-26, 26, -16, 16] }, { y: 0.01, vak: [-12, 12, -6.5, 11] }]; const s = this.scene, L = new Lampjes(), n = spelers.length; s.background = new THREE.Color('#12052a'); this.omgevingSterk = 0.4; basisLicht(s, { vanaf: [3, 12, 10], bereik: 14, zon: 1.9, hemel: 0.85, lucht: '#e6d4ff', grond: '#5a1a7a' });
     const K = () => new THREE.Color(), u = this.u = { t: { value: 0 }, stand: { value: 0 }, a: { value: K().set(SFEER.rust[0]) }, b: { value: K().set(SFEER.rust[1]) }, c: { value: K().set(SFEER.rust[2]) } }; this.doel = SFEER.rust.map((k) => new THREE.Color(k));
@@ -65,12 +65,13 @@ class Studio extends Toneel {
   }
 }
 
-export async function quizRonde(spel, s) {
+export async function quizRonde(spel, s, vast) {
   const { klok, groep, motor, dia } = spel, alle = await laadVragen(); let St; await ui.gordijn(() => { ui.alles_weg(); ui.stripWeg(true); St = new Studio(spel.spelers); motor.zet(St); geluid.muziek('show'); geluid.sfeer(null); geluid.alvastBestand('reclame'); });
   // onderwerp kiezen
+  let O = vast && alle.find((o) => o.naam === vast); if (!O) {
   let lijst = alle; if (lijst.length > 12) { const vers = schud(alle.filter((o) => !spel.vorigeOnderwerp.includes(o.naam))); lijst = [...vers, ...schud(alle.filter((o) => spel.vorigeOnderwerp.includes(o.naam)))].slice(0, 12); }
   groep.kijk(`${s.naam} kiest het onderwerp`, 'Hersens alvast warmdraaien.', 'quiz', s); const toon = ui.keuze(`${s.naam}, kies een onderwerp`, lijst.map((o) => ({ ic: o.icoon, naam: o.naam })), { klas: lijst.length > 8 ? 'klein mini' : lijst.length > 4 ? 'klein' : '', kolommen: 4 });
-  const a = await groep.vraag(s, { s: 'keuze', titel: 'Kies een onderwerp', twee: true, opties: lijst.map((o) => ({ ic: o.icoon, naam: o.naam })) }, { tijd: 25, keur: (d) => lijst[d.i], bot: () => ({ i: heel(0, lijst.length - 1) }) }); toon(a.i); const O = lijst[a.i]; spel.vorigeOnderwerp = [...spel.vorigeOnderwerp, O.naam].slice(-3); await klok.wacht(1.2); ui.kaarten(null);
+  const a = await groep.vraag(s, { s: 'keuze', titel: 'Kies een onderwerp', twee: true, opties: lijst.map((o) => ({ ic: o.icoon, naam: o.naam })) }, { tijd: 25, keur: (d) => lijst[d.i], bot: () => ({ i: heel(0, lijst.length - 1) }) }); toon(a.i); O = lijst[a.i]; spel.vorigeOnderwerp = [...spel.vorigeOnderwerp, O.naam].slice(-3); await klok.wacht(1.2); ui.kaarten(null); }
   await dia.zeg(St.eppo, trek('QUIZ_ONDERWERP', O.naam, spel.regels.denktijd), { gebaar: 'juich' });
   let v3 = schud(O.vragen.filter((v) => !gebruikt.has(v.v))); if (v3.length < 3) { O.vragen.forEach((v) => gebruikt.delete(v.v)); v3 = [...v3, ...schud(O.vragen.filter((v) => !v3.includes(v)))]; } v3 = v3.slice(0, 3); v3.forEach((v) => gebruikt.add(v.v)); bewaar(); const punten = new Map(spel.spelers.map((x) => [x, 0])), T = spel.regels.denktijd;
   for (let i = 0; i < 3; i++) {
@@ -82,6 +83,10 @@ export async function quizRonde(spel, s) {
     if (i < 2) { const r = [...punten].sort((x, y) => y[1] - x[1]).slice(0, 5); let nr = 0; ui.ranglijst('Tussenstand', r.map(([x, p], j) => { if (!j || p !== r[j - 1][1]) nr = j + 1; return { s: x, nr, score: `${p} punten` }; })); geluid.fx('jingle'); await klok.wacht(2.3); }
   }
   St.sfeer('goed'); for (const d of St.desks) d.p.zet('staan'); const rijen = spel.prijzen([...punten].map(([x, p]) => ({ spelers: [x], score: p, tekst: `${p} punten`, niks: !p }))); // de uitzending: de winnaar op een ouderwetse tv bij RTV Zulthe, en dan de hele lijst
-  const win = rijen.filter((r) => r.nr === 1 && !(r.winst === 0)).map((r) => r.s); groep.kijk('Je bent op tv!', 'RTV Zulthe zendt de uitslag uit.', 'tv'); geluid.muziek('show'); const tv = new TvShow(klok, St, win, win.length ? `${Math.max(...punten.values())} punten met ${O.naam}` : 'Niemand had een goed antwoord'); ui.alles_weg(); motor.zet(tv); await tv.speel(); groep.kijk('Reclame!', 'Even geduld, we zijn zo terug.', 'tv'); await tv.reclame(); return { rijen, titel: `Quiz: ${O.naam}`, weg: () => { tv.weg(); St.weg(); } };
+  const win = rijen.filter((r) => r.nr === 1 && !(r.winst === 0)).map((r) => r.s), tv = await uitzending(spel, St, win, win.length ? `${Math.max(...punten.values())} punten met ${O.naam}` : 'Niemand had een goed antwoord'); return { rijen, titel: `Quiz: ${O.naam}`, weg: () => { tv.weg(); St.weg(); } };
+}
+// De uitslag op tv bij RTV Zulthe, met de reclame erachteraan.
+export async function uitzending({ klok, groep, motor }, St, win, tekst) {
+  groep.kijk('Je bent op tv!', 'RTV Zulthe zendt de uitslag uit.', 'tv'); geluid.muziek('show'); const tv = new TvShow(klok, St, win, tekst); ui.alles_weg(); motor.zet(tv); await tv.speel(); groep.kijk('Reclame!', 'Even geduld, we zijn zo terug.', 'tv'); await tv.reclame(); return tv;
 }
 export { icoon, kies, tint, TAU, D };

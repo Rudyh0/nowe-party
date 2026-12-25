@@ -120,7 +120,7 @@ export class Motor {
     const w = Math.max(320, innerWidth), h = Math.max(180, innerHeight), max = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1920 * 1080 * 1.35 / (w * h)));
     this.b = w; this.h = h; this.pr = Math.max(0.45, max * this.kwaliteit); this.r.setPixelRatio(this.pr); this.r.setSize(w, h, false);
   }
-  zet(toneel) { this.toneel = toneel; if (toneel && !toneel.scene.environment) { toneel.scene.environment = this.env; toneel.scene.environmentIntensity = toneel.omgevingSterk ?? 0.45; } if (toneel && toneel.contactVloer !== null && !toneel._contact) { toneel._contact = true; contactSchaduw(this.r, toneel.scene, toneel.contactVloer || [{ y: 0, vak: [-17, 17, -13, 13] }], toneel.contact); } }
+  zet(toneel) { this.toneel = toneel; if (toneel) this.gezien?.add(toneel); if (toneel && !toneel.scene.environment) { toneel.scene.environment = this.env; toneel.scene.environmentIntensity = toneel.omgevingSterk ?? 0.45; } if (toneel && toneel.contactVloer !== null && !toneel._contact) { toneel._contact = true; contactSchaduw(this.r, toneel.scene, toneel.contactVloer || [{ y: 0, vak: [-17, 17, -13, 13] }], toneel.contact); } }
   beeld(t) {
     if (this.handmatig) return;
     const echt = this.laatst ? Math.min(0.25, (t - this.laatst) / 1000) : 0.016; this.laatst = t; this.meet(echt); this.stap(echt * this.snelheid); this.teken();

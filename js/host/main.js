@@ -12,12 +12,13 @@ import { houdWakker, wakker } from '../gedeeld/wakker.js';
 import { REGELS, standaardRegels, schatDuur } from './regels.js';
 import { lampsnoer } from './lampsnoer.js';
 import { Spel } from './spel.js';
+import { TestSpel, TESTREGELS } from './testspel.js';
 import { pauzemuziek } from './pauzemuziek.js';
 
 class App {
   constructor() {
     this.motor = new Motor($('doek')); this.klok = this.motor.klok; ui.klok = this.klok; this.groep = new Groep(this.klok); this.dialoog = new Dialoog(this.klok, this.groep); this.fase = 'titel'; this.qrZicht = false; try { this.potjes = Number(localStorage.getItem('nowe-potjes')) || 0; } catch { this.potjes = 0; }
-    this.regels = standaardRegels(); this.luisteraars(); this.knoppen(); this.titel(); houdWakker(); lampsnoer(document.querySelector('.lamprand')); pauzemuziek.begin(); this.motor.elk.push((dt) => { ui.losOp(dt); for (const s of this.groep.lijst) s.glij(dt); });
+    this.regels = standaardRegels(); this.luisteraars(); this.knoppen(); this.titel(); houdWakker(); lampsnoer(document.querySelector('.lamprand')); pauzemuziek.begin(); this.testKijk(); this.motor.elk.push((dt) => { ui.losOp(dt); for (const s of this.groep.lijst) s.glij(dt); });
   }
 
   luisteraars() {
@@ -39,7 +40,7 @@ class App {
     $('nieuw').onclick = () => { fx(); this.kiesRegels(); }; $('terug').onclick = () => { fx(); this.titel(); }; $('open').onclick = () => { fx(); this.openLobby(); };
     $('botbij').onclick = () => { fx(); if (this.ruimte() > 0) this.groep.bot(); this.plekken(); };
     $('overslaan').onclick = () => { fx(); this.spel?.overslaan?.(); };
-    const M = $('menu'); $('tandwiel').onclick = () => { fx(); $('volMuziek').value = geluid.vol.muziek; $('volEffect').value = geluid.vol.effect; $('wakker').textContent = { aan: 'Het scherm blijft vanzelf aan.', film: 'Het scherm blijft aan via een omweg. Gaat het toch uit, zet dan de slaapstand van je computer uit.', nee: 'Deze browser kan het scherm niet aan houden. Zet de slaapstand van je computer zelf uit.', uit: 'Het scherm aan houden wordt nog geregeld. Open het menu zo nog eens.' }[wakker.staat]; this.menuSpelers(); $('stoppen').hidden = this.fase === 'titel'; this.klok.pauze = this.fase === 'spel'; M.showModal(); }; M.addEventListener('close', () => { this.klok.pauze = false; }); $('menuDicht').onclick = () => M.close(); $('volMuziek').oninput = (e) => geluid.zetVolume({ muziek: Number(e.target.value) }); $('volEffect').oninput = (e) => { geluid.zetVolume({ effect: Number(e.target.value) }); fx(); }; $('volscherm').onclick = () => this.vol();
+    const M = $('menu'); $('tandwiel').onclick = () => { fx(); $('volMuziek').value = geluid.vol.muziek; $('volEffect').value = geluid.vol.effect; $('wakker').textContent = { aan: 'Het scherm blijft vanzelf aan.', film: 'Het scherm blijft aan via een omweg. Gaat het toch uit, zet dan de slaapstand van je computer uit.', nee: 'Deze browser kan het scherm niet aan houden. Zet de slaapstand van je computer zelf uit.', uit: 'Het scherm aan houden wordt nog geregeld. Open het menu zo nog eens.' }[wakker.staat]; this.menuSpelers(); $('naarTest').hidden = !this.spel?.magTerug; $('stoppen').hidden = this.fase === 'titel'; this.klok.pauze = this.fase === 'spel'; M.showModal(); }; M.addEventListener('close', () => { this.klok.pauze = false; }); $('menuDicht').onclick = () => M.close(); $('naarTest').onclick = () => { fx(); M.close(); this.spel?.afbreken?.(); }; $('testgame').onclick = () => { fx(); this.testgame(); }; $('volMuziek').oninput = (e) => geluid.zetVolume({ muziek: Number(e.target.value) }); $('volEffect').oninput = (e) => { geluid.zetVolume({ effect: Number(e.target.value) }); fx(); }; $('volscherm').onclick = () => this.vol();
     $('creditsOpen').onclick = () => { fx(); $('credits').showModal(); }; $('creditsDicht').onclick = () => $('credits').close(); this.muis();
     let zeker = false; $('stoppen').onclick = () => { if (!zeker) { zeker = true; $('stoppen').textContent = 'Zeker weten?'; setTimeout(() => { zeker = false; $('stoppen').textContent = 'Spel stoppen'; }, 3000); return; } location.reload(); };
     addEventListener('beforeunload', (e) => { if (this.fase === 'spel' && !zeker) e.preventDefault(); });
@@ -51,6 +52,11 @@ class App {
     const haal = async () => { try { const r = await fetch('assets/versie.txt', { cache: 'no-store' }); return r.ok ? (await r.text()).trim().slice(0, 40) : ''; } catch { return ''; } }, hier = await haal(), K = $('nieuweversie'); if (!hier) return; $('versienr').textContent = `Versie ${hier}`; K.onclick = () => location.reload();
     const kijk = async () => { const vrij = this.fase === 'titel' || this.fase === 'regels' || (this.fase === 'lobby' && !this.groep.mensen.length); if (!vrij) { K.hidden = true; return; } if (!this.nieuwer) { const nu = await haal(); this.nieuwer = !!nu && nu !== hier; } if (this.nieuwer && this.fase === 'titel' && !document.fullscreenElement && !$('menu').open) location.reload(); else K.hidden = !this.nieuwer; }; setInterval(kijk, 20000); this.versieKijk = kijk;
   }
+  // De testgame gaat aan met een commando op de server (test.sh). Dan staat er op het startscherm een knop bij, of open de site met ?test erachter.
+  async testKijk() {
+    const wil = new URLSearchParams(location.search).has('test'), kijk = async () => { if (this.fase !== 'titel') return false; let aan = false; try { const r = await fetch('api/test', { cache: 'no-store' }); aan = r.ok && !!(await r.json()).aan; } catch { /* dan niet */ } $('testgame').hidden = !aan; $('testhint').hidden = aan || !wil; return aan; }; if (wil) history.replaceState(null, '', location.pathname + location.hash); if (await kijk() && wil && this.fase === 'titel') this.testgame(); setInterval(kijk, 8000);
+  }
+  async testgame() { this.test = true; this.regels = { ...this.regels, ...TESTREGELS }; await this.openLobby(); }
   // Linksboven op het startscherm, zolang het spel nog niet het hele scherm vult.
   schermhint() {
     const H = $('schermhint'), heel = matchMedia('(display-mode: fullscreen)'), zet = () => { H.hidden = this.fase !== 'titel' || !!document.fullscreenElement || heel.matches || !document.fullscreenEnabled; H.querySelector('small').hidden = !geluid.ctx || geluid.ctx.state === 'running'; }; this.schermhintZet = zet; H.onclick = () => { geluid.fx('klik'); this.vol(); }; document.addEventListener('fullscreenchange', zet); heel.addEventListener?.('change', zet); geluid.ctx?.addEventListener('statechange', zet); zet();
@@ -93,7 +99,7 @@ class App {
   async wachtLobby() {
     const mensen = () => this.groep.mensen; await this.klok.tot(() => { if (!mensen().length || !this.lobby.magKlaar || !mensen().every((s) => s.klaar || !s.verbonden) || !mensen().some((s) => s.klaar)) { this.sinds = null; return false; } this.sinds ??= this.klok.t; return this.klok.t - this.sinds > 1.2; });
     for (const s of mensen().filter((x) => !x.pop)) this.groep.eruit(s); this.fase = 'spel'; this.groep.slot(true); this.laag(null); geluid.sfeer(null); this.qrZicht = false; ui.banner('Daar gaan we!', 'Kijk naar het grote scherm', 2, { ic: 'tv' }); geluid.fx('fanfare'); this.groep.kijk('Daar gaan we!'); for (const w of this.lobby.wie.values()) w.p.emote('juich', 3); await this.klok.wacht(1.6);
-    this.spel = new Spel(this); await ui.gordijn(() => { this.lobby.stop(); ui.alles_weg(); this.spel.begin(); }); this.speelSpel();
+    this.spel = new (this.test ? TestSpel : Spel)(this); await ui.gordijn(() => { this.lobby.stop(); ui.alles_weg(); this.spel.begin(); }); this.speelSpel();
   }
   async speelSpel() {
     try { await this.spel.speel(); } catch (e) { console.error(e); ui.banner('Oeps, er ging iets mis', String(e.message || e).slice(0, 90), Infinity); }

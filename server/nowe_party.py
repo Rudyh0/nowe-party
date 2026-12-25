@@ -14,6 +14,7 @@ Gebruik:
 REST:
   GET /api/status            -> {ok, versie, kamers, spelers}
   GET /api/kamer/CODE        -> {bestaat, vol, bezig}
+  GET /api/test              -> {aan}       (staat de testgame aan? zie test.sh)
   GET /api/adres             -> {adressen}  (alleen met --statisch: lokale adressen voor de QR-code)
 
 WebSocket /ws (JSON-berichten):
@@ -373,8 +374,17 @@ def lokale_adressen():
 MUZIEK_CONFIG = os.environ.get("NOWE_MUZIEK", "/etc/nowe-party/muziek.json")
 MUZIEK_SOORT = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".aac": "audio/aac", ".ogg": "audio/ogg", ".opus": "audio/ogg",
                 ".flac": "audio/flac", ".wav": "audio/wav"}
+TEST_CONFIG = os.environ.get("NOWE_TEST", "/etc/nowe-party/test.json")     # test.sh zet hier in tot wanneer de testgame aan staat
 HOES_SOORT = {b"\xff\xd8\xff": "image/jpeg", b"\x89PNG": "image/png", b"RIFF": "image/webp"}
 MAX_NUMMERS = 3000
+
+
+def testgame_aan():
+    try:
+        with open(TEST_CONFIG, encoding="utf-8") as f:
+            return time.time() < json.load(f)["tot"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
 
 
 class Muziek:
@@ -783,6 +793,8 @@ class Server:
         if pad.startswith("/api/kamer/"):
             k = self.kamers.kamers.get(pad[11:].upper()[:6])
             return 200, {"bestaat": bool(k), "vol": bool(k and len(k.spelers) >= k.max), "bezig": bool(k and k.dicht)}
+        if pad == "/api/test":               # lokaal (met --statisch) staat de testgame altijd aan
+            return 200, {"aan": bool(self.statisch) or testgame_aan()}
         if pad == "/api/adres" and self.statisch:
             return 200, {"adressen": lokale_adressen()}
         return 404, {"fout": "Niet gevonden"}

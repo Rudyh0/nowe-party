@@ -156,7 +156,7 @@ if [ "$VERWIJDER" = 1 ]; then
     systemctl disable --now "$unit" >/dev/null 2>&1 || true
   done
   rm -f "/etc/systemd/system/$NAAM-update.timer" "/etc/systemd/system/$NAAM-update.service" "$UPDATE_BIN" \
-        "/etc/systemd/system/$NAAM-server.service" "/etc/letsencrypt/renewal-hooks/deploy/$NAAM-nginx.sh"
+        "/etc/systemd/system/$NAAM-server.service" "/etc/letsencrypt/renewal-hooks/deploy/$NAAM-nginx.sh" "/usr/local/bin/$NAAM-test"
   systemctl daemon-reload || true
   userdel "$DIENST_GEBRUIKER" >/dev/null 2>&1 || true
   rm -f "/etc/nginx/sites-enabled/$NAAM" "$NGINX_SITE"
@@ -693,6 +693,7 @@ Persistent=true
 WantedBy=timers.target
 TIMER
 systemctl daemon-reload
+printf '#!/usr/bin/env bash\nexec bash %q "$@"\n' "$BRON_DIR/test.sh" > "/usr/local/bin/$NAAM-test"; chmod 755 "/usr/local/bin/$NAAM-test"
 if [ "$AUTOUPDATE" = "ja" ]; then
   systemctl enable --now "$NAAM-update.timer" >/dev/null 2>&1
   ok "Elke 10 minuten automatisch (logboek: journalctl -u $NAAM-update)"
@@ -716,5 +717,6 @@ fi
 echo "  Open die pagina op de tv of laptop. Telefoons doen mee via de QR-code (of $URL/speel)."
 echo "  Nu meteen bijwerken:   sudo $NAAM-update"
 echo "  Eigen pauzemuziek:     sudo bash $BRON_DIR/muziek.sh"
+echo "  Alles los testen:      sudo $NAAM-test"
 echo "  Instellingen wijzigen: draai de installer opnieuw (of pas $CONFIG aan)."
 echo "  Verwijderen:           curl -fsSL https://raw.githubusercontent.com/Rudyh0/nowe-party/main/install.sh | sudo bash -s -- --verwijder"

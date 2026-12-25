@@ -176,7 +176,8 @@ def main():
                 f.write("x" * 5000)
             with open(conf, "w") as f:
                 json.dump({"sleutel": sleutel, "map": d}, f)
-            p2 = subprocess.Popen([sys.executable, SERVER, "serveer", "--adres", "127.0.0.1", "--poort", str(poort + 1)], env={**os.environ, "NOWE_MUZIEK": conf}, stdout=subprocess.DEVNULL)
+            test = os.path.join(d, "test.json")
+            p2 = subprocess.Popen([sys.executable, SERVER, "serveer", "--adres", "127.0.0.1", "--poort", str(poort + 1)], env={**os.environ, "NOWE_MUZIEK": conf, "NOWE_TEST": test}, stdout=subprocess.DEVNULL)
             try:
                 def haal(pad, **kop):
                     for _ in range(50):
@@ -187,6 +188,12 @@ def main():
                             return e.code, e.headers, b""
                         except OSError:
                             time.sleep(0.1)
+                standen = [json.loads(haal("/api/test")[2])["aan"]]
+                for tot in (time.time() + 60, time.time() - 1, "rommel"):
+                    with open(test, "w") as f:
+                        json.dump({"tot": tot}, f)
+                    standen.append(json.loads(haal("/api/test")[2])["aan"])
+                klopt("testgame staat alleen aan zolang test.sh dat zegt", standen == [False, True, False, False])
                 klopt("verkeerde sleutel wordt geweigerd", haal("/api/muziek/koppel", X_Muziek_Sleutel="fout")[0] == 403 and haal("/api/muziek/koppel")[0] == 403)
                 st, koppen, _ = haal("/api/muziek/koppel", X_Muziek_Sleutel=sleutel, Referer="https://x.nl/")
                 koek = koppen["Set-Cookie"]

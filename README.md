@@ -121,6 +121,20 @@ Valt een telefoon weg, dan speelt de computer even voor die speler. Open de pagi
 
 Op het grote scherm: `F` volledig scherm, `M` geluid uit, spatie of Enter om een tekst door te klikken.
 
+## Alles los testen
+
+Met de testgame start je elk onderdeel los: alle minigames, de gokspellen, elke tegel, de quiz per onderwerp, de vakanties, de rampen, de kroon, de uitzending op tv en de finale. Zet hem aan op de server:
+
+```bash
+sudo bash /opt/nowe-party/bron/test.sh
+```
+
+Daarna heet hetzelfde commando `sudo nowe-party-test`. Op het startscherm staat nu een knop **Testgame**, en je krijgt een link die er meteen heen gaat. Doe mee met je telefoon, druk op "Ik ben klaar!" en het menu staat op je telefoon.
+
+- Na elk onderdeel kom je terug in het menu. Halverwege stoppen kan ook: open het menu op het grote scherm en klik op **Terug naar het testmenu**.
+- Bij Instellingen kies je het aantal computerspelers en hun niveau. Daar kun je ook de uitleg en de huldiging overslaan en elke minigame na 30 seconden laten stoppen.
+- Na vier uur gaat de testgame vanzelf uit. Eerder uitzetten: `sudo nowe-party-test uit`. Langer aan: `sudo nowe-party-test 12` (uren).
+
 ## Aanpassen
 
 | Wat | Waar |
@@ -147,7 +161,7 @@ Op het grote scherm: `F` volledig scherm, `M` geluid uit, spatie of Enter om een
 python3 server/nowe_party.py serveer --poort 8000 --adres 0.0.0.0 --statisch .
 ```
 
-Open `http://localhost:8000`. De QR-code gebruikt dan het adres van je computer in je eigen netwerk.
+Open `http://localhost:8000`. De QR-code gebruikt dan het adres van je computer in je eigen netwerk. De knop Testgame staat er dan altijd bij.
 
 ## Techniek
 

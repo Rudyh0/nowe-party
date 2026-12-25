@@ -8,6 +8,7 @@ import { podiumpje } from './podiumpje.js';
 import { teken, raad } from './tekenen.js';
 import { kaarten } from './kaarten.js';
 import { slag } from './slag.js';
+import { testmenu } from './testmenu.js';
 
 const kop = (d) => (d.titel || d.sub ? `<div class="kop">${d.titel ? `<h2>${esc(d.titel)}</h2>` : ''}${d.sub ? `<p>${esc(d.sub)}</p>` : ''}</div>` : '');
 const tijdbalk = (s) => (s ? `<div class="balkje"><i></i></div>` : '');
@@ -119,4 +120,4 @@ function eind(root, d, stuur) {
   const zet = (q) => { if (q.wil !== undefined) hint.textContent = q.wil || uitleg; }; zet({ wil: '', ...d }); return { bij: zet };
 }
 
-export const SCHERMEN = { maker, wacht, gooi, knop: drukknop, keuze, quiz, uitleg, pad, twee, richt, veeg: veegscherm, blackjack, slot, kras, toto, eind, teken, raad, kaarten, slag };
+export const SCHERMEN = { maker, wacht, gooi, knop: drukknop, keuze, quiz, uitleg, pad, twee, richt, veeg: veegscherm, blackjack, slot, kras, toto, eind, teken, raad, kaarten, slag, test: testmenu };
