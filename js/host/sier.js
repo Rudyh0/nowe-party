@@ -36,7 +36,7 @@ export class Sier {
   kraam(o) { return this.maak((b, L, B) => kraam(b, L, B, o)); }
   lantaarns(l, h) { return this.maak((b, L) => { for (const [x, y, z] of l) lantaarn(b, L, x, y, z, h); }); }
   groen(l) { return this.maak((b, L) => l.forEach(([x, y, z, h, s], i) => { if (s === 'rond') rondeBoom(b, L, x, y, z, h, ['#2f9a56', '#3aa86a', '#4a9a3f'][i % 3]); else if (s === 'struik') struik(b, x, y, z, ['#1f8a4c', '#2f9a56'][i % 2], h); else if (s === 'bank') bank(b, x, y, z, h); else kerstboom(b, h, { x, y, z }, L, i + 3); })); }
-  klaar() { if (this.B.pos.length) this.scene.add(this.B.maak()); if (this.pl.length) { this.publiek = new Publiek(this.pl); this.scene.add(this.publiek.obj); } return this; }
+  klaar(o) { if (this.B.pos.length) this.scene.add(this.B.maak()); if (this.pl.length) { this.publiek = new Publiek(this.pl, o); this.scene.add(this.publiek.obj); } return this; }
   juich(sec = 2) { this.juichT = Math.max(this.juichT, sec); }
   beweeg(dt) { this.juichT -= dt; if (this.publiek) { this.publiek.feest = this.juichT > 0 ? 1 : 0; this.publiek.beweeg(dt); } }
 }

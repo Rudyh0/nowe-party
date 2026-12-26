@@ -23,9 +23,9 @@ export function wal(punten, o = {}) {
 
 // Heuvels met bossen aan de horizon, in lagen die steeds meer in de nevel verdwijnen. lagen: [[afstand, hoogte, kleur, bomen?]], van dichtbij naar ver weg.
 export function horizon(o) {
-  const pos = [], kl = [], idx = [], [mx, mz] = o.mid || [0, 0], van = o.van ?? -Math.PI * 0.62, tot = o.tot ?? Math.PI * 0.62, y0 = o.y ?? 0; let nr = o.zaad ?? 1;
+  const pos = [], kl = [], idx = [], [mx, mz] = o.mid || [0, 0], van = o.van ?? -Math.PI * 0.62, tot = o.tot ?? Math.PI * 0.62, y0 = o.y ?? 0, rond = tot - van > 6.28; let nr = o.zaad ?? 1;
   for (const [R, H, k, bomen] of o.lagen) {
-    const n = ruis(nr++ * 13), N = Math.round((tot - van) * 60), A = new THREE.Color(k), B = A.clone().lerp(new THREE.Color(o.voet || '#ffffff'), 0.35), n0 = pos.length / 3, r = zaadje(nr * 7), hg = (f) => H * (0.35 + 0.65 * n(f * 9, 5) ** 1.2 + 0.12 * n(f * 34, 9));
+    const n = ruis(nr++ * 13), N = Math.round((tot - van) * 60), A = new THREE.Color(k), B = A.clone().lerp(new THREE.Color(o.voet || '#ffffff'), 0.35), n0 = pos.length / 3, r = zaadje(nr * 7), h1 = (f) => H * (0.35 + 0.65 * n(f * 9, 5) ** 1.2 + 0.12 * n(f * 34, 9)), hg = (f) => { if (!rond || f < 0.9) return h1(f); const u = (f - 0.9) * 10; return meng(h1(f), h1(f - 1), u * u * (3 - 2 * u)); };   // helemaal rond: het einde loopt over in het begin
     for (let i = 0; i <= N; i++) { const f = i / N, a = meng(van, tot, f), x = mx + Math.sin(a) * R, z = mz - Math.cos(a) * R; pos.push(x, y0 - 2, z, x, y0 + hg(f), z); kl.push(B.r, B.g, B.b, A.r, A.g, A.b); if (i < N) { const p = n0 + i * 2; idx.push(p, p + 2, p + 1, p + 1, p + 2, p + 3); } }
     if (bomen) { const C = new THREE.Color(bomen); for (let i = 0; i < N * 2.2; i++) { const f = r(), a = meng(van, tot, f); if (n(f * 21, 50) < 0.46) continue; const x = mx + Math.sin(a) * (R - 0.4), z = mz - Math.cos(a) * (R - 0.4), h = R * 0.018 * (0.7 + r() * 0.8), w = h * 0.24, y = y0 + hg(f) * (0.72 + 0.3 * r()) - 0.1, q = pos.length / 3, tx = Math.cos(a), tz = Math.sin(a); for (let j = 0; j < 3; j++) { const W = w * (1 - j * 0.26), b = y + h * j * 0.27; pos.push(x - tx * W, b, z - tz * W, x + tx * W, b, z + tz * W, x, b + h * 0.46, z); idx.push(q + j * 3, q + j * 3 + 1, q + j * 3 + 2); const l = 0.9 + r() * 0.25; for (let e = 0; e < 3; e++) kl.push(C.r * l, C.g * l, C.b * l); } } }
   }

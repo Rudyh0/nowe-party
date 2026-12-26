@@ -1,5 +1,6 @@
 // Spelers beheren: verbinding met de server, telefoonschermen, vragen stellen en computerspelers.
 import { Lijn, SnelLijn, Volgorde, nieuwer, kanSnel } from '../gedeeld/netwerk.js';
+import { Naspeler } from './naspelen.js';
 import { willekeurig, schoonPop, schoonNaam } from '../gedeeld/onderdelen.js';
 import { SPELERKLEUR, kies, schud } from '../gedeeld/hulp.js';
 
@@ -10,14 +11,14 @@ export class Speler {
     this.groep = groep; this.sid = sid; this.bot = bot; this.verbonden = !bot; this.wegSinds = 0; this.naam = ''; this.pop = null; this.kleur = '#fff'; this.nr = 0;
     this.joy = { x: 0, y: 0 }; this.knop = {}; this.druk = {}; this.klaar = false; this.net = { q: {}, uit: 0, reeks: Date.now() }; this.scherm = null; this.patch = null; this.munten = 0; this.nieuw();
   }
-  nieuw() { if (this.pop) { delete this.pop.henna; delete this.pop.piercing; } this.munten = 0; this.tegel = 0; this.rondjes = 0; this.dubbelDobbel = false; this.dubbelMunt = 0; this.pauzes = 0; this.stat = { minigames: 0, quizgoed: 0, gokwinst: 0, gokken: 0, gespeeld: 0, stappen: 0, gestolen: 0, verloren: 0 }; }
+  nieuw() { if (this.pop) { delete this.pop.henna; delete this.pop.piercing; } this.munten = 0; this.tegel = 0; this.rondjes = 0; this.kort = false; this.dubbelDobbel = false; this.dubbelMunt = 0; this.pauzes = 0; this.stat = { minigames: 0, quizgoed: 0, gokwinst: 0, gokken: 0, gespeeld: 0, stappen: 0, gestolen: 0, verloren: 0 }; }
   get auto() { return this.bot || (!this.verbonden && this.groep.klok.t - this.wegSinds > 4); }      // speelt de computer nu voor deze speler?
   neem(k) { const d = this.druk[k]; this.druk[k] = false; return !!d; }                                // is knop k ingedrukt sinds de vorige keer?
   get direct() { return !!this.net.snel?.open; }      // rechtstreekse lijn met de telefoon, zonder de server ertussen
   // De telefoon stuurt 30 tot 60 standen per seconde. Beginnen, stoppen en omkeren telt direct, de rest glijdt vloeiend over.
   stuur(x, y) { const j = this.joy, d = (this.joyDoel ??= { x: 0, y: 0 }); d.x = x; d.y = y; if ((!x && !y) || Math.hypot(j.x, j.y) < 0.05 || x * j.x + y * j.y < 0) { j.x = x; j.y = y; } }
   glij(dt) { const d = this.joyDoel, j = this.joy; if (!d || this.auto || (j.x === d.x && j.y === d.y)) return; const f = 1 - Math.exp(-dt * (this.direct ? 72 : 42)); j.x += (d.x - j.x) * f; j.y += (d.y - j.y) * f; if (Math.abs(d.x - j.x) + Math.abs(d.y - j.y) < 0.004) { j.x = d.x; j.y = d.y; } }
-  stilte() { if (this.mik) this.mik.x = this.mik.y = 0; this.joyDoel = null; this.joy.x = this.joy.y = 0; this.knop = {}; this.druk = {}; this.richting = null; }
+  stilte() { this.vinger = null; if (this.mik) this.mik.x = this.mik.y = 0; this.joyDoel = null; this.joy.x = this.joy.y = 0; this.knop = {}; this.druk = {}; this.richting = null; }
 }
 
 export class Groep {
@@ -39,7 +40,7 @@ export class Groep {
       s.verbonden = true; s.wegSinds = 0; this.ververs(s); this.luister.terug?.(s);
     } else if (m.t === 'speler_weg') { const s = this.lijst.find((x) => x.sid === m.id); if (s) { s.net.serverWeg = true; if (!s.direct) this.kwijt(s); } }
     else if (m.t === 'speler_eruit') { const s = this.lijst.find((x) => x.sid === m.id); if (s) this.eruit(s, false); }
-    else if (m.t === 'van') { const s = this.lijst.find((x) => x.sid === m.id); if (s) { const d = m.d; const k = d && Number.isInteger(d.q) && { joy: 1, mik: 2, richt: 3 }[d.a]; if (k) this.stand(s, k === 3 ? [3, d.q, d.X, d.Y, d.t] : [k, d.q, d.x, d.y]); else this.binnen(s, d); } }
+    else if (m.t === 'van') { const s = this.lijst.find((x) => x.sid === m.id); if (s) { const d = m.d; const k = d && Number.isInteger(d.q) && { joy: 1, mik: 2, richt: 3 }[d.a]; if (k) this.stand(s, k === 3 ? [3, d.q, d.X, d.Y, d.t] : [k, d.q, d.x, d.y, Number.isFinite(d.t) ? d.t : undefined]); else this.binnen(s, d); } }
     else if (m.t === 'overgenomen' || m.t === 'fout') this.luister.fout?.(m);
   }
   kwijt(s) { if (!s.verbonden) return; s.verbonden = false; s.wegSinds = this.klok.t; s.stilte(); this.luister.weg?.(s); }
@@ -58,7 +59,7 @@ export class Groep {
   }
   binnen(s, d) { if (!d || typeof d !== 'object') return; if (d.a === 'rtc') { if (d.g === s.net.g) s.net.snel?.sein(d); return; } if (d.a === 'hoi') { this.hoi(s, d); return; } if (!Number.isInteger(d._n)) { this.invoer(s, d); return; } if (d._p !== s.net.p) return; (s.net.in ??= new Volgorde((m) => this.invoer(s, m))).neem(d._n, d); }
   // Joystick (1), mikken (2) of richten (3): alleen de nieuwste stand telt.
-  stand(s, [soort, q, a, b, t]) { if (!nieuwer(q, s.net.q[soort])) return; s.net.q[soort] = q; this.invoer(s, soort === 3 ? { a: 'richt', X: a, Y: b, t } : { a: soort === 2 ? 'mik' : 'joy', x: a, y: b }); }
+  stand(s, [soort, q, a, b, t]) { if (!nieuwer(q, s.net.q[soort])) return; s.net.q[soort] = q; this.invoer(s, soort === 3 ? { a: 'richt', X: a, Y: b, t } : { a: soort === 2 ? 'mik' : 'joy', x: a, y: b, t }); }
 
   invoer(s, d) {
     if (!d || typeof d !== 'object') return; const n = (v) => (Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0);
@@ -67,7 +68,7 @@ export class Groep {
       case 'knop': { const k = String(d.k).slice(0, 2); s.knop[k] = !!d.neer; if (d.neer) { s.druk[k] = true; this.luister.knop?.(s, k); } else this.luister.los?.(s, k); break; }
       case 'richt': this.luister.richt?.(s, n(d.x), n(d.y), d); break;
       case 'pauze': this.luister.pauze?.(s, String(d.soort)); break;
-      case 'mik': { const m = (s.mik ??= { x: 0, y: 0 }); m.x = n(d.x); m.y = n(d.y); break; }
+      case 'mik': { const m = (s.mik ??= { x: 0, y: 0 }); m.x = n(d.x); m.y = n(d.y); if (Number.isFinite(d.t)) (s.vinger ??= new Naspeler()).neem(m.x, m.y, d.t); break; }
       case 'verder': this.luister.verder?.(s); break;
       case 'pop': { const naam = schoonNaam(d.naam); if (!naam) return; s.naam = this.uniek(naam, s); s.pop = schoonPop(d.pop); this.laatsteStatus.delete(s); this.stuurStatus(s); this.luister.pop?.(s); break; }
       case 'emote': this.luister.emote?.(s, String(d.id)); break;

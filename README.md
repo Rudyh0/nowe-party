@@ -43,9 +43,11 @@ De winnaar is wie aan het eind de meeste punten heeft: je munten, plus 10 punten
 | Powerup | Stelen, ruilen, nog een keer gooien, dubbele dobbelsteen of dubbele munten |
 | Evil pompeblêd | Douwe bepaalt je inzet, jij kiest uit 4 gokspellen |
 
-Langs Start komen levert 10 munten op. Het spel stopt als iemand alle rondjes heeft gelopen en de beurtenronde is afgemaakt.
+Langs Start komen levert 10 munten op. Heb je dat rondje afgesneden over de hangbrug (de kortste route), dan telt het niet: het kost 1 munt en je loopt gewoon nog een rondje. Het spel stopt als iemand alle rondjes heeft gelopen en de beurtenronde is afgemaakt.
 
 **Minigames:** Glibberrace, Ballonnen prikken, De Ring, Vissen (2 tegen 2), Kopbal (1 tegen 1), Wild West Drenthe (6 vakken), Skeeball (2 tot 12 spelers), Hopsakee! (springen over ballen, bomen en vuurpijlen), Teken en Raad en de quiz. Doen er meer mensen mee dan er in een minigame passen, dan gaan de spelers voor die het minst gespeeld hebben.
+
+**Glibberrace:** iedereen heeft een eigen stuk van het scherm met de camera achter zijn kart. Links op de joystick is dus altijd links. Gas geven gaat vanzelf; A is turbo en B is remmen. De sneeuwwal houdt je op de baan.
 
 **Sneeuwballengevecht:** nieuw, voor 2 tot 12 spelers. Je hebt 3 levens, de sneeuwmuren brokkelen af en af en toe valt er een reuzenbal uit de lucht.
 
@@ -57,7 +59,7 @@ Langs Start komen levert 10 munten op. Het spel stopt als iemand alle rondjes he
 - *NoWe Flipperkast:* iedereen een eigen kast met Eppo, Douwe en de Martinitoren. Links en rechts op je telefoon zijn je flippers, en je mag een duw tegen de kast geven.
 - *Pushen met die dingen!:* een muntenschuiver. Mik met de joystick, gooi je munten op het goede moment en duw de rest over de rand. De cadeautjes tellen extra.
 - *Mep Douwe!:* tik op je telefoon het gat aan waar Douwe uit komt. Eppo sla je over, die kost je punten.
-- *Raak of Mis:* een minuut basketballen. Drie raak op rij en je ring staat in brand. Later gaat de ring schuiven.
+- *Raak of Mis:* een minuut basketballen. Veeg recht op de ring af, niet te hard en niet te zacht. Drie raak op rij en je ring staat in brand. Later gaat de ring schuiven: mik dan gewoon op de ring zoals je hem ziet.
 
 **Slingeraap:** voor 2 tot 12 spelers. Zwaai met de joystick mee aan het touw, laat op het goede moment los en fladder zo ver mogelijk. Drie keer slingeren, de verste vlucht telt.
 

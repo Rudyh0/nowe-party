@@ -25,7 +25,7 @@ function onderdelen(vragen) {
     { naam: 'Tegels', items: [
       ['tegel:minigame', 'Minigame: kies uit vier', 'minigame'], ['tegel:pompeblad', 'Douwe: kies uit vier', 'pompeblad'], ['tegel:quiz', 'Quiz: kies een onderwerp', 'quiz'], ['tegel:cherso', 'Vakantie: Chersonissos', 'cherso'], ['tegel:villa', 'Vakantie: Orihuela', 'villa'],
       ['tegel:munt', 'Munten', 'munt'], ['tegel:minmunt', 'Munten kwijt', 'minmunt'], ['tegel:powerup', 'Powerup: verrassing', 'powerup'], ...Object.entries(POWERUPS).map(([id, u]) => [`power:${id}`, u.naam, u.ic]),
-      ['tegel:neutraal', 'Neutrale tegel', 'neutraal'], ['op', 'Gespeelde minigame', 'minigame'], ['start', 'Rondje vol', 'start'], ['splits:brug', 'Splitsing bij de brug', 'links'], ['splits:ijs', 'Splitsing bij Douwe', 'rechts'], ['beurt', 'Een hele beurt', 'dobbel']] },
+      ['tegel:neutraal', 'Neutrale tegel', 'neutraal'], ['op', 'Gespeelde minigame', 'minigame'], ['start', 'Rondje vol', 'start'], ['start:kort', 'Rondje afgesneden', 'minmunt'], ['splits:brug', 'Splitsing bij de brug', 'links'], ['splits:ijs', 'Splitsing bij Douwe', 'rechts'], ['beurt', 'Een hele beurt', 'dobbel']] },
     { naam: 'Quiz', items: [['tv:1', 'Uitslag op tv', 'tv'], ['tv:3', 'Drie winnaars op tv', 'tv'], ['tv:0', 'Niemand wint op tv', 'tv'], ...vragen.map((o) => [`quiz:${o.naam}`, o.naam, o.icoon])] },
     { naam: 'Tussendoor', items: [
       ['volgorde', 'Wie mag beginnen?', 'dobbel'], ['kroon:1', 'De eerste kroon', 'kroon'], ['kroon:2', 'Kroon afpakken', 'kroon'], ['podium', 'Podium na minigame', 'ster'], ['finale', 'De finale', 'kroon'], ['intro:2', 'Hele uitleg vooraf', 'chat'], ['intro:1', 'Korte uitleg vooraf', 'chat'],
@@ -91,7 +91,7 @@ export class TestSpel extends Spel {
     else if (soort === 'tegel') { const t = await this.zetOp(s, id); if (t.soort === 'neutraal') await this.eppoBij(s, [Math.random() < 0.55 ? this.grap() : T.trek('LEEG')]); else await this.tegel(s, false); }
     else if (soort === 'power') { await this.zetOp(s, 'powerup'); if (id === 'ruilen') { const l = schud(B.tegels.slice(1)); this.spelers.forEach((x, i) => { if (x !== s) x.tegel = l[i].id; }); B.schik(null, 0); } await this.powerup(s, false, id); await K.wacht(0.6); }
     else if (soort === 'op') { const t = await this.zetOp(s, 'minigame'); t.op = true; B.bouwTegels(); await this.tegel(s, false); }
-    else if (soort === 'start') { await this.zetOp(s, (t) => t.volg.includes(0)); const t = B.tegels.find((x) => x.soort === 'minigame'); t.op = true; B.bouwTegels(); await this.loop(s, 1); await this.eppoBij(s, [T.trek('RONDJE', s.naam)]); }
+    else if (soort === 'start') { await this.zetOp(s, (t) => t.volg.includes(0)); const t = B.tegels.find((x) => x.soort === 'minigame'); t.op = true; B.bouwTegels(); s.kort = id === 'kort'; await this.loop(s, 1); s.netRond = s.netKort = false; await this.eppoBij(s, [T.trek(id === 'kort' ? 'AFGESNEDEN' : 'RONDJE', s.naam)]); }
     else if (soort === 'splits') { await this.zetOp(s, (t) => t.splitsing === id && SPLITS[id]); await this.loop(s, 4); await K.wacht(0.8); }
     else if (soort === 'beurt') { await this.zetOp(s, (t) => t.id > 0); await this.beurt(s); }
     else if (soort === 'quiz') await this.quizHeel(s, id);

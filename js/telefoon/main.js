@@ -21,7 +21,7 @@ function stuur(m) {
 }
 // Een stand van de joystick of het vizier. Rechtstreeks als dat kan; beginnen, stoppen en omkeren gaat voor de zekerheid ook langs de server.
 function stand(m, s) {
-  q = (q + 1) | 0; const v = vorig[s] || { x: 0, y: 0 }, rand = s === 3 ? false : (!m.x && !m.y) || (!v.x && !v.y) || m.x * v.x + m.y * v.y < 0; vorig[s] = m; clearTimeout(nog[s]); const r = s === 3 ? [3, q, m.X, m.Y, m.t] : [s, q, m.x, m.y];
+  q = (q + 1) | 0; const v = vorig[s] || { x: 0, y: 0 }, rand = s === 3 ? false : (!m.x && !m.y) || (!v.x && !v.y) || m.x * v.x + m.y * v.y < 0; vorig[s] = m; clearTimeout(nog[s]); const r = s === 3 ? [3, q, m.X, m.Y, m.t] : m.t === undefined ? [s, q, m.x, m.y] : [s, q, m.x, m.y, m.t];
   if (snel?.los(r)) { let keer = 0; const nogEens = () => { snel?.los(r); if (++keer < 2) nog[s] = setTimeout(nogEens, 70); }; nog[s] = setTimeout(nogEens, 30); if (!rand) return; }   // is er na 30 ms niets nieuws, dan nog eens: een kwijtgeraakt pakketje valt zo niet op
   lijn?.stuur({ t: 'in', ...m, q });
 }

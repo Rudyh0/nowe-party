@@ -1,5 +1,5 @@
 // De spelregels die de host vooraf instelt, en de schatting van de speelduur.
-import { maakPlan } from './bordplan.js';
+import { AFSTEEK, BOTKANS, maakPlan } from './bordplan.js';
 
 export const REGELS = [
   { id: 'spelers', hoofd: 1, naam: 'Mensen', uitleg: 'Zoveel telefoons doen er mee.', std: 4, keuzes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => [n, String(n), n === 1 ? 'In je eentje, met computers erbij.' : '']) },
@@ -27,10 +27,10 @@ export function schatPotjes(r, potjes = 160, D = TIJD) {   // minuten per nagesp
   plan ??= maakPlan(); const n = Math.min(12, Math.max(2, r.spelers + r.bots)), T = plan.tegels, uit = [];
   const duur = { start: D.start, neutraal: D.neutraal, munt: D.munt, minmunt: D.minmunt, powerup: D.powerup, quiz: D.quiz[0] + 3 * (r.denktijd * D.quiz[2] + D.quiz[1]), minigame: D.minigame[0] + r.minitijd * D.minigame[1], pompeblad: D.pompeblad, cherso: D.vakantie, villa: D.vakantie };
   for (let p = 0; p < potjes; p++) {
-    const pos = Array(n).fill(0), ron = Array(n).fill(0), op = new Set(); let t = D.intro[r.intro] + D.volgorde[0] + n * D.volgorde[1] + D.finale[0] + (r.bonus ? D.finale[1] : 0), klaar = false;
+    const pos = Array(n).fill(0), ron = Array(n).fill(0), kort = Array(n).fill(false), op = new Set(); let t = D.intro[r.intro] + D.volgorde[0] + n * D.volgorde[1] + D.finale[0] + (r.bonus ? D.finale[1] : 0), klaar = false;
     while (!klaar) {
       for (let s = 0; s < n; s++) {
-        let w = 1 + Math.floor(Math.random() * r.dobbel); t += D.beurt + w * D.stap; while (w-- > 0) { const v = T[pos[s]].volg; pos[s] = v[v.length > 1 && Math.random() < 0.5 ? 1 : 0]; if (pos[s] === 0) { ron[s]++; op.clear(); t += D.rondje; if (ron[s] >= r.rondjes) klaar = true; } }   // is er iemand rond, dan komen alle gespeelde minigames terug
+        let w = 1 + Math.floor(Math.random() * r.dobbel); t += D.beurt + w * D.stap; while (w-- > 0) { const q = T[pos[s]], af = q.splitsing && Math.random() < BOTKANS[q.splitsing]; if (af && q.splitsing === AFSTEEK) kort[s] = true; pos[s] = q.volg[af ? 1 : 0]; if (pos[s] === 0) { op.clear(); t += D.rondje; if (kort[s]) { kort[s] = false; continue; } ron[s]++; if (ron[s] >= r.rondjes) klaar = true; } }   // is er iemand rond, dan komen alle gespeelde minigames terug
         const k = T[pos[s]].soort; if (k === 'minigame' && op.has(pos[s])) t += D.op; else { t += duur[k]; if (k === 'minigame') op.add(pos[s]); }
       } if (r.gebeurtenis) t += D.ramp;
     } uit.push(t / 60);

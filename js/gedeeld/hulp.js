@@ -625,19 +625,22 @@ export class Lampjes {
     return this.lijn([[x - a, y - b, z], [x + a, y - b, z], [x + a, y + b, z], [x - a, y + b, z], [x - a, y - b, z]], afstand, kleuren, { soort: 'loop', snel: 1, ...o });
   }
   maak() {
-    const G = new THREE.Group(), n = this.p.length / 3, peer = [], licht = []; G.userData.vrij = G.userData.geenContact = true;
-    for (let i = 0; i < n; i++) { const m = this.i[i * 4 + 3]; if (m < 0.05) continue; if (m < 0.8) peer.push(i); licht.push(i); }   // de grote zijn lantaarns en schijnwerpers: alleen gloed
+    const G = new THREE.Group(), n = this.p.length / 3, alle = [], licht = []; G.userData.vrij = G.userData.geenContact = true;
+    for (let i = 0; i < n; i++) { const m = this.i[i * 4 + 3]; if (m < 0.05) continue; if (m < 0.8) alle.push(i); licht.push(i); }   // de grote zijn lantaarns en schijnwerpers: alleen gloed
     const pak = (bron, l, k, f) => { const u = new Float32Array(l.length * k); l.forEach((q, j) => { for (let e = 0; e < k; e++) u[j * k + e] = bron[q * k + e]; if (f) f(u, j, q); }); return u; };
     const lang = (m) => Math.min(0.3, 0.05 + m * 0.42), hart = (u, j, q) => { const m = this.i[q * 4 + 3]; if (m >= 0.8) return; const d = this.d, L = Math.hypot(d[q * 3], d[q * 3 + 1], d[q * 3 + 2]) || 1; for (let e = 0; e < 3; e++) u[j * 3 + e] += d[q * 3 + e] / L * lang(m) * 0.58; };   // de gloed zit midden in het peertje
     if (licht.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pak(this.p, licht, 3, hart), 3)); g.setAttribute('lampKleur', new THREE.BufferAttribute(pak(this.k, licht, 3), 3)); g.setAttribute('lampInfo', new THREE.BufferAttribute(pak(this.i, licht, 4), 4)); const m = new THREE.Points(g, lampMat); m.renderOrder = 5; G.add(m); }
-    if (peer.length) {
-      const v = peerVorm(), g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', v.pos); g.setAttribute('normal', v.nor); g.setAttribute('deel', v.deel); g.setIndex(v.idx); g.instanceCount = peer.length; const at = (naam, a, k) => g.setAttribute(naam, new THREE.InstancedBufferAttribute(a, k));
+    // vak: voor een gedeeld scherm in blokken van zoveel meter, dan tekent elke camera alleen de blokken die hij ziet. sober: alleen de gloed, voor kleine vakjes.
+    const blok = (l, plek) => { if (!this.vak) return [l]; const m = new Map(); for (const q of l) { const [x, z] = plek(q), k = `${Math.round(x / this.vak)},${Math.round(z / this.vak)}`; if (!m.has(k)) m.set(k, []); m.get(k).push(q); } return [...m.values()]; };
+    if (!this.sober) for (const peer of blok(alle, (q) => [this.p[q * 3], this.p[q * 3 + 2]])) {
+      if (!peer.length) continue; const v = peerVorm(), g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', v.pos); g.setAttribute('normal', v.nor); g.setAttribute('deel', v.deel); g.setIndex(v.idx); g.instanceCount = peer.length; const at = (naam, a, k) => g.setAttribute(naam, new THREE.InstancedBufferAttribute(a, k));
       at('lampPlek', pak(this.p, peer, 3), 3); at('lampRicht', pak(this.d, peer, 3), 3); at('lampKleur', pak(this.k, peer, 3), 3); at('lampInfo', pak(this.i, peer, 4, (u, j, q) => { u[j * 4 + 3] = lang(this.i[q * 4 + 3]); }), 4);
-      const b = new THREE.Box3().setFromArray(this.p); g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 0.5; const m = new THREE.Mesh(g, peerMat); m.raycast = () => {}; G.add(m);
+      const b = new THREE.Box3().setFromArray(this.vak ? g.attributes.lampPlek.array : this.p); g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 0.5; const m = new THREE.Mesh(g, peerMat); m.raycast = () => {}; G.add(m);
     }
-    if (this.s.length) {   // de snoertjes: drie kanten is dun genoeg
+    if (!this.sober) for (const snoer of blok(this.s, ([a]) => [a.x, a.z])) {   // de snoertjes: drie kanten is dun genoeg
+      if (!snoer.length) continue;
       const pos = [], nor = [], idx = [], D = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), q = new THREE.Vector3(), r = 0.013;
-      for (const [a, b, zak] of this.s) { D.subVectors(b, a); if (D.lengthSq() < 1e-6) continue; D.normalize(); X.set(0, 1, 0); if (Math.abs(D.y) > 0.9) X.set(1, 0, 0); X.cross(D).normalize(); Y.crossVectors(D, X); const o = pos.length / 3; for (let i = 0; i < 3; i++) { q.lerpVectors(a, b, i / 2); if (i === 1) q.y -= zak; for (let j = 0; j < 3; j++) { const h = j / 3 * TAU, c = Math.cos(h), s = Math.sin(h), nx = X.x * c + Y.x * s, ny = X.y * c + Y.y * s, nz = X.z * c + Y.z * s; pos.push(q.x + nx * r, q.y + ny * r, q.z + nz * r); nor.push(nx, ny, nz); } } for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) { const e = o + i * 3 + j, f = o + i * 3 + (j + 1) % 3; idx.push(e, f, e + 3, f, f + 3, e + 3); } }
+      for (const [a, b, zak] of snoer) { D.subVectors(b, a); if (D.lengthSq() < 1e-6) continue; D.normalize(); X.set(0, 1, 0); if (Math.abs(D.y) > 0.9) X.set(1, 0, 0); X.cross(D).normalize(); Y.crossVectors(D, X); const o = pos.length / 3; for (let i = 0; i < 3; i++) { q.lerpVectors(a, b, i / 2); if (i === 1) q.y -= zak; for (let j = 0; j < 3; j++) { const h = j / 3 * TAU, c = Math.cos(h), s = Math.sin(h), nx = X.x * c + Y.x * s, ny = X.y * c + Y.y * s, nz = X.z * c + Y.z * s; pos.push(q.x + nx * r, q.y + ny * r, q.z + nz * r); nor.push(nx, ny, nz); } } for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) { const e = o + i * 3 + j, f = o + i * 3 + (j + 1) % 3; idx.push(e, f, e + 3, f, f + 3, e + 3); } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); const m = new THREE.Mesh(g, snoerMat); m.raycast = () => {}; G.add(m);
     }
     return G;

@@ -56,14 +56,14 @@ export class Western extends MiniSpel {
   klaarzetten() { geluid.voorbereid('schot', 'leeg', 'herlaad', 'glas', 'ting'); this.vak = ui.vakken(this.w.map((w) => w.s)); this.w.forEach((w, i) => { const v = this.vak[i], k = document.createElement('div'); k.className = 'kruis'; v.el.append(k); w.kruis = k; const kr = document.createElement('div'); kr.className = 'kogelrij'; v.el.append(kr); w.kr = kr; w.v = v; this.kogels(w); }); }
   kogels(w) { w.kr.innerHTML = Array.from({ length: 6 }, (_, i) => `<i class="${i < w.kogels ? '' : 'op'}"></i>`).join(''); this.bij(w.s, { kogels: w.kogels }); }
   // Berichten van de telefoon komen met horten en stoten binnen. We zetten ze op volgorde van hun eigen tijdstip en spelen ze
-  // een fractie later na. Die vertraging past zich aan de verbinding aan: 24 ms op een goed netwerk, hooguit 110 ms.
+  // een fractie later na. Die vertraging past zich aan de telefoon en de verbinding aan: 10 tot 20 ms op een goed netwerk, hooguit 115 ms.
   richt(s, x, y, d) {
     const w = this.w.find((q) => q.s === s); if (!w) return; if (!Number.isFinite(d?.X) || !Number.isFinite(d.Y) || !Number.isFinite(d.t)) { w.mx = klem((w.mx ?? w.x) + x * 2.5, -0.96, 0.96); w.my = klem((w.my ?? w.y) + y * 2.5, -0.92, 0.92); return; }
-    let b = w.buf; const nu = performance.now(), af = nu - d.t, l = b?.rij.at(-1); if (!b || (l && d.t < l.t - 500) || Math.abs(af - b.af) > 4000) b = w.buf = { rij: [], af, jit: 0, wacht: 30, X: d.X, Y: d.Y };
-    b.af = Math.min(b.af + 0.02, af); const jit = af - b.af; b.jit = jit > b.jit ? jit : b.jit + (jit - b.jit) * 0.02; const v = b.rij.at(-1); if (v && d.t - v.t > 60) b.rij.push({ t: d.t - 22, X: v.X, Y: v.Y }); if (b.rij.length < 200) b.rij.push({ t: d.t, X: d.X, Y: d.Y, v: d.v });   // na stilstaan begint de beweging pas nu
+    let b = w.buf; const nu = performance.now(), af = nu - d.t, l = b?.rij.at(-1); if (!b || (l && d.t < l.t - 500) || Math.abs(af - b.af) > 4000) b = w.buf = { rij: [], af, jit: 0, tus: 17, wacht: 30, X: d.X, Y: d.Y };
+    b.af = Math.min(b.af + 0.02, af); const jit = af - b.af; b.jit = jit > b.jit ? jit : b.jit + (jit - b.jit) * 0.02; const v = b.rij.at(-1), e = v || b.vorig, tu = e ? d.t - e.t : 0; if (tu > 2 && tu < 50) b.tus += (tu - b.tus) * (tu > b.tus ? 0.25 : 0.06); if (v && d.t - v.t > 60) b.rij.push({ t: d.t - 22, X: v.X, Y: v.Y }); if (b.rij.length < 200) b.rij.push({ t: d.t, X: d.X, Y: d.Y, v: d.v });   // na stilstaan begint de beweging pas nu
   }
   speelNa(w, dt) {
-    const b = w.buf; if (!b?.rij.length || w.s.auto) return; const min = w.s.direct ? 9 : 24; b.wacht += (klem(b.jit + min, min, 110) - b.wacht) * (1 - Math.exp(-dt * 3)); const T = performance.now() - b.af - b.wacht, R = b.rij, naar = (X, Y) => { w.mx = klem((w.mx ?? w.x) + (X - b.X) * 2.5, -0.96, 0.96); w.my = klem((w.my ?? w.y) + (Y - b.Y) * 2.5, -0.92, 0.92); b.X = X; b.Y = Y; };
+    const b = w.buf; if (!b?.rij.length || w.s.auto) return; b.wacht += (Math.min(b.jit + b.tus + 2, 115) - b.wacht) * (1 - Math.exp(-dt * 3)); const T = performance.now() - b.af - b.wacht, R = b.rij, naar = (X, Y) => { w.mx = klem((w.mx ?? w.x) + (X - b.X) * 2.5, -0.96, 0.96); w.my = klem((w.my ?? w.y) + (Y - b.Y) * 2.5, -0.92, 0.92); b.X = X; b.Y = Y; };
     while (R.length && R[0].t <= T) { const q = b.vorig = R.shift(); naar(q.X, q.Y); if (q.v && this.loopt) this.knop(w.s, 'A'); } const p = b.vorig, q = R[0]; if (p && q && q.t > p.t) { const f = klem((T - p.t) / (q.t - p.t), 0, 1); naar(p.X + (q.X - p.X) * f, p.Y + (q.Y - p.Y) * f); }
     const g = b.jit < 12 ? 1 : 1 - Math.exp(-dt * klem(62 - b.jit * 0.45, 20, 60)); if (w.mx !== undefined) { w.x += (w.mx - w.x) * g; w.y += (w.my - w.y) * g; }   // op een slecht netwerk ook nog wat gladstrijken
   }

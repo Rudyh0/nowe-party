@@ -91,7 +91,10 @@ function reken() {
   const weg = (van, naar) => { const a = tegels[van], b = tegels[naar], pad = b.pad !== 'hoofd' ? b.pad : a.pad, c = curves.find((q) => q.naam === pad).curve, fa = a.pad === pad ? a.f : 0; let fb = b.pad === pad ? b.f : 1; if (pad === 'hoofd' && fb < fa) fb += 1; return { lengte: (fb - fa) * c.getLength(), punt: (u) => { const f = fa + (fb - fa) * u; return c.getPointAt(pad === 'hoofd' ? f % 1 : Math.min(1, f)); } }; };
   return { tegels, curves, n, richting, weg };
 }
+// De hangbrug scheelt twaalf tegels en is daarmee veruit de kortste afsteek. Wie daarlangs gaat krijgt bij Start een straf in plaats van een rondje.
+export const AFSTEEK = 'brug';
+export const BOTKANS = { brug: 0.2, ijs: 0.5 };   // hoe vaak kiest een computer de korte route?
 export const SPLITS = {
-  brug: [{ naam: 'Door de Stad', sub: 'Lang, langs de Poelestraat en Douwe', ic: 'rechts' }, { naam: 'Over de hangbrug', sub: 'Kort, maar vol pompeblêden', ic: 'links' }],
+  brug: [{ naam: 'Door de Stad', sub: 'Lang, langs de Poelestraat en Douwe', ic: 'rechts' }, { naam: 'Over de hangbrug', sub: 'Veel korter, maar je rondje telt niet: 1 munt straf', ic: 'links' }],
   ijs: [{ naam: 'Langs Douwe', sub: 'Voor het casino langs', ic: 'rechts' }, { naam: 'Over het ijsterras', sub: 'Snel onder het casino door', ic: 'links' }],
 };

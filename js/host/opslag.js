@@ -1,6 +1,6 @@
 // Automatisch opslaan. Na elke worp en aan het begin van elke beurt bewaart het grote scherm de stand in de browser.
 // Loopt het spel vast of gaat de pagina dicht, dan kun je verder vanaf de laatste worp.
-const SLEUTEL = 'nowe-potje', HOUDBAAR = 24 * 3600 * 1000, VELDEN = ['munten', 'tegel', 'rondjes', 'dubbelDobbel', 'dubbelMunt', 'pauzes', 'stat'];
+const SLEUTEL = 'nowe-potje', HOUDBAAR = 24 * 3600 * 1000, VELDEN = ['munten', 'tegel', 'rondjes', 'kort', 'dubbelDobbel', 'dubbelMunt', 'pauzes', 'stat'];
 const kopie = (x) => JSON.parse(JSON.stringify(x));
 
 // fase: 'gooi' (moet nog gooien), 'tegel' (heeft gegooid en staat op zijn nieuwe tegel), 'klaar' (tegel overslaan) of 'finale'

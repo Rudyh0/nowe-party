@@ -111,6 +111,13 @@ export const LEEG = [
   'Deze tegel is met vakantie.',
   'Dit vakje is nog in afwachting van een vergunning.',
 ];
+export const AFGESNEDEN = (n) => [
+  [`Ho ho, ${n}! Over de hangbrug, hè? Dat telt niet. Het is een marathon, geen sprint!`, 'boos'],
+  [`${n}, ik heb je wel gezien hoor, daar op die brug. Eén munt straf, en nog een rondje.`, 'boos'],
+  [`Afsnijden? In Noord-Drenthe? Nee ${n}, hier lopen we de hele route. Eén munt, alsjeblieft.`, 'boos'],
+  [`Dat was snel, ${n}! Té snel. Dit rondje telt niet, en ik hou een munt in voor de moeite.`, 'wijs'],
+  [`${n}, bij de Avondvierdaagse krijg je zo ook geen medaille. Volgende keer langs de Poelestraat.`, 'wijs'],
+];
 export const RONDJE = (n) => [
   `${n} is langs Start. Alsjeblieft, reiskostenvergoeding!`, `Rondje rond! ${n} krijgt munten van de gemeente. Snel aanpakken, voor ze zich bedenken.`,
   `${n} is het bord rond! Dat verdient een vergoeding en een schouderklopje. Het schouderklopje is op.`,
@@ -273,7 +280,7 @@ export const VILLA = {
 
 // ---------------------------------------------------------------- willekeurig kiezen zonder herhaling
 // Onthoudt per lijst wat er het laatst gezegd is, ook na afloop van een potje, zodat je pas weer hetzelfde hoort als bijna alles geweest is.
-const ALLES = { BEGINT, HALVERWEGE, LEEG, RONDJE, LAATSTE, QUIZ_BEGIN, QUIZ_EIND, QUIZ_ONDERWERP, MINI_BEGIN, MINI_OP, MINI_EIND, DOUWE_KOMT, DOUWE_INZET, DOUWE_KIES, DOUWE_BLUT, DOUWE_GELIJK, DOUWE_VERLIEST, DOUWE_WINT, RAMP_BEVING, RAMP_HAPPY, RAMP_STORM, RAMP_PAKKET, RAMP_SNACKKAR, FINALE, FINALE_BONUS, FINALE_SLOT };
+const ALLES = { BEGINT, HALVERWEGE, LEEG, RONDJE, AFGESNEDEN, LAATSTE, QUIZ_BEGIN, QUIZ_EIND, QUIZ_ONDERWERP, MINI_BEGIN, MINI_OP, MINI_EIND, DOUWE_KOMT, DOUWE_INZET, DOUWE_KIES, DOUWE_BLUT, DOUWE_GELIJK, DOUWE_VERLIEST, DOUWE_WINT, RAMP_BEVING, RAMP_HAPPY, RAMP_STORM, RAMP_PAKKET, RAMP_SNACKKAR, FINALE, FINALE_BONUS, FINALE_SLOT };
 let gezegd = null;
 export function trek(naam, ...wat) {
   if (!gezegd) { try { gezegd = JSON.parse(localStorage.getItem('nowe-teksten')) || {}; } catch { gezegd = {}; } if (typeof gezegd !== 'object') gezegd = {}; }

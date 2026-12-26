@@ -5,18 +5,21 @@ const klem = (v, a, b) => Math.max(a, Math.min(b, v));
 const STAP = 1 / 300, VM = 8.5, VP = 6.6;
 
 export class Hockeybaan {
-  constructor(k) { this.k = k; this.W = BREED[k]; this.G = DOEL[k]; this.duwers = []; this.pucks = []; this.rest = 0; }
+  constructor(k) { this.k = k; this.W = BREED[k]; this.G = DOEL[k]; this.duwers = []; this.pucks = []; }
   // kant: -1 links, 1 rechts; i: de hoeveelste aan die kant (van achter naar voren)
-  duwer(kant, i) { const { W, k } = this, br = 2 * W / k, o = k > 1 ? 0.1 : 0, D = { kant, i, z0: Math.max(-W + RM, -W + i * br + RM - o), z1: Math.min(W - RM, -W + (i + 1) * br - RM + o), x0: kant < 0 ? -A + RM : RM + 0.01, x1: kant < 0 ? -RM - 0.01 : A - RM, vx: 0, vz: 0, mv: VM }; D.x = D.tx = kant * (A - 0.34); D.z = D.tz = (D.z0 + D.z1) / 2; D.hx = D.x; D.hz = D.z; this.duwers.push(D); return D; }
+  duwer(kant, i) { const { W, k } = this, br = 2 * W / k, o = k > 1 ? 0.1 : 0, D = { kant, i, z0: Math.max(-W + RM, -W + i * br + RM - o), z1: Math.min(W - RM, -W + (i + 1) * br - RM + o), x0: kant < 0 ? -A + RM : RM + 0.01, x1: kant < 0 ? -RM - 0.01 : A - RM, vx: 0, vz: 0, wvx: 0, wvz: 0, mv: VM }; D.x = D.tx = kant * (A - 0.34); D.z = D.tz = (D.z0 + D.z1) / 2; D.hx = D.x; D.hz = D.z; this.duwers.push(D); return D; }
   puck(x = 0, z = 0, vx = 0, vz = 0) { const p = { x, z, vx, vz, uit: 0, stil: 0, helft: 0, draai: 0, ws: 0 }; this.pucks.push(p); return p; }
   // Doel van de duwer, van -1 tot 1 over zijn eigen vak (x naar rechts, y van je af).
   mik(D, x, y) { D.tx = (D.x0 + D.x1) / 2 + klem(x, -1, 1) * (D.x1 - D.x0) / 2; D.tz = (D.z0 + D.z1) / 2 - klem(y, -1, 1) * (D.z1 - D.z0) / 2; }
+  // Een vinger volgen: het doel schuift dit beeldje gelijkmatig van de vorige naar de nieuwe plek, en de duwer krijgt die snelheid meteen mee. Zo loopt hij niet achter en schokt hij niet.
+  volg(D, x, y, dt) { const ox = D.tx, oz = D.tz; this.mik(D, x, y); const vx = (D.tx - ox) / dt, vz = (D.tz - oz) / dt; if (Math.hypot(vx, vz) < 30) { D.wvx = vx; D.wvz = vz; D.tx = ox; D.tz = oz; } }
   // Eén beeldje verder. feit(soort, sterkte, puck, duwer) meldt 'tik', 'wand' en 'goal'.
-  stap(dt, feit) { this.rest = Math.min(this.rest + dt, 0.1); while (this.rest >= STAP) { this.rest -= STAP; this.klein(STAP, feit); } }
+  // Altijd precies tot het eind van het beeldje, in gelijke stukjes. Met een restje dat blijft liggen schokt alles een klein beetje.
+  stap(dt, feit) { const d = Math.min(dt, 0.1), n = Math.ceil(d / STAP - 0.01); for (let i = 0; i < n; i++) this.klein(d / n, feit); }
   klein(h, feit) {
     const { W, G } = this;
     for (const D of this.duwers) {
-      let vx = (D.tx - D.x) * 34, vz = (D.tz - D.z) * 34; const v = Math.hypot(vx, vz), m = D.mv; if (v > m) { vx *= m / v; vz *= m / v; } D.vx += (vx - D.vx) * Math.min(1, h * 60); D.vz += (vz - D.vz) * Math.min(1, h * 60); D.x += D.vx * h; D.z += D.vz * h;
+      const mee = D.wvx || D.wvz ? 1 : 0; if (mee) { D.tx += D.wvx * h; D.tz += D.wvz * h; } let vx = D.wvx + (D.tx - D.x) * 34, vz = D.wvz + (D.tz - D.z) * 34; const v = Math.hypot(vx, vz), m = D.mv; if (v > m) { vx *= m / v; vz *= m / v; } const g = Math.min(1, h * (mee ? 140 : 60)); D.vx += (vx - D.vx) * g; D.vz += (vz - D.vz) * g; D.x += D.vx * h; D.z += D.vz * h;
       if (D.x < D.x0) { D.x = D.x0; D.vx = Math.max(0, D.vx); } if (D.x > D.x1) { D.x = D.x1; D.vx = Math.min(0, D.vx); } if (D.z < D.z0) { D.z = D.z0; D.vz = Math.max(0, D.vz); } if (D.z > D.z1) { D.z = D.z1; D.vz = Math.min(0, D.vz); }
       for (const E of this.duwers) { if (E === D) break; if (E.kant !== D.kant) continue; const dx = D.x - E.x, dz = D.z - E.z, d = Math.hypot(dx, dz) || 1e-4, o = RM * 2.7 - d; if (o > 0) { const nx = dx / d, nz = dz / d; D.x += nx * o / 2; D.z += nz * o / 2; E.x -= nx * o / 2; E.z -= nz * o / 2; } }
     }
@@ -42,5 +45,12 @@ export class Hockeybaan {
     return hit;
   }
   // Precies op de middenlijn komt niemand er goed bij. Ligt een puck daar stil, dan blaast de tafel hem naar iemands kant.
-  blaas(dt) { const M = 0.12; for (const p of this.pucks) if (!p.uit && Math.abs(p.x) < M && Math.abs(p.vx) < 0.3) p.vx += (Math.sign(p.vx) || Math.sign(p.x) || 1) * 0.5 * dt; }
+  // En ligt hij klem in een hoek of tegen de rand, dan geeft de tafel hem na een seconde een zetje terug het veld in.
+  blaas(dt) {
+    const M = 0.12; for (const p of this.pucks) {
+      if (p.uit) { p.ligt = 0; continue; } if (Math.abs(p.x) < M && Math.abs(p.vx) < 0.3) p.vx += (Math.sign(p.vx) || Math.sign(p.x) || 1) * 0.5 * dt;
+      const hoek = Math.abs(p.x) > A - 0.34 && Math.abs(p.z) > this.W - 0.34, rand = Math.abs(p.x) > A - RP - 0.03 || Math.abs(p.z) > this.W - RP - 0.03; p.ligt = hoek || (rand && Math.hypot(p.vx, p.vz) < 0.3) ? (p.ligt || 0) + dt : 0;
+      if (p.ligt > 1.1) { p.ligt = 0; p.vx = -Math.sign(p.x) * 1.5; p.vz = -Math.sign(p.z) * 1.1; }
+    }
+  }
 }

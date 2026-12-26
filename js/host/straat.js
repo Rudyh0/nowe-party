@@ -1,5 +1,6 @@
 // Straatbeeld: winkelpandjes met naam, uithangborden (samen in één plaatje), kraampjes, lantaarns en het publiek.
 import { kruin, THREE, DETAIL, dikkeLetters, bouw, KLEUR, tint, kleur, TAU, zaadje, textuur, doek, MAT } from '../gedeeld/hulp.js';
+import { stofVoor } from './bundel.js';
 const P = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // ---------------------------------------------------------------- uithangborden: alle teksten in één textuur, dus maar één tekenopdracht
@@ -94,13 +95,16 @@ export function mensje(b, i, zit = false, fijn = 1) {
 const figuur = (i, fijn, zit = false) => bouw((b) => mensje(b, i, zit, fijn), { apart: 1 });
 const cache = new Map(), AANTAL = 24;
 export class Publiek {   // plekken: [{ x, y, z, ry, s, zit (op een kruk: het zitvlak zit op y + 0.12 * s), doe: 'juich'|'staan'|(t) => {x,z,ry} }]
-  constructor(plekken) {
-    this.obj = new THREE.Group(); this.feest = 0; this.groepen = []; const druk = plekken.length > 55 ? 1.45 : 1; const per = new Map(); plekken.forEach((p, i) => { const v = p.soort ?? (i * 7 + Math.floor(i / 5)) % AANTAL + (p.zit ? 1000 : 0); if (!per.has(v)) per.set(v, []); per.get(v).push({ ...p, f: (i * 0.618 % 1) * TAU }); });
-    for (const [v, l] of per) { const sl = v + '|' + druk; if (!cache.has(sl)) { const m = figuur(v % 1000, druk, v >= 1000 ? 'kruk' : false).children[0]; m.geometry.userData.gedeeld = true; cache.set(sl, m.geometry); } const m = new THREE.InstancedMesh(cache.get(sl), MAT.mat, l.length); m.castShadow = false; m.receiveShadow = false; m.frustumCulled = false; this.obj.add(m); this.groepen.push({ m, l }); } this.obj.userData.beweegt = true; this.t = 0; this.beweeg(0, 0);
+  // bundel: iedereen in één tekenopdracht, en per camera alleen wie er in beeld staat (voor een gedeeld scherm)
+  constructor(plekken, { bundel = false, fijn = 0 } = {}) {
+    this.obj = new THREE.Group(); this.feest = 0; this.groepen = []; const druk = fijn || (plekken.length > 55 ? 1.45 : 1); const per = new Map(); plekken.forEach((p, i) => { const v = p.soort ?? (i * 7 + Math.floor(i / 5)) % AANTAL + (p.zit ? 1000 : 0); if (!per.has(v)) per.set(v, []); per.get(v).push({ ...p, f: (i * 0.618 % 1) * TAU }); });
+    const vormen = []; for (const [v, l] of per) { const sl = v + '|' + druk; if (!cache.has(sl)) { const m = figuur(v % 1000, druk, v >= 1000 ? 'kruk' : false).children[0]; m.geometry.userData.gedeeld = true; cache.set(sl, m.geometry); } if (bundel) { vormen.push(cache.get(sl)); this.groepen.push({ l }); continue; } const m = new THREE.InstancedMesh(cache.get(sl), MAT.mat, l.length); m.castShadow = false; m.receiveShadow = false; m.frustumCulled = false; this.obj.add(m); this.groepen.push({ m, l }); }
+    if (bundel) { let n = 0, p = 0; for (const g of vormen) { p += g.attributes.position.count; n += g.index ? g.index.count : 0; } const b = this.b = new THREE.BatchedMesh(plekken.length, p, n || 1, stofVoor(MAT.mat)); b.frustumCulled = false; b.sortObjects = false; b.userData.levend = true; this.groepen.forEach((g, i) => { const v = b.addGeometry(vormen[i]); g.id = g.l.map(() => b.addInstance(v)); }); this.obj.add(b); }
+    this.obj.userData.beweegt = true; this.t = 0; this.beweeg(0, 0);
   }
   beweeg(dt) {
     const t = (this.t += dt), M = _m, q = _q, e = _e, tel = this.tel;   // tel: met de muziek mee springen, in tellen
-    for (const { m, l } of this.groepen) { l.forEach((p, i) => { let x = p.x, y = p.y, z = p.z, ry = p.ry || 0, rz; const s = p.s || 1, j = p.doe === 'juich' || this.feest > 0; if (typeof p.doe === 'function') { const w = p.doe(p.gelijk ? t : t + p.f * 9); x = w.x; z = w.z; ry = w.ry; y = w.y ?? y; const h = Math.abs(Math.sin(t * 7 + p.f)); y += h * 0.07 * s; rz = Math.sin(t * 7 + p.f) * 0.09; } else { const h = Math.abs(Math.sin(tel === undefined ? t * (j ? 5.5 : 2.6) + p.f : (tel - (p.f % 0.7) * 0.16) * Math.PI)); y += p.zit ? 0 : h * (j ? 0.3 : 0.05) * s; ry += Math.sin(t * 0.8 + p.f) * 0.25; rz = Math.sin(tel === undefined ? t * (j ? 5.5 : 2.6) + p.f : tel * Math.PI * 0.5) * (j ? 0.1 : 0.05); } M.compose(_p.set(x, y, z), q.setFromEuler(e.set(0, ry, rz)), _s.setScalar(s)); m.setMatrixAt(i, M); }); m.instanceMatrix.needsUpdate = true; }
+    for (const { m, l, id } of this.groepen) { l.forEach((p, i) => { let x = p.x, y = p.y, z = p.z, ry = p.ry || 0, rz; const s = p.s || 1, j = p.doe === 'juich' || this.feest > 0; if (typeof p.doe === 'function') { const w = p.doe(p.gelijk ? t : t + p.f * 9); x = w.x; z = w.z; ry = w.ry; y = w.y ?? y; const h = Math.abs(Math.sin(t * 7 + p.f)); y += h * 0.07 * s; rz = Math.sin(t * 7 + p.f) * 0.09; } else { const h = Math.abs(Math.sin(tel === undefined ? t * (j ? 5.5 : 2.6) + p.f : (tel - (p.f % 0.7) * 0.16) * Math.PI)); y += p.zit ? 0 : h * (j ? 0.3 : 0.05) * s; ry += Math.sin(t * 0.8 + p.f) * 0.25; rz = Math.sin(tel === undefined ? t * (j ? 5.5 : 2.6) + p.f : tel * Math.PI * 0.5) * (j ? 0.1 : 0.05); } M.compose(_p.set(x, y, z), q.setFromEuler(e.set(0, ry, rz)), _s.setScalar(s)); if (m) m.setMatrixAt(i, M); else this.b.setMatrixAt(id[i], M); }); if (m) m.instanceMatrix.needsUpdate = true; }
   }
 }
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
