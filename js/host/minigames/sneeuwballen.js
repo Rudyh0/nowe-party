@@ -1,26 +1,27 @@
 // Sneeuwballengevecht: bekogel de rest op de ijsbaan. Drie levens, muren die afbrokkelen en af en toe een reuzenbal.
+import { verte } from '../landschap.js';
 import { MiniSpel, V, THREE, bouw, KLEUR, tint, klem, tussen, TAU, hoekVerschil, kerstboom, vlag, neon, basisLicht, Poppetje, sneeuwval, ui, D, loopArena, zaadje, Sier, esc } from './arena.js';
 
 const S = 1.24, MAX = 3, VAART = 17, G = 15;
 const lijn = '#cfe2f7';
 export class Sneeuwballen extends MiniSpel {
   constructor(c) {
-    super(c, { fov: 36 }); const s = this.scene, L = this.L, n = this.n = this.spelers.length, X = this.X = 9.6 + Math.max(0, n - 6) * 0.42, Z = this.Z = 5.9 + Math.max(0, n - 6) * 0.26; this.eindTekst = ''; this.contactVloer = [{ y: -0.35, vak: [-26, 26, -20, 16] }, { y: 0.05, op: 0.03, vak: [-X - 1.6, X + 1.6, -Z - 1.6, Z + 1.6] }];
-    s.fog = new THREE.Fog('#31406e', 38, 92); s.add(D.lucht('#0b1640', '#3b3f86', '#ff9f7a', 110)); basisLicht(s, { vanaf: [7, 18, 9], bereik: X + 4.5, zon: 2.0, hemel: 0.95, lucht: '#d5e4ff', grond: '#7f8fc8' }); const r = zaadje(12);
+    super(c, { fov: 36 }); this.spiegel = [{ y: 0.03, vak: [-20, 20, -10, 10], kracht: 0.42, ruw: 0.05, vlek: 0.7 }]; const s = this.scene, L = this.L, n = this.n = this.spelers.length, X = this.X = 9.6 + Math.max(0, n - 6) * 0.42, Z = this.Z = 5.9 + Math.max(0, n - 6) * 0.26; this.eindTekst = ''; this.contactVloer = [{ y: -0.35, vak: [-26, 26, -20, 16] }, { y: 0.05, op: 0.03, vak: [-X - 1.6, X + 1.6, -Z - 1.6, Z + 1.6] }];
+    s.fog = new THREE.Fog('#31406e', 38, 92); s.add(D.lucht('#0b1640', '#3b3f86', '#ff9f7a', 110), verte('#3b3f86', '#ff9f7a', { y: -1, zaad: 5 })); basisLicht(s, { vanaf: [7, 18, 9], bereik: X + 4.5, zon: 2.0, hemel: 0.95, lucht: '#d5e4ff', grond: '#7f8fc8' }); const r = zaadje(12);
     s.add(bouw((b) => {
-      b.cil(62, 62, 0.1, '#8ea6da', { y: -0.4, seg: 40 }); b.doos(X * 2 + 3.4, 0.5, Z * 2 + 3.4, '#dbe8fb', { y: -0.26, r: 0.2 }); b.doos(X * 2 + 2.2, 0.06, Z * 2 + 2.2, '#a9c4ec', { y: 0, r: 0.02 });
+      b.cil(62, 62, 0.1, '#9db2de', { y: -0.4, seg: 40, stof: 'sneeuw' }); b.doos(X * 2 + 3.4, 0.5, Z * 2 + 3.4, '#dbe8fb', { y: -0.26, r: 0.2 }); b.doos(X * 2 + 2.2, 0.06, Z * 2 + 2.2, '#a9c4ec', { y: 0, r: 0.02 });
       for (let i = 0; i < 26; i++) b.cil(0.5 + r() * 1.3, 0.5 + r() * 1.3, 0.02, i % 2 ? '#9dbbe8' : '#bdd3f3', { x: (r() - 0.5) * X * 1.9, y: 0.032 + i * 0.0003, z: (r() - 0.5) * Z * 1.9, seg: 14 });
       b.ring(2.3, 0.07, '#5f93dc', { y: 0.04, rx: Math.PI / 2, sz: 0.3 }); b.cil(0.3, 0.3, 0.03, '#e0263c', { y: 0.045 });
       // opgewaaide sneeuwrand
       const rand = (x, z) => b.bol(0.5 + r() * 0.4, r() < 0.25 ? '#e6effc' : KLEUR.sneeuw, { x, y: 0.02 + r() * 0.12, z, sy: 0.75 }); for (let x = -X - 1.4; x <= X + 1.4; x += 0.7) { rand(x, -Z - 1.5 + r() * 0.3); if (Math.abs(x) > 0.5) rand(x, Z + 1.65 + r() * 0.25); } for (let z = -Z - 1.2; z <= Z + 1.4; z += 0.7) { rand(-X - 1.5, z); rand(X + 1.5, z); }
-      for (const [x, z, h] of [[-X - 4, -5.5, 5.2], [X + 4, -5.5, 5.2], [-X - 4.6, 2.4, 4.4], [X + 4.6, 2.4, 4.4]]) kerstboom(b, h, { x, z, y: -0.35 }, L, Math.round(x)); D.sneeuwpop(b, -X - 2.9, -1.2, 1.25, { ry: 0.6 }); D.sneeuwpop(b, X + 2.9, -1.2, 1.25, { ry: -0.6 });
+      for (const [x, z, h] of [[-X - 4.6, -Z - 4.4, 5.2], [X + 4.6, -Z - 4.4, 5.2], [-X - 4.6, 2.4, 4.4], [X + 4.6, 2.4, 4.4]]) kerstboom(b, h, { x, z, y: -0.35 }, L, Math.round(x)); D.sneeuwpop(b, -X - 2.9, -1.2, 1.25, { ry: 0.6 }); D.sneeuwpop(b, X + 2.9, -1.2, 1.25, { ry: -0.6 });
       // twee ijstorens achteraan met een kanteelmuur ertussen
       for (const k of [-1, 1]) { b.cil(1.35, 1.6, 4.2, '#cfe0f8', { x: k * 6.4, y: 1.7, z: -Z - 4.2, seg: 12, onder: '#a9c3ee' }); b.kegel(1.75, 2.0, k < 0 ? KLEUR.rood : '#1d6fd1', { x: k * 6.4, y: 4.8, z: -Z - 4.2, seg: 12 }); for (let i = 0; i < 8; i++) b.doos(0.5, 0.5, 0.4, '#eaf3ff', { x: k * 6.4 + Math.cos(i * TAU / 8) * 1.4, y: 3.95, z: -Z - 4.2 + Math.sin(i * TAU / 8) * 1.4, ry: -i * TAU / 8, r: 0.08 }); b.doos(0.7, 1.0, 0.1, '#ffd98a', { x: k * 6.4, y: 2.2, z: -Z - 2.72, r: 0.2, laag: 'gloei' }); }
       b.doos(11.2, 2.2, 0.9, '#c3d8f6', { y: 0.7, z: -Z - 4.4, r: 0.1, onder: '#a9c3ee' }); for (let i = 0; i < 9; i++) b.doos(0.7, 0.55, 0.95, '#eaf3ff', { x: (i - 4) * 1.26, y: 2.0, z: -Z - 4.4, r: 0.08 });
     }));
     s.add(neon('SNEEUWBALLENGEVECHT', { w: 1200, h: 170, breed: 10.4, kleur: '#fff', achter: '#17458c', rand: '#8fd3ff', y: 3.6, z: -Z - 3.9 })); L.rand(10.8, 1.8, -Z - 3.85, 0.45, ['#fff', '#8fd3ff'], { y: 3.6, soort: 'loop', snel: 1.4, maat: 0.45 });
     this.vl = [-6.4, 6.4].map((x, i) => { const f = vlag(i ? 'drenthe' : 'groningen', 1.7, 1.15, { stok: 2.4 }); f.position.set(x, 5.5, -Z - 4.2); s.add(f); return f; });
-    this.sier = new Sier(s, L, 8).straat({ R: 24, van: -0.95, tot: 0.95, y: -0.35, cz: 1, s: 1.25, vanaf: 4 }).tribune({ x: -X - 6.2, y: -0.35, z: -1.4, ry: Math.PI / 2 - 0.3, br: 10, rijen: 3 }).tribune({ x: X + 6.2, y: -0.35, z: -1.4, ry: -Math.PI / 2 + 0.3, br: 10, rijen: 3, kleur: '#1d6fd1' }).rij({ van: [-4.6, -Z - 2.6], tot: [4.6, -Z - 2.6], n: 11, y: -0.2, naar: [0, 10], diep: 0.3 }).slinger([-6.4, 5.4, -Z - 4.2], [6.4, 5.4, -Z - 4.2], 0.6).lantaarns([[-X - 2.2, -0.3, Z + 1.2], [X + 2.2, -0.3, Z + 1.2], [-X - 2.2, -0.3, -Z - 1.8], [X + 2.2, -0.3, -Z - 1.8]], 2.8).klaar();
+    this.sier = new Sier(s, L, 8).straat({ R: 24, van: -0.95, tot: 0.95, y: -0.35, cz: 1, s: 1.25, vanaf: 4 }).tribune({ x: -X - 6.2, y: -0.35, z: -1.4, ry: Math.PI / 2 - 0.3, br: 10, rijen: 3 }).tribune({ x: X + 6.2, y: -0.35, z: -1.4, ry: -Math.PI / 2 + 0.3, br: 10, rijen: 3, kleur: '#1d6fd1' }).rij({ van: [-4.6, -Z - 2.6], tot: [4.6, -Z - 2.6], n: 11, y: -0.35, naar: [0, 10], diep: 0.3 }).slinger([-6.4, 5.4, -Z - 4.2], [6.4, 5.4, -Z - 4.2], 0.6).lantaarns([[-X - 2.7, -0.3, Z + 1.4], [X + 2.7, -0.3, Z + 1.4], [-X - 2.2, -0.3, -Z - 1.8], [X + 2.2, -0.3, -Z - 1.8]], 2.8).klaar();
     this.lampenAf(); s.add(sneeuwval(480, 44, 15, 28)); { const q = X / 9.6; this.zetCamera([0, 13.6 * q, 16.6 * q], [0, 0.9, -1.0 * q]); }
     // sneeuwmuren: elk drie blokken hoog aan leven
     this.muren = [[-5.2, -2.2, 0], [5.2, -2.2, 0], [-5.2, 2.6, 0], [5.2, 2.6, 0], [0, -3.4, 1], [0, 3.6, 1], ...(n > 6 ? [[-8.6, 0.2, 2], [8.6, 0.2, 2]] : [])].map(([x, z, so]) => { const br = so === 2 ? 0.8 : 2.3, di = so === 2 ? 2.3 : 0.8, m = new THREE.Group(); m.userData.levend = true; m.position.set(x, 0, z); s.add(m); const w = { x, z, br, di, hp: 4, m, st: [] }; this.bouwMuur(w); return w; });

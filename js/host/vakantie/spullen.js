@@ -1,5 +1,5 @@
 // Rekwisieten voor de vakantie-eilanden: auto's, scooters, palmen, parasols, ligbedden en opblaasbeesten. Alles eigen ontwerp.
-import { THREE, bouw, tint, KLEUR } from '../../gedeeld/hulp.js';
+import { THREE, bouw, tint, KLEUR, palmen } from '../../gedeeld/hulp.js';
 
 const P = Math.PI, TAU = P * 2;
 const lijn = (punten) => { const s = new THREE.Shape(); punten.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); s.closePath(); return s; };
@@ -18,8 +18,11 @@ export function auto(b, o) {
       for (const k of [-0.74, 0.74]) for (const q of [-1.2, 1.25]) wiel(g, k, q, 0.35); return;
     }
     if (soort === 'cabrio') {
-      zij([[-1.7, 0.3], [-1.72, 0.7], [-1.5, 0.82], [-0.95, 0.84], [-0.8, 0.6], [0.35, 0.6], [0.55, 0.84], [1.4, 0.72], [1.72, 0.55], [1.72, 0.3]], 1.36, kleur); g.doos(1.3, 0.42, 0.04, '#9fd0e8', { y: 1.0, z: 0.52, rx: -0.55, laag: 'glans' }); for (const k of [-0.34, 0.34]) { g.doos(0.46, 0.5, 0.14, '#7a4a2c', { x: k, y: 0.88, z: -0.62, rx: -0.15, r: 0.06 }); g.doos(0.46, 0.12, 0.5, '#7a4a2c', { x: k, y: 0.66, z: -0.35, r: 0.05 }); } for (const k of [-0.5, 0.5]) { g.bol(0.12, '#fff8dc', { x: k, y: 0.6, z: 1.72, laag: 'gloei', sz: 0.5 }); g.bol(0.09, '#c21d2c', { x: k, y: 0.62, z: -1.74, laag: 'gloei', sz: 0.5 }); }
-      for (const k of [-0.68, 0.68]) for (const q of [-1.05, 1.1]) wiel(g, k, q, 0.32, '#e8e4da'); return;
+      zij([[-1.62, 0.36], [-1.66, 0.62], [-1.5, 0.78], [-1.0, 0.8], [-0.84, 0.56], [0.32, 0.56], [0.52, 0.8], [1.3, 0.7], [1.6, 0.56], [1.64, 0.36]], 1.24, kleur, 'glans', 0.09); const donker = tint(kleur, -0.5);
+      g.doos(1.28, 0.42, 0.04, '#9fd0e8', { y: 1.04, z: 0.5, rx: -0.55, laag: 'glans' }); for (const k of [-1, 1]) { g.doos(0.045, 0.46, 0.05, '#cfd5dd', { x: k * 0.65, y: 1.04, z: 0.5, rx: -0.55, r: 0.015, laag: 'metaal' }); g.bol(0.09, kleur, { x: k * 0.79, y: 0.97, z: 0.4, sx: 1.1, sy: 0.75, laag: 'glans' }); } g.doos(1.3, 0.045, 0.05, '#cfd5dd', { y: 1.24, z: 0.375, r: 0.015, laag: 'metaal' });
+      for (const k of [-0.32, 0.32]) { g.doos(0.46, 0.52, 0.15, '#7a4a2c', { x: k, y: 0.94, z: -0.62, rx: -0.15, r: 0.07 }); g.doos(0.22, 0.14, 0.11, '#7a4a2c', { x: k, y: 1.25, z: -0.67, rx: -0.15, r: 0.05 }); g.doos(0.46, 0.13, 0.5, '#7a4a2c', { x: k, y: 0.7, z: -0.33, r: 0.05 }); } g.ring(0.15, 0.02, '#22242b', { x: -0.32, y: 1.0, z: 0.2, rx: -0.5 }); g.doos(1.1, 0.05, 0.4, '#5a3620', { y: 0.9, z: -1.02, r: 0.024 });
+      for (const q of [-1, 1]) { g.doos(1.42, 0.1, 0.12, '#cfd5dd', { y: 0.4, z: q * 1.76, r: 0.045, laag: 'metaal' }); g.doos(0.42, 0.11, 0.03, q > 0 ? '#f4f4ee' : '#ffd23f', { y: 0.54, z: q * 1.765, r: 0.01 }); for (const k of [-0.5, 0.5]) g.bol(q > 0 ? 0.12 : 0.085, q > 0 ? '#fff8dc' : '#c21d2c', { x: k, y: 0.6, z: q * 1.71, laag: 'gloei', sz: 0.5 }); }
+      for (const k of [-1, 1]) for (const q of [-1.05, 1.08]) { g.cil(0.4, 0.4, 0.05, donker, { x: k * 0.705, y: 0.38, z: q, rz: P / 2, seg: 24 }); wiel(g, k * 0.7, q, 0.32, '#e8e4da'); } return;
     }
     const hoog = soort === 'cross', h = hoog ? 0.1 : 0, w = hoog ? 1.5 : 1.4, L = hoog ? 1 : 0.9;
     // onderstel, flanken en motorkap
@@ -39,11 +42,7 @@ export function auto(b, o) {
 export function scooter(b, o) {
   b.groep(o, (g) => { const k = o.kleur || '#e0263c'; g.doos(0.3, 0.12, 0.62, k, { y: 0.32, z: 0.02, r: 0.05, laag: 'glans' }); g.doos(0.34, 0.3, 0.56, k, { y: 0.52, z: -0.4, r: 0.12, laag: 'glans' }); g.doos(0.3, 0.1, 0.6, '#2a2226', { y: 0.72, z: -0.36, r: 0.045 }); g.doos(0.38, 0.62, 0.1, k, { y: 0.62, z: 0.44, rx: -0.22, r: 0.05, laag: 'glans' }); g.cil(0.03, 0.03, 0.46, '#c5cede', { y: 0.98, z: 0.42, rx: -0.22, laag: 'metaal' }); g.cil(0.025, 0.025, 0.62, '#2a2226', { y: 1.18, z: 0.36, rz: P / 2 }); g.bol(0.1, '#fff6cf', { y: 1.02, z: 0.52, laag: 'gloei' }); for (const z of [-0.5, 0.58]) { g.cil(0.2, 0.2, 0.12, '#17171b', { y: 0.2, z, rz: P / 2 }); g.cil(0.1, 0.1, 0.13, '#b9c0cc', { y: 0.2, z, rz: P / 2, laag: 'metaal' }); } });
 }
-export function palmboom(b, x, z, h = 4, y = 0, zaad = 0) {
-  const n = 10, bocht = (f) => Math.sin(f * 1.3) * 0.5; for (let i = 0; i < n; i++) { const f = i / n; b.cil(0.12 - f * 0.04, 0.17 - f * 0.05, h / n + 0.03, i % 2 ? '#8a6242' : '#a27a52', { x: x + bocht(f), y: y + h * (f + 0.5 / n), z, rz: -0.13, seg: 8 }); }
-  const V = (x_, y_) => new THREE.Vector3(x_, y_, 0), boog = [V(0, 0), V(0.5, 0.3), V(1.05, 0.3), V(1.55, 0.02), V(1.9, -0.45)], dik = [0.09, 0.15, 0.13, 0.08];
-  for (let i = 0; i < 11; i++) { const a = i / 11 * TAU + zaad, k = ['#2f9a4a', '#1f7f3e', '#3aa856'][i % 3], m = 0.9 + (i % 3) * 0.12; b.groep({ x: x + bocht(1), y: y + h + 0.02, z, ry: a, s: m }, (g) => { for (let q = 0; q < 4; q++) { g.tussen(boog[q], boog[q + 1], dik[q], tint(k, -q * 0.05), { sz: 0.3, seg: 6 }); g.bol(dik[q], tint(k, -q * 0.05), { x: boog[q + 1].x, y: boog[q + 1].y, sz: 0.3, seg: 6 }); } }); } for (let i = 0; i < 3; i++) b.bol(0.11, '#7a4a24', { x: x + bocht(1) + Math.cos(i * 2.1) * 0.15, y: y + h - 0.1, z: z + Math.sin(i * 2.1) * 0.15 });
-}
+export function palmboom(b, x, z, h = 4, y = 0, zaad = 0) { palmen(b, x, y, z, h, { zaad, maat: 1.05 }); }
 export function parasol(b, x, z, k = '#fff4dc', o = {}) { const y = o.y || 0, h = o.h || 2.1, r = o.r || 1.15; b.cil(0.035, 0.035, h, '#e8e2d0', { x, y: y + h / 2, z, seg: 8 }); for (let i = 0; i < 8; i++) { const a = i * TAU / 8; b.voeg(new THREE.CylinderGeometry(0.02, r, 0.42, 3, 1, false, a, TAU / 8), i % 2 ? k : o.k2 || '#fff', { x, y: y + h + 0.02, z }); } b.bol(0.06, KLEUR.goud, { x, y: y + h + 0.26, z }); }
 export function ligbed(b, x, z, ry = 0, k = '#fff', o = {}) { b.groep({ x, y: o.y || 0, z, ry }, (g) => { const f = o.frame || '#2a2c33'; g.doos(0.72, 0.1, 1.35, k, { y: 0.38, z: 0.28, r: 0.045 }); g.doos(0.72, 0.1, 0.85, k, { y: 0.55, z: -0.72, rx: -0.5, r: 0.045 }); for (const q of [-1, 1]) { g.doos(0.06, 0.07, 2.0, f, { x: q * 0.36, y: 0.31, z: 0, r: 0.02 }); for (const w of [-0.7, 0.75]) g.doos(0.06, 0.32, 0.06, f, { x: q * 0.34, y: 0.16, z: w, r: 0.01 }); } }); }
 export function stoel(b, x, z, ry = 0, k = '#e9e6df', y = 0) { b.groep({ x, y, z, ry }, (g) => { g.doos(0.52, 0.07, 0.5, k, { y: 0.46, r: 0.03 }); g.doos(0.52, 0.56, 0.06, k, { y: 0.76, z: -0.25, rx: 0.12, r: 0.03 }); for (const q of [-1, 1]) for (const w of [-0.2, 0.2]) g.cil(0.022, 0.022, 0.46, '#c9ccd2', { x: q * 0.22, y: 0.23, z: w, seg: 6, laag: 'metaal' }); }); }

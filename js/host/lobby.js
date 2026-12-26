@@ -1,5 +1,5 @@
 // De lobby: een casinohal in kerstsfeer waar iedereen rondloopt tot het spel begint.
-import { THREE, bouw, KLEUR, Lampjes, tint, klem, tussen, kies, TAU, zaadje, kerstboom, vlag, bord, gloed, hoekVerschil, doek, textuur, schud } from '../gedeeld/hulp.js';
+import { THREE, alsSneeuw, bouw, KLEUR, Lampjes, tint, klem, tussen, kies, TAU, zaadje, kerstboom, vlag, bord, gloed, hoekVerschil, doek, textuur, schud } from '../gedeeld/hulp.js';
 import { basisLicht } from '../gedeeld/licht.js';
 import { Poppetje, DANS } from '../gedeeld/poppetje.js';
 import { objectInfo, EMOTES } from '../gedeeld/onderdelen.js';
@@ -48,7 +48,7 @@ export class Lobby extends Toneel {
     // tapijt met patroon
     const c = doek(512, 512, (x) => { x.fillStyle = '#8c1026'; x.fillRect(0, 0, 512, 512); for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { x.save(); x.translate(128 + i * 256, 128 + j * 256); x.strokeStyle = '#d29a2e'; x.lineWidth = 9; x.beginPath(); x.moveTo(0, -118); x.lineTo(118, 0); x.lineTo(0, 118); x.lineTo(-118, 0); x.closePath(); x.stroke(); x.fillStyle = (i + j) % 2 ? '#6b0a1b' : '#14593a'; x.beginPath(); x.moveTo(0, -92); x.lineTo(92, 0); x.lineTo(0, 92); x.lineTo(-92, 0); x.closePath(); x.fill(); x.strokeStyle = '#ffd77a'; x.lineWidth = 7; x.lineCap = 'round'; for (let q = 0; q < 3; q++) { x.rotate(P / 3); x.beginPath(); x.moveTo(-46, 0); x.lineTo(46, 0); x.moveTo(26, 0); x.lineTo(40, -14); x.moveTo(26, 0); x.lineTo(40, 14); x.moveTo(-26, 0); x.lineTo(-40, -14); x.moveTo(-26, 0); x.lineTo(-40, 14); x.stroke(); } x.restore(); } });
     const vloer = new THREE.Mesh(new THREE.PlaneGeometry(31, 21), new THREE.MeshStandardMaterial({ map: textuur(c, { herhaal: [7.75, 5.25] }), roughness: 0.92 })); vloer.rotation.x = -P / 2; vloer.position.set(0, 0, -0.5); vloer.receiveShadow = true; s.add(vloer);
-    const sneeuw = new THREE.Mesh(new THREE.CircleGeometry(80, 40), new THREE.MeshStandardMaterial({ color: '#7f8fb8', roughness: 1 })); sneeuw.rotation.x = -P / 2; sneeuw.position.y = -0.12; sneeuw.receiveShadow = true; s.add(sneeuw);
+    const sneeuw = new THREE.Mesh(new THREE.CircleGeometry(80, 40), new THREE.MeshStandardMaterial({ color: '#7f8fb8', roughness: 1 })); alsSneeuw(sneeuw); sneeuw.rotation.x = -P / 2; sneeuw.position.y = -0.12; sneeuw.receiveShadow = true; s.add(sneeuw);
 
     s.add(bouw((b) => {
       for (const z of [-11, 10]) b.doos(31.6, 0.3, 0.4, KLEUR.goud, { y: 0.02, z, r: 0.08, laag: 'metaal' }); for (const x of [-15.6, 15.6]) b.doos(0.4, 0.3, 21, KLEUR.goud, { x, y: 0.02, z: -0.5, r: 0.08, laag: 'metaal' });
@@ -59,8 +59,8 @@ export class Lobby extends Toneel {
       b.doos(11, 0.9, 0.7, '#8a0d20', { y: 7.0, z: -10.5, r: 0.2 }); for (let i = 0; i < 10; i++) b.bol(0.62, i % 2 ? '#b3122b' : '#9a1026', { x: -4.95 + i * 1.1, y: 6.6, z: -10.35, sy: 0.75, sz: 0.4 });
       // sneeuwhoop, cadeaus, paaltjes
       const r = zaadje(7); for (let i = 0; i < 12; i++) b.bol(0.55 + r() * 0.35, KLEUR.sneeuw, { x: -11.6 + r() * 2 - 1, y: 0.15 + r() * 0.3, z: 5.4 + r() * 1.4 - 0.7 }); for (let i = 0; i < 7; i++) b.bol(0.16, '#fff', { x: -10.4 + r() * 0.8, y: 0.15, z: 6.3 + r() * 0.8 });
-      D.sneeuwpop(b, -13.7, 3.4, 1, { ry: 0.6 }); for (const [x, z, q, k, l] of [[11.2, 4.4, 0.9, KLEUR.rood], [12.5, 5.1, 1.1, KLEUR.groen], [11.8, 5.9, 0.7, '#1d6fd1', '#fff'], [13.2, 3.9, 0.7, KLEUR.roze, '#fff'], [-7.6, -9.6, 0.8, KLEUR.groen], [7.4, -9.7, 1, KLEUR.rood, '#fff']]) D.cadeau(b, x, 0, z, q, k, l, x);
-      kerstboom(b, 5.4, { x: 13.1, z: 5.6 }, L, 2); kerstboom(b, 4.6, { x: -14.0, z: 7.6 }, L, 3); kerstboom(b, 5.0, { x: -14.2, z: -8.8 }, L, 4); kerstboom(b, 5.0, { x: 14.3, z: -9.0 }, L, 5); kerstboom(b, 3.4, { x: -6.6, z: -9.9 }, L, 6); kerstboom(b, 3.4, { x: 6.6, z: -9.9 }, L, 7);
+      D.sneeuwpop(b, -13.7, 3.4, 1, { ry: 0.6 }); for (const [x, z, q, k, l] of [[10.3, 5.4, 0.9, KLEUR.rood], [11.1, 3.7, 1.1, KLEUR.groen], [10.6, 6.6, 0.7, '#1d6fd1', '#fff'], [12.6, 2.95, 0.7, KLEUR.roze, '#fff'], [-8.45, -8.75, 0.8, KLEUR.groen], [8.5, -10.6, 0.9, KLEUR.rood, '#fff']]) D.cadeau(b, x, 0, z, q, k, l, x);
+      kerstboom(b, 5.4, { x: 13.1, z: 5.6 }, L, 2); kerstboom(b, 4.6, { x: -14.0, z: 7.6 }, L, 3); kerstboom(b, 5.0, { x: -14.2, z: -8.8 }, L, 4); kerstboom(b, 5.0, { x: 14.3, z: -9.0 }, L, 5); kerstboom(b, 3.4, { x: -7.0, z: -9.8 }, L, 6); kerstboom(b, 3.4, { x: 6.4, z: -12.3 }, L, 7);
       D.palm(b, -17.2, -3, 5.5, L); D.palm(b, 17, -4, 6, L); D.palm(b, 17.5, 5, 5, L); D.palm(b, -17.8, 5, 5.4, L);
     }));
     L.rand(9.4, 6.2, -10.0, 0.5, [KLEUR.goud, KLEUR.rood], { y: 4.0, maat: 0.5 }); L.lijn([[-4.6, 0.78, -7.42], [4.6, 0.78, -7.42]], 0.42, '#fff2c0', { soort: 'loop', snel: 1.5, maat: 0.42, richt: 'voor' });
@@ -82,7 +82,7 @@ export class Lobby extends Toneel {
     this.plekken.push({ x: -10.4, z: 5.6, r: 1.9, label: 'Sneeuwbal', ic: 'sneeuwbal', mx: -11.6, mz: 5.4, hoog: 1.9, doe: (w) => { w.p.pak('sneeuwbal'); w.bal = true; w.leenT = 40; geluid.fx('verf'); } }, { x: 11.6, z: 5.2, r: 2.0, label: 'Schudden', ic: 'boom', mx: 13.1, mz: 5.6, hoog: 6.4, doe: (w) => { geluid.fx('beving'); this.schud = 0.12; const v = new THREE.Vector3(12.8, 4, 5.6); this.deeltjes.spuit({ pos: v, soort: 'sneeuw', n: 90, kleur: '#fff', snel: 2.4, straal: 1.2, leven: 2.2, grond: 0.05, maat: 0.2 }); this.deeltjes.spuit({ pos: v, n: 16, snel: 3, straal: 1, grond: 0.05 }); this.praat(w, kies(['Oeps.', 'Het sneeuwt!', 'Daar gaat de piek.'])); } }, { x: 0, z: -6.6, r: 1.9, label: 'Optreden', ic: 'ster', mx: 0, mz: -8.2, hoog: 3.4, doe: (w) => this.optreden(w) });
 
     // dansvloer en speelgoed
-    this.vloer = new Discovloer(s, L); this.jut = new KopVanJut(this, L, 13.5, 2.2); this.kanon = new Kanon(this, -5.9, 6.5); this.bal = new Lobbybal(this, 6.6, 4.9, { x: 9.3, z: 6.2, br: 2.3 });
+    this.vloer = new Discovloer(s, L); this.spiegel = [this.vloer.glansvlak]; this.jut = new KopVanJut(this, L, 13.5, 2.2); this.kanon = new Kanon(this, -5.9, 6.5); this.bal = new Lobbybal(this, 6.6, 4.9, { x: 9.3, z: 6.2, br: 2.3 });
     this.plekken.push({ x: 12.0, z: 2.6, r: 1.25, label: 'Kop van Jut', ic: 'hamer', mx: 13.5, mz: 2.4, hoog: 7.2, doe: (w) => this.jut.begin(w) }, { x: -5.9, z: 5.5, r: 1.45, label: 'Het kanon in', ic: 'kanon', mx: -5.9, mz: 6.5, hoog: 3.3, doe: (w) => this.kanon.schiet(w) });
     this.balPlek = { x: 0, z: 0, r: 0, label: 'Schieten', doe: (w) => this.bal.schop(w) }; this.dansPlek = { x: 0, z: 0.7, r: 0, label: 'Dansen', ic: 'dans', mx: 0, mz: -2.2, hoog: 3.7, doe: (w) => this.dansje(w) };
     this.merkjes = new Merkjes(this); this.merkjes.zet([...this.plekken, this.dansPlek, { x: 9.3, z: 6.2, ic: 'voetbal', hoog: 2.0, label: '' }]);

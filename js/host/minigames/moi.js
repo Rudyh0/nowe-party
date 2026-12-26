@@ -22,7 +22,7 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Eule
 
 export class Moi extends MiniSpel {
   constructor(c) {
-    super(c, { fov: 40 }); const s = this.scene, n = this.n = this.spelers.length, A = this.A = n <= 4 ? 4.1 : n <= 8 ? 4.9 : 5.6, B = this.B = A * 0.53; this.contactVloer = null; this.omgevingSterk = 0.28; basisLicht(s, { vanaf: [3.5, 14, 9], bereik: 11, zon: 1.35, hemel: 0.62, kleur: '#ffd9a4', lucht: '#ffd9a8', grond: '#5a2f1a', map: 2048 });
+    super(c, { fov: 40 }); this.spiegel = [{ y: 0.0, vak: [-14, 14, -8, 9], kracht: 0.26, ruw: 0.08 }]; const s = this.scene, n = this.n = this.spelers.length, A = this.A = n <= 4 ? 4.1 : n <= 8 ? 4.9 : 5.6, B = this.B = A * 0.53; this.contactVloer = null; this.omgevingSterk = 0.28; basisLicht(s, { vanaf: [3.5, 14, 9], bereik: 11, zon: 1.35, hemel: 0.62, kleur: '#ffd9a4', lucht: '#ffd9a8', grond: '#5a2f1a', map: 2048 });
     this.cafe = new Cafe(s, this.L, A, B); this.P = new Potje(n, n <= 4 ? 6 : n <= 7 ? 5 : n <= 9 ? 4 : 3); this.P.beurt = Math.floor(Math.random() * n);
     // plekken aan de lange achterkant en de zijkanten; de voorkant blijft vrij voor het zicht
     const ax = A + 0.72, bz = B + 0.78, max = [0, 0, 34, 52, 68, 82, 94, 102, 109, 115, 120, 124, 127][n] * P / 180, pt = [], op = (q) => [Math.sin(q) * ax, -Math.cos(q) * bz]; let l = 0; for (let i = 0; i <= 240; i++) { const q = -max + 2 * max * i / 240, k = op(q); if (i) l += Math.hypot(k[0] - pt[i - 1].x, k[1] - pt[i - 1].z); pt.push({ q, x: k[0], z: k[1], l }); }

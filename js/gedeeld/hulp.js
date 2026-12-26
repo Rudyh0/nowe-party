@@ -63,18 +63,27 @@ attribute float stof_; varying vec3 vOP_, vON_; varying float vWY_, vSt_;`).repl
  vOP_ = o_.xyz * length(modelMatrix[0].xyz); vON_ = n_; vWY_ = (modelMatrix * o_).y; vSt_ = stof_; }`);
   // Per stofsoort: x = sterkte van het reliëf, y = kleurvlekjes, z = maat van de korrel, w = ruwheid (0 = die van het materiaal)
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vOP_, vON_; varying float vWY_, vSt_; uniform sampler2D ruis_; uniform float reli_; uniform vec3 rand_K, nevelK_, nevel_; float korrel_ = 0.0;
-vec4 soort_(float s) { return s < 0.5 ? vec4(0.42, 0.62, 1.0, 0.0) : s < 1.5 ? vec4(0.1, 0.12, 1.3, 0.5) : s < 2.5 ? vec4(1.0, 0.95, 1.0, 0.5) : s < 3.5 ? vec4(0.6, 0.16, 2.6, 0.9) : s < 4.5 ? vec4(1.9, 0.9, 2.2, 1.0) : s < 5.5 ? vec4(0.3, 1.5, 1.0, 0.0) : vec4(0.0, 0.0, 1.0, 0.0); }`)
+varying vec3 vOP_, vON_; varying float vWY_, vSt_; uniform sampler2D ruis_; uniform float reli_; uniform vec3 rand_K, nevelK_, nevel_; float korrel_ = 0.0, bult_ = 0.0, sneeuw_ = 0.0;
+vec4 soort_(float s) { return s < 0.5 ? vec4(0.42, 0.62, 1.0, 0.0) : s < 1.5 ? vec4(0.1, 0.12, 1.3, 0.5) : s < 2.5 ? vec4(1.0, 0.95, 1.0, 0.5) : s < 3.5 ? vec4(0.6, 0.16, 2.6, 0.9) : s < 4.5 ? vec4(1.9, 0.9, 2.2, 1.0) : s < 5.5 ? vec4(0.3, 1.5, 1.0, 0.0) : s < 6.5 ? vec4(0.0, 0.0, 1.0, 0.0) : s < 7.5 ? vec4(1.5, 0.12, 1.15, 0.86) : s < 8.5 ? vec4(2.4, 1.0, 2.2, 0.95) : s < 9.5 ? vec4(1.2, 0.8, 1.9, 0.95) : s < 10.5 ? vec4(1.3, 1.1, 3.4, 0.88) : vec4(3.0, 1.2, 2.3, 0.80); }`)
     .replace('#include <color_fragment>', `#include <color_fragment>
-vec4 stf_ = soort_(vSt_); float haar_ = step(1.5, vSt_) * step(vSt_, 2.5), hout_ = step(4.5, vSt_) * step(vSt_, 5.5);
+vec4 stf_ = soort_(vSt_); sneeuw_ = step(6.5, vSt_) * step(vSt_, 7.5); float haar_ = step(1.5, vSt_) * step(vSt_, 2.5), hout_ = step(4.5, vSt_) * step(vSt_, 5.5);
 if (reli_ > 0.01) { vec3 b_ = abs(vON_); b_ *= b_; b_ *= b_; b_ /= max(b_.x + b_.y + b_.z, 1e-4); vec3 p_ = vOP_ * 0.62 * stf_.z; vec2 lok_ = haar_ > 0.5 ? vec2(atan(abs(vOP_.x), vOP_.z) * 0.95, vOP_.y * 0.7) : vec2(p_.y * 1.6 + p_.z * 1.6, p_.x * 0.12); b_ = mix(b_, vec3(1.0, 0.0, 0.0), max(haar_, hout_)); vec3 r_ = texture2D(ruis_, mix(p_.zy, lok_, max(haar_, hout_))).rgb * b_.x + texture2D(ruis_, p_.xz).rgb * b_.y + texture2D(ruis_, p_.xy).rgb * b_.z; r_ = mix(r_, r_.bbb, max(haar_, hout_)); float g_ = texture2D(ruis_, (p_.xz + p_.y * 0.37) * 0.17).g;
- korrel_ = r_.r - 0.5; diffuseColor.rgb *= 1.0 + reli_ * stf_.y * (korrel_ * 0.07 * (1.0 + 3.0 * max(haar_, hout_)) + (r_.g - 0.5) * 0.13 + (g_ - 0.5) * 0.24); }`)
+ korrel_ = r_.r - 0.5; bult_ = ((g_ - 0.5) * 1.4 + (r_.g - 0.5) * 0.5) * sneeuw_;
+ if (vSt_ > 7.5) { vec2 q_ = abs(vON_.y) > 0.5 ? vOP_.xz : vOP_.xy; float ver_ = clamp(1.0 - length(vViewPosition) / 60.0, 0.0, 1.0);
+  if (vSt_ < 8.5) { vec2 s_ = vec2(texture2D(ruis_, vec2(q_.x * 1.9 + q_.y * 0.5, q_.y * 0.22 - q_.x * 0.06)).r, texture2D(ruis_, vec2(q_.x * 1.6 - q_.y * 0.7, q_.y * 0.25 + q_.x * 0.09) + 0.37).r); float spriet_ = max(s_.x, s_.y) - 0.52; korrel_ = spriet_ * 1.7 * (0.35 + 0.65 * ver_); diffuseColor.rgb *= 1.0 + spriet_ * 1.5 * (0.4 + 0.6 * ver_); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.35, 1.18, 0.6), smoothstep(0.5, 0.85, g_) * 0.35); }
+  else if (vSt_ < 9.5) { float k_ = texture2D(ruis_, q_ * 0.045).g, rib_ = sin((q_.y + q_.x * 0.25) * 3.4 + k_ * 16.0); bult_ = (rib_ * 0.5 + 0.5) * smoothstep(0.35, 0.62, texture2D(ruis_, q_ * 0.021 + 0.3).g) * 0.35; diffuseColor.rgb *= 0.95 + bult_ * 0.35 + korrel_ * 0.16; }
+  else if (vSt_ > 10.5) { korrel_ *= 1.5; diffuseColor.rgb *= 1.0 + korrel_ * (1.1 + 0.4 * ver_); }
+  else { float v_ = texture2D(ruis_, q_ * 0.05).g, z_ = texture2D(ruis_, q_ * 1.7).r; diffuseColor.rgb *= 0.90 + 0.34 * smoothstep(0.56, 0.72, z_) - 0.10 * smoothstep(0.5, 0.36, z_) + (v_ - 0.5) * 0.55 - 0.22 * smoothstep(0.60, 0.66, texture2D(ruis_, q_ * 0.031 + 0.7).g); } }
+ diffuseColor.rgb *= 1.0 + reli_ * stf_.y * (korrel_ * 0.07 * (1.0 + 3.0 * max(haar_, hout_)) + (r_.g - 0.5) * 0.13 + (g_ - 0.5) * 0.24); }`)
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 if (stf_.w > 0.0) roughnessFactor = max(stf_.w, 0.0); roughnessFactor = clamp(roughnessFactor * (1.0 + korrel_ * 0.5 * reli_ * min(1.0, stf_.y)), 0.03, 1.0);`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-if (reli_ > 0.01) { float h_ = korrel_ * 0.006 * reli_ * stf_.x * min(1.0, roughnessFactor * 1.4) * (1.0 - 0.88 * metalness) / stf_.z; vec3 x_ = dFdx(-vViewPosition), y_ = dFdy(-vViewPosition), a_ = cross(y_, normal), c_ = cross(normal, x_); float d_ = dot(x_, a_) * faceDirection; vec3 q_ = sign(d_) * (dFdx(h_) * a_ + dFdy(h_) * c_); normal = normalize(abs(d_) * normal - q_); }`)
+if (reli_ > 0.01) { float h_ = (korrel_ + bult_ * 14.0) * 0.006 * reli_ * stf_.x * min(1.0, roughnessFactor * 1.4) * (1.0 - 0.88 * metalness) / stf_.z; vec3 x_ = dFdx(-vViewPosition), y_ = dFdy(-vViewPosition), a_ = cross(y_, normal), c_ = cross(normal, x_); float d_ = dot(x_, a_) * faceDirection; vec3 q_ = sign(d_) * (dFdx(h_) * a_ + dFdy(h_) * c_); normal = normalize(abs(d_) * normal - q_); }`)
     .replace('#include <opaque_fragment>', `{ vec3 op_ = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); float nv_ = saturate(dot(normal, normalize(vViewPosition))), rand_ = pow(1.0 - nv_, 2.6) * (1.0 - smoothstep(0.7, 0.98, dot(normal, op_))), huid_ = step(0.5, vSt_) * step(vSt_, 1.5), pluis_ = step(2.5, vSt_) * step(vSt_, 4.5);
- outgoingLight += (diffuseColor.rgb * 0.7 + rand_K * 0.35) * rand_ * 0.42 * (1.0 - huid_ * 0.45); outgoingLight += diffuseColor.rgb * vec3(0.30, 0.06, 0.02) * huid_ * pow(1.0 - nv_, 1.6) * 0.8; outgoingLight += diffuseColor.rgb * pluis_ * pow(1.0 - nv_, 3.0) * 0.16; }
+
+ // Sneeuw laat licht door: schaduwen worden helder blauw in plaats van grijs, en in de zon glinsteren losse korrels.
+ if (sneeuw_ > 0.5) { float l_ = dot(outgoingLight, vec3(0.3, 0.55, 0.15)); outgoingLight += diffuseColor.rgb * vec3(0.13, 0.20, 0.34) * (1.0 - smoothstep(0.25, 0.95, l_)); vec3 w_ = fwidth(vOP_); float m_ = exp2(ceil(log2(max(w_.x, max(w_.y, w_.z)) * 0.8 + 1e-5))); vec3 g_ = floor(vOP_ / m_); float s_ = fract(sin(dot(g_, vec3(12.9898, 78.233, 37.719))) * 43758.5453), t_ = fract(s_ * 91.7 + dot(normalize(vViewPosition), vec3(4.1, 6.3, 3.7)) + dot(g_, vec3(0.13, 0.31, 0.27))); outgoingLight += vec3(0.95, 1.0, 1.1) * step(0.985, s_) * smoothstep(0.80, 1.0, t_) * smoothstep(0.35, 0.8, l_) * 0.9 * step(m_, 0.09); }
+ outgoingLight += (diffuseColor.rgb * 0.7 + rand_K * 0.35) * rand_ * 0.42 * (1.0 - huid_ * 0.45) * (1.0 - sneeuw_ * 0.6); outgoingLight += diffuseColor.rgb * vec3(0.30, 0.06, 0.02) * huid_ * pow(1.0 - nv_, 1.6) * 0.8; outgoingLight += diffuseColor.rgb * pluis_ * pow(1.0 - nv_, 3.0) * 0.16; }
 #include <opaque_fragment>`)
     .replace('#include <fog_fragment>', `#include <fog_fragment>
 gl_FragColor.rgb = mix(gl_FragColor.rgb, nevelK_, nevel_.z * smoothstep(nevel_.x, nevel_.y, vWY_));`);
@@ -83,7 +92,10 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, nevelK_, nevel_.z * smoothstep(nevel_.x
 // ---------------------------------------------------------------- materialen (gedeeld)
 
 // Stofsoorten: hetzelfde materiaal, maar huid is glad en warm, haar heeft lokken, stof een fijn weefsel en bont is pluizig.
-export const STOF = { gewoon: 0, huid: 1, haar: 2, stof: 3, bont: 4, hout: 5, glad: 6 };
+export const STOF = { gewoon: 0, huid: 1, haar: 2, stof: 3, bont: 4, hout: 5, glad: 6, sneeuw: 7, gras: 8, zand: 9, asfalt: 10, blad: 11 };
+// Een los vlak (grond, dak, piste) de structuur van een stofsoort geven.
+export const alsGrond = (m, soort) => { const g = m.geometry; g.setAttribute('stof_', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(STOF[soort]), 1)); return m; };
+export const alsSneeuw = (m) => alsGrond(m, 'sneeuw');
 
 export const MAT = {
   mat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0 }),
@@ -148,7 +160,7 @@ export class Bouwer {
   laag_(naam) { return this.lagen[naam] || (this.lagen[naam] = { pos: [], nor: [], kle: [], stof: [], idx: [], n: 0 }); }
   voeg(g, k, o = {}) {
     const laagNaam = o.laag || 'mat';
-    const l = this.laag_(laagNaam), st = o.stof === undefined ? this.stof || 0 : STOF[o.stof] || 0;
+    const l = this.laag_(laagNaam), st = o.stof === undefined ? this.stof || (k === KLEUR.sneeuw ? STOF.sneeuw : 0) : STOF[o.stof] || 0;
     const m = _m2.multiplyMatrices(this.stapel[this.stapel.length - 1], this.matrix(o));
     _n3.getNormalMatrix(m);
     const om = m.determinant() < 0;
@@ -211,7 +223,7 @@ export class Bouwer {
   // Vormen die in elkaar overlopen: s kent dezelfde vormen als deze Bouwer. zacht: hoe ruim de overgang is, cel: hoe fijn het net.
   // Zet bij een vorm hol: 1 om iets uit te snijden, of stil: 1 als hij er al staat en je alleen de overgang wilt.
   smelt(o, fn) {
-    const S = new Smelter(); fn(S); if (!S.l.length) return this; const f = DETAIL.grof ? 1.7 : 1, g = smelt(S.l, { zacht: o.zacht, cel: (o.cel ?? 0.03) * f, rand: o.rand }), l = this.laag_(o.laag || 'mat'), m = _m2.multiplyMatrices(this.stapel[this.stapel.length - 1], this.matrix(o)), st = STOF[o.stof] || this.stof || 0, vol = S.l.filter((d) => !d.hol && !d.weg); _n3.getNormalMatrix(m); if (st) l.heeftStof = true; const om = m.determinant() < 0;
+    const S = new Smelter(); fn(S); if (!S.l.length) return this; const f = DETAIL.grof ? 1.7 : 1, g = smelt(S.l, { zacht: o.zacht, cel: (o.cel ?? 0.03) * f, rand: o.rand }), l = this.laag_(o.laag || 'mat'), m = _m2.multiplyMatrices(this.stapel[this.stapel.length - 1], this.matrix(o)), vol = S.l.filter((d) => !d.hol && !d.weg), st = STOF[o.stof] || this.stof || (vol.length && vol.every((d) => d.k === kleur(KLEUR.sneeuw)) ? STOF.sneeuw : 0); _n3.getNormalMatrix(m); if (st) l.heeftStof = true; const om = m.determinant() < 0;
     for (let i = 0; i < g.n; i++) { _v.set(g.pos[i * 3], g.pos[i * 3 + 1], g.pos[i * 3 + 2]); let r = 0, gr = 0, bl = 0; for (let q = 0; q < 3; q++) { const w = g.hoe[i * 3 + q]; if (!w) continue; const d = vol[g.wie[i * 3 + q]], c = d.k; let R = c.r, G = c.g, B = c.b; if (d.onder) { const t = klem((_v.y - d.mn.y) / (d.mx.y - d.mn.y || 1), 0, 1); R = meng(d.onder.r, R, t); G = meng(d.onder.g, G, t); B = meng(d.onder.b, B, t); } r += R * w; gr += G * w; bl += B * w; } _v.applyMatrix4(m); const v = o.vervorm; if (v) v(_v); l.pos.push(_v.x, _v.y, _v.z); _v.set(g.nor[i * 3], g.nor[i * 3 + 1], g.nor[i * 3 + 2]).applyMatrix3(_n3).normalize(); l.nor.push(_v.x, _v.y, _v.z); l.kle.push(r, gr, bl); l.stof.push(st); }
     for (let i = 0; i < g.idx.length; i += 3) { const a = l.n + g.idx[i], b = l.n + g.idx[i + 1], c = l.n + g.idx[i + 2]; if (om) l.idx.push(a, c, b); else l.idx.push(a, b, c); } l.n += g.n; return this;
   }
@@ -565,18 +577,79 @@ export class Lampjes {
 
 // ---------------------------------------------------------------- losse decorstukken die op meer plekken terugkomen
 
+// Eén krans takken (straal 1, hoogte 1): de punten steken uit en hangen een beetje door. Met een eigen net voor de hoopjes sneeuw die erop liggen.
+const takken = () => (DETAIL.grof ? 9 : 11);
+const net = (pos, idx) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; };
+function takkrans(v, sneeuw) {
+  return geo(`tak${DETAIL.grof ? 1 : 0},${v},${sneeuw ? 1 : 0}`, () => {
+    const B = takken(), r = zaadje(v * 31 + 5), lang = Array.from({ length: B }, () => 0.94 + r() * 0.14), hang = Array.from({ length: B }, () => 0.07 + r() * 0.09), pos = [], idx = [];
+    const punt = (a, q, op = 0) => { const k = a / TAU * B, i = ((Math.round(k) % B) + B) % B, u = Math.abs(k - Math.round(k)) * 2, top = 1 - u ** 1.6, R = q * meng(0.76, lang[i], top * q ** 0.7) * (1 + op * 0.5), y = (1 - q) * (1 - 0.16 * Math.sin(q * Math.PI)) - hang[i] * top * q * q * 1.6 + 0.07 * top * Math.sin(q * Math.PI) + op; return [Math.sin(a) * R, y, Math.cos(a) * R]; };
+    if (sneeuw) {   // ronde plakken: dik in het midden, de rand verdwijnt net in de tak
+      for (let i = 0; i < B; i++) { if (r() < 0.16) continue; const br = 0.30 + r() * 0.13, mid = 0.74 + r() * 0.08, l = 0.13 + r() * 0.09, scheef = (r() - 0.5) * 0.2, N = DETAIL.grof ? 8 : 13, n0 = pos.length / 3; pos.push(...punt((i + scheef) / B * TAU, mid, 0.075)); for (const [q, op] of [[0.62, 0.062], [1, -0.02]]) for (let e = 0; e < N; e++) { const w = e / N * TAU, z = q * (1 + (op < 0 ? 0.13 * Math.sin(w * 3 + i * 2) : 0)); pos.push(...punt((i + scheef + Math.sin(w) * br * z) / B * TAU, Math.min(1, mid + Math.cos(w) * l * z), op)); }
+        for (let e = 0; e < N; e++) { const f = (e + 1) % N, a = n0 + 1; idx.push(n0, a + e, a + f, a + e, a + N + e, a + N + f, a + e, a + N + f, a + f); } } } else {
+      const N = B * 4, rij = DETAIL.grof ? [0.02, 0.45, 0.8, 1] : [0.02, 0.3, 0.58, 0.82, 1]; for (const q of rij) for (let i = 0; i <= N; i++) pos.push(...punt(i / N * TAU, q)); for (let i = 0; i <= N; i++) { const p = punt(i / N * TAU, 0.42); pos.push(p[0], 0.13, p[2]); }
+      for (let j = 0; j < rij.length; j++) for (let i = 0; i < N; i++) { const p = j * (N + 1) + i, q = p + N + 1; idx.push(p, q, p + 1, p + 1, q, q + 1); } }
+    return net(pos, idx);
+  });
+}
+// Een echte voetbal: twaalf zwarte vijfhoeken en twintig witte zeshoeken met naden ertussen, op één gladde bol.
+let _voetbal = null;
+export function voetbal(R, k = '#fbf7ee', k2 = '#1c1b22') {
+  if (!_voetbal) {
+    const G = (1 + Math.sqrt(5)) / 2, top = []; for (const a of [-1, 1]) for (const c of [-G, G]) top.push([0, a, c], [a, c, 0], [c, 0, a]); const n5 = top.map((p) => { const l = Math.hypot(...p); return p.map((q) => q / l); }), n6 = [];
+    for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) for (let e = j + 1; e < 12; e++) { const d = (a, c) => n5[a][0] * n5[c][0] + n5[a][1] * n5[c][1] + n5[a][2] * n5[c][2]; if (d(i, j) > 0.4 && d(j, e) > 0.4 && d(i, e) > 0.4) { const p = [0, 1, 2].map((q) => n5[i][q] + n5[j][q] + n5[e][q]), l = Math.hypot(...p); n6.push(p.map((q) => q / l)); } }
+    const vl = [...n5.map((p) => p.map((q) => q / 2.327)), ...n6.map((p) => p.map((q) => q / 2.267))], B = 512, H = 256, A = new THREE.Color(k), Z = new THREE.Color(k2), hex = (c) => { const t = c.getHexString(); return [0, 2, 4].map((q) => parseInt(t.slice(q, q + 2), 16)); }, wit = hex(A), zw = hex(Z);
+    const c1 = document.createElement('canvas'), c2 = document.createElement('canvas'); c1.width = c2.width = B; c1.height = c2.height = H; const x1 = c1.getContext('2d'), x2 = c2.getContext('2d'), d1 = x1.createImageData(B, H), d2 = x2.createImageData(B, H);
+    for (let y = 0; y < H; y++) { const th = (y + 0.5) / H * Math.PI, s = Math.sin(th), cy = Math.cos(th); for (let x = 0; x < B; x++) { const ph = (x + 0.5) / B * TAU, dx = -Math.cos(ph) * s, dz = Math.sin(ph) * s; let b1 = -9, b2 = -9, w = 0; for (let i = 0; i < 32; i++) { const n = vl[i], q = dx * n[0] + cy * n[1] + dz * n[2]; if (q > b1) { b2 = b1; b1 = q; w = i; } else if (q > b2) b2 = q; } const naad = Math.max(0, 1 - (b1 - b2) / 0.011), bol = Math.min(1, (b1 - b2) / 0.05), kl = w < 12 ? zw : wit, o = (y * B + x) * 4, f = 1 - naad * (w < 12 ? 0.3 : 0.62); d1.data[o] = kl[0] * f; d1.data[o + 1] = kl[1] * f; d1.data[o + 2] = kl[2] * f; d2.data[o] = d2.data[o + 1] = d2.data[o + 2] = 90 + 165 * Math.sqrt(bol); d1.data[o + 3] = d2.data[o + 3] = 255; } }
+    x1.putImageData(d1, 0, 0); x2.putImageData(d2, 0, 0); const t1 = new THREE.CanvasTexture(c1), t2 = new THREE.CanvasTexture(c2); t1.colorSpace = THREE.SRGBColorSpace; t1.anisotropy = 4; _voetbal = new THREE.MeshStandardMaterial({ map: t1, bumpMap: t2, bumpScale: 1.4, roughness: 0.38, metalness: 0 }); _voetbal.userData.gedeeld = t1.userData.gedeeld = t2.userData.gedeeld = true;
+  }
+  const m = new THREE.Mesh(new THREE.SphereGeometry(R, 40, 28), _voetbal); m.castShadow = m.receiveShadow = true; return m;
+}
+// Een palm uit één geheel: een licht gebogen stam met ringen en bladeren met losse vingers die doorhangen. top: hoe ver de stam opzij buigt.
+// Het blad ligt langs +x en is 1 lang; met sneeuw is het alleen het randje wit op de nerf.
+function palmblad(v, sneeuw) {
+  return geo(`palm${DETAIL.grof ? 1 : 0},${v},${sneeuw ? 1 : 0}`, () => {
+    const r = zaadje(v * 13 + 7), hang = 0.42 + r() * 0.26, pos = [], idx = [], rib = (t) => [t * (1 - 0.2 * t * t), 0.62 * t * (1 - t) - hang * t * t * t * 0.9 + 0.02, 0];
+    if (sneeuw) { const N = 7; for (let i = 0; i <= N; i++) { const t = 0.1 + i / N * 0.6, p = rib(t), w = 0.075 * Math.sin((0.12 + i / N * 0.86) * Math.PI); pos.push(p[0], p[1] - 0.012, -w, p[0], p[1] + 0.034, 0, p[0], p[1] - 0.012, w); if (i < N) for (const e of [0, 1]) { const a = i * 3 + e; idx.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); } } return net(pos, idx); }
+    const N = DETAIL.grof ? 9 : 14, vel = (p) => { const n0 = pos.length / 3; for (const q of p) pos.push(...q); return n0; };
+    for (const k of [-1, 1]) for (let i = 0; i < N; i++) {   // vingers: smal bij de steel, breed in het midden, naar voren gericht en omlaag geknikt
+      const t = 0.1 + i / N * 0.88, t2 = Math.min(1, t + 1.05 / N), a = rib(t), c = rib(t2), l = (0.34 * Math.sin(Math.min(1, t * 1.15 + 0.12) * Math.PI) + 0.07) * (0.9 + r() * 0.2), m = rib(Math.min(1, t + 0.55 / N)), val = 0.3 + r() * 0.2;
+      const h = [m[0] + l * 0.32, m[1] - l * 0.14 + 0.012, k * l * 0.6], p = [m[0] + l * 0.62, m[1] - l * val - 0.02, k * l]; for (const om of [0, 1]) { const n = vel([a, c, h, p]); if ((k > 0) === !om) idx.push(n, n + 2, n + 1, n, n + 3, n + 2, n + 2, n + 3, n + 1); else idx.push(n, n + 1, n + 2, n, n + 2, n + 3, n + 2, n + 1, n + 3); } }
+    const M = 8; for (let i = 0; i <= M; i++) { const t = i / M, p = rib(t), w = 0.026 * (1 - t * 0.8); pos.push(p[0], p[1] - w, -w, p[0], p[1] + w, 0, p[0], p[1] - w, w); if (i < M) { const n = pos.length / 3 - 3; for (const [e, f] of [[0, 1], [1, 2], [2, 0]]) idx.push(n + e, n + f, n + e + 3, n + f, n + f + 3, n + e + 3); } }
+    return net(pos, idx);
+  });
+}
+export function palmen(b, x, y, z, h, o = {}) {
+  const { zaad = 0, sneeuw = false, k = '#2c8f45', bocht = 0.5, maat = 1 } = o, N = Math.max(7, Math.round(h * 2.6)), Z = 10, buig = (f) => Math.sin(f * 1.3) * bocht, pos = [], idx = [];
+  for (let i = 0; i < N; i++) for (const [e, dik] of [[0, 0.9], [0.86, 1.13], [0.97, 0.98]]) { const f = (i + e) / N, R = (0.17 - f * 0.065 + (f < 0.12 ? (0.12 - f) * 0.7 : 0)) * dik * maat; for (let j = 0; j <= Z; j++) { const a = j / Z * TAU; pos.push(buig(f) + Math.cos(a) * R, f * h, Math.sin(a) * R); } }
+  const rij = N * 3; for (let i = 0; i < rij - 1; i++) for (let j = 0; j < Z; j++) { const p = i * (Z + 1) + j, q = p + Z + 1; idx.push(p, q, p + 1, p + 1, q, q + 1); }
+  b.groep({ x, y, z, ry: o.ry || 0 }, (g) => {
+    g.voeg(net(pos, idx), '#a07a50', { onder: '#7c5a3a', stof: 'hout' }); const tx = buig(1);
+    for (let i = 0; i < 13; i++) { const hoog = i < 5, a = i * 2.39996 + zaad, L = (hoog ? 1.5 : 1.85) * maat * (0.92 + (i * 7 % 5) * 0.04), w = { x: tx, y: h - 0.03, z: 0, ry: a, rz: hoog ? 0.55 : i < 9 ? 0.18 : -0.22, s: L }; g.groep(w, (q) => { q.voeg(palmblad(i % 4, false), tint(k, (i % 3 - 1) * 0.1), { stof: 'blad', onder: tint(k, -0.3) }); if (sneeuw && i < 9) q.voeg(palmblad(i % 4, true), KLEUR.sneeuw, { y: 0.02 }); }); }
+    for (let i = 0; i < 4; i++) g.bol(0.1 * maat, i % 2 ? '#7a4a24' : '#8f6a2e', { x: tx + Math.cos(i * 1.7 + zaad) * 0.15 * maat, y: h - 0.13, z: Math.sin(i * 1.7 + zaad) * 0.15 * maat }); g.bol(0.13 * maat, '#6e7f3a', { x: tx, y: h, sy: 1.3 });
+  });
+}
+// Een bladerkruin met bobbels (straal 1), en de laag sneeuw die er bovenop ligt.
+export function kruin(b, k, o = {}, v = 0) {
+  const vorm = (sneeuw) => geo(`kru${DETAIL.grof ? 1 : 0},${v % 4},${sneeuw ? 1 : 0}`, () => {
+    const r = zaadje(v % 4 * 17 + 3), bult = Array.from({ length: 30 }, (_, i) => { const y = 1 - 2 * (i + 0.5) / 30, q = Math.sqrt(1 - y * y), a = i * 2.39996 + r() * 0.5; return [Math.cos(a) * q, y, Math.sin(a) * q, 0.8 + r() * 0.4]; }), N = DETAIL.grof ? 18 : 26, M = sneeuw ? (DETAIL.grof ? 5 : 7) : DETAIL.grof ? 12 : 17, pos = [], idx = [], golf = [r() * 6, r() * 6];
+    for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) { const a = i / N * TAU, tot = sneeuw ? 1.0 + 0.16 * Math.sin(a * 3 + golf[0]) + 0.12 * Math.sin(a * 5 + golf[1]) : Math.PI, e = j / M * tot, d = [Math.sin(e) * Math.cos(a), Math.cos(e), Math.sin(e) * Math.sin(a)]; let h = 0; for (const c of bult) { const p = d[0] * c[0] + d[1] * c[1] + d[2] * c[2]; if (p > 0.88) h = Math.max(h, Math.sqrt((p - 0.88) / 0.12) * c[3]); } const R = 0.90 + 0.13 * h * (sneeuw ? 0.6 : 1) + (sneeuw ? (j === M ? -0.04 : 0.085 * Math.sin(Math.min(1, (M - j) / 2.2) * Math.PI / 2) + 0.02) : 0); pos.push(d[0] * R, d[1] * R, d[2] * R); }
+    for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const p = j * (N + 1) + i, q = p + N + 1; idx.push(p, p + 1, q, p + 1, q + 1, q); } return net(pos, idx);
+  });
+  const s = o.r ?? 1, w = { ...o, sx: (o.sx ?? 1) * s, sy: (o.sy ?? 1) * s, sz: (o.sz ?? 1) * s, s: 1, ry: (o.ry ?? 0) + v * 1.3 }; delete w.r; b.voeg(vorm(false), k, { ...w, onder: tint(k, -0.35), stof: 'blad' }); if (o.sneeuw !== false) b.voeg(vorm(true), KLEUR.sneeuw, w);
+}
 export function kerstboom(b, h = 3, o = {}, lampen = null, zaad = 1) {
   const r = zaadje(zaad * 97 + 13), x = o.x || 0, y = o.y || 0, z = o.z || 0;
   const g1 = o.kleur || '#1b7a48', g2 = tint(g1, -0.35);
   b.cil(h * 0.045, h * 0.06, h * 0.2, KLEUR.houtDonker, { x, y: y + h * 0.1, z });
-  const lagen = 4;
+  const lagen = h > 2.2 ? 5 : 4;
   for (let i = 0; i < lagen; i++) {
-    const f = i / lagen, br = h * 0.36 * (1 - f * 0.78), hh = h * 0.36;
-    b.kegel(br, hh, g1, { x, y: y + h * (0.16 + f * 0.72) + hh / 2, z, onder: g2, seg: 12, ry: i });
-    if (o.sneeuw !== false) b.kegel(br * 0.62, hh * 0.46, KLEUR.sneeuw, { x, y: y + h * (0.16 + f * 0.72) + hh * 0.78, z, seg: 10, ry: i + 0.4 });
+    const f = i / lagen, br = h * 0.36 * (o.smal || 1) * (1 - f * 0.80), hh = h * (lagen > 4 ? 0.32 : 0.36);
+    const B = takken(), v = (i + Math.abs(Math.round(zaad))) % 4, ry = i * 1.7 + (Math.abs(zaad) % 7) * 0.4, yv = y + h * (0.16 + f * 0.72), W = 1.1; b.voeg(takkrans(v), g2, { x, y: yv, z, ry, sx: br * W, sy: hh, sz: br * W, onder: g1, stof: 'blad' });
+    if (o.sneeuw !== false) b.voeg(takkrans(v, true), KLEUR.sneeuw, { x, y: yv, z, ry, sx: br * W, sy: hh, sz: br * W });
     if (lampen) {
-      const n = Math.max(5, Math.round(12 * (1 - f * 0.7)));
-      const rij = []; for (let j = 0; j < n; j++) { const a = (j + r() * 0.5) / n * TAU, p = new THREE.Vector3(x + Math.cos(a) * br * 0.96, y + h * (0.17 + f * 0.72) + r() * 0.05 * h, z + Math.sin(a) * br * 0.96); const c = j ? rij.at(-1) : null; if (c) { const e = Math.atan2(c.z - z, c.x - x); let d = a - e; if (d < 0) d += TAU; for (const q of [0.34, 0.67]) rij.push(new THREE.Vector3(x + Math.cos(e + d * q) * br * 0.99, c.y + (p.y - c.y) * q - 0.012 * h, z + Math.sin(e + d * q) * br * 0.99)); } rij.push(p); lampen.lamp(p.x, p.y, p.z, [KLEUR.goud, KLEUR.rood, '#4fc3ff', '#7dffa0', KLEUR.roze][j % 5], { soort: 'twinkel', snel: 1.5 + r() * 2, maat: 0.1 * h + 0.12, richt: [Math.cos(a) * 0.55, -1, Math.sin(a) * 0.55] }); } rij.push(rij[0]); lampen.snoer(rij, 0.004 * h);
+      const n = Math.min(B, Math.max(5, Math.round(12 * (1 - f * 0.7)))), k0 = Math.floor(r() * B);
+      const rij = []; for (let j = 0; j < n; j++) { const a = Math.PI / 2 - ry - (k0 - Math.round(j * B / n)) * TAU / B, p = new THREE.Vector3(x + Math.cos(a) * br * 1.09, yv - 0.035 * h + r() * 0.012 * h, z + Math.sin(a) * br * 1.09); const c = j ? rij.at(-1) : null; if (c) { const e = Math.atan2(c.z - z, c.x - x); let d = a - e; if (d < 0) d += TAU; for (const q of [0.34, 0.67]) rij.push(new THREE.Vector3(x + Math.cos(e + d * q) * br * 0.99, c.y + (p.y - c.y) * q - 0.012 * h, z + Math.sin(e + d * q) * br * 0.99)); } rij.push(p); lampen.lamp(p.x, p.y, p.z, [KLEUR.goud, KLEUR.rood, '#4fc3ff', '#7dffa0', KLEUR.roze][j % 5], { soort: 'twinkel', snel: 1.5 + r() * 2, maat: 0.1 * h + 0.12, richt: [Math.cos(a) * 0.55, -1, Math.sin(a) * 0.55] }); } rij.push(rij[0]); lampen.snoer(rij, 0.004 * h);
     }
   }
   const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, q = (i % 2 ? 0.45 : 1) * h * 0.09; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); }

@@ -48,10 +48,10 @@ export const DANS = {
 };
 
 const HOUDING = {
-  staan(p, t) { const a = S(t * 2.2); p.y = -0.008 + a * 0.008; p.aL = [0.04, 0, 0.17 + a * 0.02]; p.aR = [0.04, 0, -0.17 - a * 0.02]; p.eL = [-0.18, 0, 0]; p.eR = [-0.18, 0, 0]; p.hoofd = [0, S(t * 0.7) * 0.16, S(t * 0.9) * 0.03]; },
+  staan(p, t) { const a = S(t * 2.2); p.adem = a; p.aL = [0.04, 0, 0.17 + a * 0.02]; p.aR = [0.04, 0, -0.17 - a * 0.02]; p.eL = [-0.18, 0, 0]; p.eR = [-0.18, 0, 0]; p.hoofd = [0, S(t * 0.7) * 0.16, S(t * 0.9) * 0.03]; },
   lopen(p, t, z) { const v = klem(z.snelheid, 0.3, 2.2), f = z.stap, s = S(f), q = klem(v, 0.4, 1.3); p.y = Math.abs(C(f)) * 0.055 * q - 0.02; p.bL = [-s * 0.85 * q, 0, 0]; p.bR = [s * 0.85 * q, 0, 0]; p.kL = [Math.max(0, C(f)) * 1.0 * q + 0.1, 0, 0]; p.kR = [Math.max(0, -C(f)) * 1.0 * q + 0.1, 0, 0]; p.aL = [s * 0.85 * q, 0, 0.16]; p.aR = [-s * 0.85 * q, 0, -0.16]; p.eL = [-0.55 * q, 0, 0]; p.eR = [-0.55 * q, 0, 0]; p.romp = [0.09 * q, s * 0.1, 0]; p.hoofd = [-0.05, -s * 0.08, 0]; },
   spring(p) { p.aL = [-0.3, 0, 2.5]; p.aR = [-0.3, 0, -2.5]; p.bL = [-0.75, 0, 0]; p.kL = [1.2, 0, 0]; p.bR = [0.15, 0, 0]; p.kR = [0.55, 0, 0]; p.hoofd = [-0.3, 0, 0]; },
-  hurk(p) { p.y = -0.16; p.bL = [-0.95, 0, 0.1]; p.bR = [-0.95, 0, -0.1]; p.kL = [1.5, 0, 0]; p.kR = [1.5, 0, 0]; p.romp = [0.3, 0, 0]; p.aL = [0.7, 0, 0.2]; p.aR = [0.7, 0, -0.2]; p.hoofd = [-0.3, 0, 0]; },
+  hurk(p) { p.bL = [-0.95, 0, 0.1]; p.bR = [-0.95, 0, -0.1]; p.kL = [1.5, 0, 0]; p.kR = [1.5, 0, 0]; p.romp = [0.3, 0, 0]; p.aL = [0.7, 0, 0.2]; p.aR = [0.7, 0, -0.2]; p.hoofd = [-0.3, 0, 0]; },
   juich: DANS.juich,
   hang(p, t, z) { const k = z.zwaai || 0; p.aL = [-1.75, 0, -0.12]; p.aR = [-1.95, 0, 0.12]; p.eL = [-0.45, 0, -0.25]; p.eR = [-0.35, 0, 0.25]; p.bL = [k * 0.95 - 0.55, 0, 0.04]; p.bR = [k * 0.75 - 0.7, 0, -0.04]; p.kL = [0.3 + Math.max(0, k) * 0.7, 0, 0]; p.kR = [0.5 + Math.max(0, k) * 0.7, 0, 0]; p.romp = [k * 0.22, 0, 0]; p.hoofd = [-0.15 - k * 0.2, 0, 0]; },
   fladder(p, t, z) { const q = z.wapper ?? 0.3, s = S(t * (q > 0.5 ? 34 : 13)); p.aL = [-0.25, 0, 1.55 + s * (0.35 + q * 0.6)]; p.aR = [-0.25, 0, -1.55 - s * (0.35 + q * 0.6)]; p.bL = [0.35 + S(t * 9) * 0.25, 0, 0.14]; p.bR = [0.35 - S(t * 9) * 0.25, 0, -0.14]; p.kL = [0.35, 0, 0]; p.kR = [0.35, 0, 0]; p.hoofd = [-0.55, 0, 0]; p.hard = q > 0.5 ? 1 : 0; },
@@ -75,6 +75,8 @@ const HOUDING = {
   denk(p, t) { p.aR = [-0.95, 0, 0.35]; p.eR = [-1.95, 0, 0]; p.aL = [-0.55, 0, -0.25]; p.eL = [-1.35, 0, -0.5]; p.hoofd = [0.02, S(t * 0.8) * 0.12, 0.14]; },
 };
 
+// Houdingen waarin de voeten niet op de grond horen te staan, en hoe dik de zolen zijn vergeleken met een gymschoen.
+const LUCHT = new Set(['spring', 'hang', 'fladder', 'zweefski', 'lig', 'zit', 'kaart', 'stuur', 'fiets', 'roei']), ZOOL = { klompen: -0.0095, hakken: -0.0105, sloffen: -0.0125, cowboy: -0.0015, schaatsen: -0.0015, bloot: -0.0015 }, LIJF_Y = 0.52;
 const GEWRICHTEN = ['lijf', 'romp', 'hoofd', 'aL', 'aR', 'eL', 'eR', 'bL', 'bR', 'kL', 'kR'];
 
 // ---------------------------------------------------------------- het poppetje zelf
@@ -100,7 +102,7 @@ export class Poppetje {
     const G = (naam, ouder, x = 0, y = 0, z = 0) => { const n = new THREE.Group(); n.position.set(x, y, z); g[naam] = n; if (ouder) ouder.add(n); return n; };
 
     this.binnen = G('wortel', this.obj);
-    const lijf = G('lijf', g.wortel, 0, 0.52, 0);
+    const lijf = G('lijf', g.wortel, 0, LIJF_Y, 0); this.schoen = d.schoen;
     const romp = G('romp', lijf, 0, 0, 0);
 
     lijf.add(bouw((b) => heupen(b, br, d, top, tk)));
@@ -171,7 +173,7 @@ export class Poppetje {
     for (const n of GEWRICHTEN) { const d = p[n] || [0, 0, 0], h = nu[n]; h[0] += (d[0] - h[0]) * f; h[1] += (d[1] - h[1]) * f; h[2] += (d[2] - h[2]) * f; g[n].rotation.set(h[0], h[1], h[2]); }
     for (const n of ['x', 'y', 'z']) nu[n] += (p[n] - nu[n]) * f;
     if (p.ry) nu.ry = p.ry; else { nu.ry %= TAU; if (nu.ry > P) nu.ry -= TAU; nu.ry += -nu.ry * f; }
-    g.wortel.position.set(nu.x, nu.y, nu.z); const W = this.gewicht; if (this.lap) g.wortel.rotation.set(0, nu.ry, 0); else g.wortel.rotation.set(W.pitch * C(nu.ry) - W.roll * S(nu.ry), nu.ry, W.roll * C(nu.ry) + W.pitch * S(nu.ry), 'YXZ'); if (this.lap && !this.lap.na(dt)) this.sta(); if (this.vlek) { const l = this.lap?.fase === 'los'; this.vlek.position.x = l ? g.wortel.position.x + (this._vx || 0) : 0; this.vlek.position.z = l ? g.wortel.position.z + (this._vz || 0) : 0; }
+    const W = this.gewicht; this.adem = (this.adem || 0) + ((p.adem || 0) - (this.adem || 0)) * f; g.romp.scale.y = 1 + this.adem * 0.009; g.wortel.position.set(nu.x, nu.y + this.zetNeer(f), nu.z); if (this.lap) g.wortel.rotation.set(0, nu.ry, 0); else g.wortel.rotation.set(W.pitch * C(nu.ry) - W.roll * S(nu.ry), nu.ry, W.roll * C(nu.ry) + W.pitch * S(nu.ry), 'YXZ'); if (this.lap && !this.lap.na(dt)) this.sta(); if (this.vlek) { const l = this.lap?.fase === 'los'; this.vlek.position.x = l ? g.wortel.position.x + (this._vx || 0) : 0; this.vlek.position.z = l ? g.wortel.position.z + (this._vz || 0) : 0; }
     if (this.fiets) { this.fiets.visible = opFiets || !!this.emoteNu; this.fiets.position.x = opFiets ? 0 : -0.75; this.fiets.rotation.z = this.lap ? 1.35 : opFiets ? 0 : 0.18; this.fiets.update(dt, opFiets ? v : 0); if (this.o.geenFiets) this.fiets.visible = false; }
     // Staat hij in een drukke groep, dan gaat zijn huisdier of fiets even weg, zodat niets door elkaar steekt.
     this.krapF = (this.krapF || 0) + ((this.krap && !this.emoteNu ? 1 : 0) - (this.krapF || 0)) * (meteen ? 1 : 1 - Math.exp(-dt * 9)); const kr = this.krapF; if (kr > 0.01 || this._kr) { this._kr = kr > 0.01; if (this.vriendHouder) { this.vriendHouder.visible = kr < 0.95; this.vriendHouder.scale.setScalar((0.72 + 0.28 * Math.min(1, (this.o.ruimte ?? 2) / 1.7)) * Math.max(0.01, 1 - kr)); } if (this.fiets && !opFiets) this.fiets.visible = this.fiets.visible && kr < 0.6; }
@@ -185,6 +187,13 @@ export class Poppetje {
     if (staat !== this.gezichtStaat) { this.gezichtStaat = staat; tekenGezicht(this.gezichtDoek.getContext('2d'), 256, this.gezichtInfo, { dicht, praat: this.praatNiveau, stemming }); this.gezichtTex.needsUpdate = true; }
   }
 
+  // De voeten precies op de grond, in elke houding. We rekenen uit hoe laag de onderkant van de schoenen komt en schuiven het hele lijf daarnaar.
+  zetNeer(f) {
+    const nu = this.nu, W = this.gewicht, lap = this.lap && this.lap.fase !== 'op', dans = this.emoteNu || this.pose === 'juich', loopt = this.snelheid > 0.1, los = lap || LUCHT.has(this.pose) || (this.fiets?.visible && !this.o.geenFiets && !this.krap && !dans && this.pose === 'staan' && !this.lap);
+    this.vast = (this.vast ?? 1) + ((los ? 0 : 1) - (this.vast ?? 1)) * f; if (this.vast < 0.01) return 0; let laag = 9; const sp = lap ? 0 : S(W.pitch), sr = lap ? 0 : S(W.roll);
+    for (const k of [1, -1]) { const b = nu[k > 0 ? 'bL' : 'bR'], q = nu[k > 0 ? 'kL' : 'kR'], ck = C(q[0]), sk = S(q[0]), cx = C(b[0]), sx = S(b[0]), cz = C(b[2]); for (const z of [-0.075, 0.155]) { const y1 = (ck * -0.265 - sk * z - 0.215) * cz, z1 = sk * -0.265 + ck * z, y = cx * y1 - sx * z1, zz = sx * y1 + cx * z1; laag = Math.min(laag, y - zz * sp + k * 0.098 * sr); } }
+    const raw = LIJF_Y - 0.03 + laag + nu.y + (ZOOL[this.schoen] || 0) - 0.003; return this.vast * (raw < 0 ? -raw : dans ? 0 : loopt ? -raw * 0.6 : -raw);
+  }
   // Hoeveel plek is er naast dit poppetje? Bij weinig plek schuift een vriendje naar achteren en wordt hij iets kleiner.
   plekNaast(r) { this.o.ruimte = r; if (this.vriendHouder) { const R = Math.min(1, r / 1.7); this.vriendHouder.position.set(-0.68 * (0.35 + 0.65 * R), 0, R < 0.95 ? -0.42 : -0.05); this.vriendHouder.scale.setScalar(0.72 + 0.28 * R); } return this; }
   // Tijdelijk iets anders vasthouden (drankje, sneeuwbal). Zonder naam: het eigen object terug.

@@ -3,6 +3,7 @@ import { THREE, lampUniform, klem, meng, zacht, tussen, kies, kleur, textuur, do
 import { maakTekenaar, omgeving } from '../gedeeld/licht.js';
 import { Nabewerking } from './nabewerking.js';
 import { contactSchaduw } from './contact.js';
+import { eigenOmgeving } from './omgeving.js';
 
 // ---------------------------------------------------------------- klok: alles in het spel loopt op speltijd (te pauzeren en te versnellen)
 
@@ -103,16 +104,19 @@ export class Toneel {
     this.camera.position.copy(this.camPlek); if (this.schud > 0.001) { this._r += dt * 40; this.camera.position.x += Math.sin(this._r * 1.3) * this.schud; this.camera.position.y += Math.sin(this._r * 1.7 + 1) * this.schud * 0.7; this.schud *= Math.exp(-dt * 3.2); }
     this.camera.lookAt(this.kijk);
   }
-  weg() { this.scene.traverse((n) => { if (n.userData.doelen) for (const t of n.userData.doelen) t.dispose(); }); ruimOp(this.scene); }
+  weg() { this._omgeving?.dispose(); this.scene.traverse((n) => { if (n.userData.doelen) for (const t of n.userData.doelen) t.dispose(); }); ruimOp(this.scene); }
 }
 
 // ---------------------------------------------------------------- motor
 
+// resolutie, scherptediepte, spiegelingen, zuinig (zonder gloed, reliëf en omgevingsschaduw), zonder schaduwen
+const TREDEN = [[1, 1, 1], [1, 0, 1], [0.88, 0, 1], [0.88, 0, 0], [0.76, 0, 0], [0.76, 0, 0, 1], [0.64, 0, 0, 1], [0.52, 0, 0, 1], [0.52, 0, 0, 1, 1]];
+
 export class Motor {
   constructor(canvas) {
-    this.canvas = canvas; this.r = maakTekenaar(canvas); this.klok = new Klok(); this.toneel = null; this.snelheid = 1; this.tekenen = true; this.elk = [];
-    this.kwaliteit = 1; this.metingen = []; this.laatst = 0; this.env = omgeving(this.r);
-    this.maat(); addEventListener('resize', () => this.maat());
+    this.canvas = canvas; this.r = maakTekenaar(canvas, { antialias: false }); this.na = new Nabewerking(this.r); this.klok = new Klok(); this.toneel = null; this.snelheid = 1; this.tekenen = true; this.elk = [];
+    this.kwaliteit = 1; this.trede = 0; this.vaag = this.glim = true; this.zuinig = false; this.mis = []; this.goed = this.rondes = this.eerste = 0; this.metingen = []; this.laatst = 0; this.env = omgeving(this.r);
+    this.maat(); this.na.keur(); addEventListener('resize', () => this.maat());
     const lus = (t) => { requestAnimationFrame(lus); this.beeld(t); }; requestAnimationFrame(lus);
     document.addEventListener('visibilitychange', () => { this.laatst = 0; this.metingen.length = 0; });
   }
@@ -120,7 +124,7 @@ export class Motor {
     const w = Math.max(320, innerWidth), h = Math.max(180, innerHeight), max = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1920 * 1080 * 1.35 / (w * h)));
     this.b = w; this.h = h; this.pr = Math.max(0.45, max * this.kwaliteit); this.r.setPixelRatio(this.pr); this.r.setSize(w, h, false);
   }
-  zet(toneel) { this.toneel = toneel; if (toneel) this.gezien?.add(toneel); if (toneel && !toneel.scene.environment) { toneel.scene.environment = this.env; toneel.scene.environmentIntensity = toneel.omgevingSterk ?? 0.45; } if (toneel && toneel.contactVloer !== null && !toneel._contact) { toneel._contact = true; contactSchaduw(this.r, toneel.scene, toneel.contactVloer || [{ y: 0, vak: [-17, 17, -13, 13] }], toneel.contact); } }
+  zet(toneel) { this.toneel = toneel; if (toneel) this.gezien?.add(toneel); if (toneel && !toneel.scene.environment) { toneel.scene.environment = this.env; toneel.scene.environmentIntensity = toneel.omgevingSterk ?? 0.45; if (this.eigenLicht !== false && !this.zuinig) try { eigenOmgeving(this.r, toneel, toneel.omgevingSterk ?? 0.45); } catch (e) { console.warn(e); } } if (toneel && toneel.contactVloer !== null && !toneel._contact) { toneel._contact = true; contactSchaduw(this.r, toneel.scene, toneel.contactVloer || [{ y: 0, vak: [-17, 17, -13, 13] }], toneel.contact); } }
   beeld(t) {
     if (this.handmatig) return;
     const echt = this.laatst ? Math.min(0.25, (t - this.laatst) / 1000) : 0.016; this.laatst = t; this.meet(echt); 
@@ -131,26 +135,41 @@ export class Motor {
     let n = Math.max(1, Math.ceil(dt / 0.034)); if (n > 60) n = 60; const d = dt / n;
     for (let i = 0; i < n; i++) { this.klok.tik(d); if (this.klok.pauze) break; for (const f of this.elk) f(d); lampUniform.tijd.value += d; if (this.toneel) this.toneel.update(d); }
   }
-  teken() { const s = this.toneel; if (!s || !this.tekenen) return; const Z = this.zwaai, na = !!Z || (this.nabewerkt !== false && this.kwaliteit > 0.6); sfeer.merk_.value = na ? 1 : 0; this.kleed(s); const kop = Z && s.camera.quaternion.clone(); if (kop) s.camera.rotateX(Z.kijk); this.wereld(); if (kop) s.camera.quaternion.copy(kop); sfeer.merk_.value = 0; if (na) (this.na ??= new Nabewerking(this.r)).doe({ ...(s.teken ? { rand: 0 } : null), ...s.afwerking, zuinig: this.zuinig, zwaai: Z }); }
+  teken() { const s = this.toneel; if (!s || !this.tekenen) return; const Z = this.zwaai; sfeer.merk_.value = 1; this.kleed(s); this.vakken = []; this.doel = this.na.direct ? { recht: true, ...this.na.canvas() } : this.na.doel(); this.naarDoel(); const kop = Z && s.camera.quaternion.clone(); if (kop) s.camera.rotateX(Z.kijk); this.wereld(); if (kop) s.camera.quaternion.copy(kop); sfeer.merk_.value = 0; this.doel = null; if (this.na.direct) { this.r.setScissorTest(false); this.r.setViewport(0, 0, this.b, this.h); return; } this.na.doe({ ...(s.teken ? { rand: 0 } : null), scherpte: this.vaag ? this.scherpte(s) : null, spiegel: this.glim ? s.spiegel : null, spiegelVer: s.spiegelVer, ...s.afwerking, zuinig: this.zuinig || this.na.sober, zwaai: Z, vakken: this.vakken }); }
+  // Alles tekenen op het doek van de nabewerking, of in één vak daarvan (in beeldpunten, vanaf linksonder).
+  naarDoel(x = 0, y = 0, w = this.doel.width, h = this.doel.height, knip = false) { const d = this.doel; if (d.recht) { const p = this.r.getPixelRatio(), q = [x, y, w, h].map((v) => v / p); this.r.setRenderTarget(null); this.r.setViewport(...q); this.r.setScissor(...q); this.r.setScissorTest(knip); return; } d.viewport.set(x, y, w, h); d.scissor.set(x, y, w, h); d.scissorTest = knip; this.r.setRenderTarget(d); }
+  // Waar de achtergrond onscherp begint te worden: ruim achter het punt waar de camera naar kijkt. Alleen als het toneel dat wil (diepte: 1 = gewoon, lager = eerder).
+  scherpte(s) { if (!s.diepte || this.vakken.length !== 1) return null; const f = s.camera.position.distanceTo(s.kijk) * s.diepte; return [f * 1.55 + 2, f * 3.4 + 9]; }
   // De sfeer van dit toneel doorgeven aan alle materialen.
   kleed(s) { const q = s.sfeer || {}, f = s.scene.fog; if (s._hemel === undefined) { s._hemel = s.scene.children.find((c) => c.u?.mist) || null; if (s._hemel && f && !s.fogKleur) { f.far = Math.min(f.far, 74); f.near = Math.min(f.near, 32); } } if (s._hemel && f) { s._hemel.u.mist.value.copy(f.color); s._hemel.u.mistS.value = 1; } sfeer.rand_K.value.set(q.rand || '#9287b5'); if (q.nevel === 'mist') sfeer.nevelK_.value.copy(s.scene.fog.color).convertLinearToSRGB(); else sfeer.nevelK_.value.setStyle(q.nevel || '#000000', THREE.LinearSRGBColorSpace); sfeer.nevel_.value.set(...(q.nevelY || [-100, -101]), q.nevelSterk || 0); }
   wereld() {
-    const s = this.toneel, r = this.r; r.setScissorTest(false); r.setViewport(0, 0, this.b, this.h);
+    const s = this.toneel, r = this.r;
     if (this.kwaliteit < 1) { r.shadowMap.autoUpdate = false; if ((this.beurt = !this.beurt)) r.shadowMap.needsUpdate = true; }   // langzame computer: schaduwen om en om verversen
     lampUniform.schaal.value = this.h * this.pr / (2 * Math.tan(s.camera.fov * Math.PI / 360));
-    if (s.teken) { s.teken(r, this.b, this.h, this); return; }
-    const a = this.b / this.h; if (s.camera.aspect !== a) { s.camera.aspect = a; s.camera.updateProjectionMatrix(); } r.render(s.scene, s.camera);
+    if (s.teken) { r.clear(); s.teken(r, this.b, this.h, this); return; }
+    const a = this.b / this.h; this.voorvlak(s.camera, s.kijk); if (s.camera.aspect !== a) { s.camera.aspect = a; s.camera.updateProjectionMatrix(); } this.vakken.push({ cam: s.camera, x: 0, y: 0, w: 1, h: 1 }); r.render(s.scene, s.camera);
   }
+  // Hoe dichter het voorvlak bij de camera staat, hoe grover de dieptemeting ver weg: ramen, traptreden en takken in de verte vechten dan om voorrang en flikkeren.
+  // Daarom schuift het mee met de afstand tot het punt waar de camera naar kijkt.
+  voorvlak(c, kijk) { const n = kijk ? klem(c.position.distanceTo(kijk) * 0.026, 0.12, 1.8) : Math.max(c.near, 0.3); if (Math.abs(c.near - n) > c.near * 0.12) { c.near = n; c.updateProjectionMatrix(); } }
   // Eén vak van een gedeeld scherm (x, y vanaf linksboven, in schermpixels).
   tekenVak(scene, camera, x, y, w, h) {
-    const r = this.r; r.setViewport(x, this.h - y - h, w, h); r.setScissor(x, this.h - y - h, w, h); r.setScissorTest(true);
-    lampUniform.schaal.value = h * this.pr / (2 * Math.tan(camera.fov * Math.PI / 360)); const a = w / h; if (Math.abs(camera.aspect - a) > 0.001) { camera.aspect = a; camera.updateProjectionMatrix(); } r.render(scene, camera);
+    const r = this.r, p = this.doel.width / this.b, q = [x, this.h - y - h, w, h].map((v) => Math.round(v * p)); this.naarDoel(...q, true); this.vakken.push({ cam: camera, x: q[0] / this.doel.width, y: q[1] / this.doel.height, w: q[2] / this.doel.width, h: q[3] / this.doel.height });
+    lampUniform.schaal.value = h * this.pr / (2 * Math.tan(camera.fov * Math.PI / 360)); const a = w / h; this.voorvlak(camera); if (Math.abs(camera.aspect - a) > 0.001) { camera.aspect = a; camera.updateProjectionMatrix(); } r.render(scene, camera);
   }
-  meet(dt) {   // haalt deze computer het niet, dan gaan de schaduwen en de resolutie stapsgewijs omlaag
+  // Haalt deze computer het niet, dan gaat het beeld stap voor stap omlaag: eerst dingen die je nauwelijks mist. Gaat het daarna ruim goed, dan weer omhoog.
+  meet(dt) {
     if (document.hidden || this.vastKwaliteit) return; const m = this.metingen; m.push(dt); if (m.length < 90) return; const s = m.slice().sort((a, b) => a - b)[Math.floor(m.length * 0.6)]; m.length = 0;
-    // Eerst een tikje minder scherp, dan zonder gloed en reliëf, dan pas verder omlaag.
-    if (s > 0.026 && this.kwaliteit < 0.8 && !this.zuinig) { this.zuinig = true; sfeer.reli_.value = 0; } else if (s > 0.026 && this.kwaliteit > 0.5) { this.kwaliteit -= 0.12; this.maat(); }
-    if (s > 0.034 && this.kwaliteit < 0.8 && this.r.shadowMap.enabled) { this.r.shadowMap.enabled = false; this.toneel?.scene.traverse((n) => { if (n.material) [].concat(n.material).forEach((x) => { x.needsUpdate = true; }); }); }
+    const max = TREDEN.length - 1, n = this.trede; this.rondes++;
+    if (s > (n < 2 ? 0.0215 : n < max - 1 ? 0.026 : 0.034)) {
+      if (this.omhoog && this.rondes < 4) this.mis[n] = (this.mis[n] || 0) + 1; if (!this.eerste) this.eerste = s; this.goed = 0; this.omhoog = false;
+      if (n < max) this.naarTrede(n + 1); else if (s > this.eerste * 0.9) { this.naarTrede(2); this.vastKwaliteit = true; }   // niets hielp: dan ligt het niet aan het beeld (bijvoorbeeld een scherm van 30 Hz)
+    } else if (s < 0.0185 && n > 0) { if (++this.goed >= 8 && (this.mis[n - 1] || 0) < 2) { this.goed = 0; this.omhoog = true; this.naarTrede(n - 1); } } else this.goed = 0;
+  }
+  naarTrede(n) {
+    const [schaal, vaag, glim, zuinig, plat] = TREDEN[n]; this.trede = n; this.rondes = 0; this.vaag = !!vaag; this.glim = !!glim; this.zuinig = !!zuinig; sfeer.reli_.value = zuinig ? 0 : 1;
+    if (schaal !== this.kwaliteit) { this.kwaliteit = schaal; this.maat(); if (schaal === 1) this.r.shadowMap.autoUpdate = true; }
+    if (this.r.shadowMap.enabled === !!plat) { this.r.shadowMap.enabled = !plat; this.toneel?.scene.traverse((q) => { if (q.material) [].concat(q.material).forEach((x) => { x.needsUpdate = true; }); }); }
   }
 }
 
