@@ -1,0 +1,10 @@
+// Een figuur van losse onderdelen samenvoegen tot een paar meshes, één per materiaal. Handig als er veel van tegelijk in beeld zijn.
+import { THREE } from './basis.js';
+export function bakIn(bron, wortel = bron) {
+  bron.updateWorldMatrix(true, true); const inv = wortel.matrixWorld.clone().invert(), per = new Map(), m4 = new THREE.Matrix4(), n3 = new THREE.Matrix3(), v = new THREE.Vector3();
+  bron.traverse((m) => { if (!m.isMesh || !m.visible || m.material.map) return; let p = m; while (p && p !== bron.parent) { if (!p.visible) return; p = p.parent; } if (!per.has(m.material)) per.set(m.material, []); per.get(m.material).push(m); });
+  const uit = new THREE.Group(); for (const [mat, l] of per) {
+    const pos = [], nor = [], kle = [], stof = [], idx = []; let heeft = false; for (const m of l) { m4.multiplyMatrices(inv, m.matrixWorld); n3.getNormalMatrix(m4); const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, S = g.attributes.stof_, o = pos.length / 3; if (S) heeft = true; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m4); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(N, i).applyMatrix3(n3).normalize(); nor.push(v.x, v.y, v.z); if (C) kle.push(C.getX(i), C.getY(i), C.getZ(i)); else kle.push(1, 1, 1); stof.push(S ? S.getX(i) : 0); } const I = g.index, n = I ? I.count : P.count, om = m4.determinant() < 0; for (let i = 0; i < n; i += 3) { const a = o + (I ? I.getX(i) : i), b = o + (I ? I.getX(i + 1) : i + 1), c = o + (I ? I.getX(i + 2) : i + 2); if (om) idx.push(a, c, b); else idx.push(a, b, c); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(kle, 3)); if (heeft) g.setAttribute('stof_', new THREE.Float32BufferAttribute(stof, 1)); g.setIndex(idx); const q = new THREE.Mesh(g, mat); q.castShadow = q.receiveShadow = true; uit.add(q);
+  } return uit;
+}

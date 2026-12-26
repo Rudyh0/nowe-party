@@ -64,6 +64,8 @@ export class Oliebol extends MiniSpel {
 
   // ------------------------------------------------------------ oliebollen
   knop(s, k) { const w = this.w.find((x) => x.s === s); if (!w || k !== 'A' || !this.loopt) return; this.legNeer(w); }
+  // Twee poppetjes in hetzelfde vak schuiven een stukje van elkaar af, maar je kunt er nog steeds langs.
+  dring(dt) { const l = this.w; for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const a = l[i], b = l[j]; if (a.uit || b.uit || a.p.ligt || b.p.ligt) continue; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d > 0.66) continue; const m = (0.66 - d) * Math.min(0.5, dt * 6), H = Math.abs(dx) > Math.abs(dz) || (d < 0.02 && (this.vrij(Math.round(a.x) + 1, Math.round(a.z), a) || this.vrij(Math.round(a.x) - 1, Math.round(a.z), a))), s = Math.sign(H ? dx : dz) || 1; this.stap(a, H ? -s : 0, H ? 0 : -s, m, 1); this.stap(b, H ? s : 0, H ? 0 : s, m, 1); } }
   legNeer(w) {
     if (w.uit || w.p.ligt || this.bollen.filter((b) => b.w === w).length >= w.max) return false; const x = Math.round(w.x), z = Math.round(w.z); if (this.bolOp(x, z) || this.cel[this.nr(x, z)]) return false; const b = { x, z, w, t: LONT, r: w.r, vx: 0, vz: 0, ry: Math.random() * TAU, op: 0 }; this.bollen.push(b); for (const q of this.w) if (!q.uit && Math.hypot(q.x - x, q.z - z) < 0.95) q.vast.add(b); this.fx('tik', { min: 0.12, v: 0.8 }); this.groep.tril(w.s, 20); this.rekenGevaar(); return true;
   }
@@ -83,11 +85,11 @@ export class Oliebol extends MiniSpel {
 
   // ------------------------------------------------------------ lopen
   // Je loopt van vak naar vak. Sta je scheef voor een opening, dan glijd je er vanzelf in.
-  stap(w, dx, dz, d) {
+  stap(w, dx, dz, d, duw = 0) {
     const H = dx !== 0, a = H ? w.x : w.z, b = H ? w.z : w.x, dir = H ? dx : dz, ca = Math.round(a), cb = Math.round(b), af = b - cb, open = (p, q) => (H ? this.vrij(p, q, w) : this.vrij(q, p, w)); const zet = (na, nb) => { if (H) { w.x = na; w.z = nb; } else { w.z = na; w.x = nb; } };
     if (!open(ca + dir, cb)) {
       const ruim = (ca - a) * dir; if (ruim > 0.002) { const m = Math.min(ruim, d); zet(a + dir * m, b - Math.sign(af) * Math.min(Math.abs(af), d * 0.6)); return m; }
-      if (w.schop) { const bx = H ? ca + dir : cb, bz = H ? cb : ca + dir, bol = this.bolOp(bx, bz); if (bol && !bol.vx && !bol.vz && this.vrij(bx + dx, bz + dz) && !this.w.some((q) => !q.uit && Math.round(q.x) === bx + dx && Math.round(q.z) === bz + dz)) { bol.vx = dx * 7.5; bol.vz = dz * 7.5; this.fx('trap', { min: 0.1 }); this.groep.tril(w.s, 30); return 0.001; } }
+      if (duw) return 0; if (w.schop) { const bx = H ? ca + dir : cb, bz = H ? cb : ca + dir, bol = this.bolOp(bx, bz); if (bol && !bol.vx && !bol.vz && this.vrij(bx + dx, bz + dz) && !this.w.some((q) => !q.uit && Math.round(q.x) === bx + dx && Math.round(q.z) === bz + dz)) { bol.vx = dx * 7.5; bol.vz = dz * 7.5; this.fx('trap', { min: 0.1 }); this.groep.tril(w.s, 30); return 0.001; } }
       if (Math.abs(af) > 0.1) { const s = Math.sign(af); if (open(ca, cb + s) && open(ca + dir, cb + s)) { const m = Math.min(1 - Math.abs(af), d); zet(a, b + s * m); return m; } } return 0;
     }
     const m = Math.min(Math.abs(af), d), nb = b - Math.sign(af) * m, over = Math.max(0, d - m * 0.75); zet(Math.abs(af) - m < 0.3 ? a + dir * over : a, nb); return m + over;
@@ -141,13 +143,13 @@ export class Oliebol extends MiniSpel {
   }
   vlucht(w) { const l = []; for (let x = 0; x < this.NX; x++) for (let z = 0; z < this.NZ; z++) if (this.vrij(x, z)) l.push([x, z, Math.hypot(x - w.x, z - w.z)]); l.sort((a, b) => a[2] - b[2]); if (l[0]) { w.x = l[0][0]; w.z = l[0][1]; } else if (this.w.filter((q) => !q.uit).length > 1) { w.levens = 1; w.bes = 0; this.geraakt(w, null, true); } }
   update(dt) {
-    const C = this.C; this.markt.beweeg(dt, this.klaar); if (this.loopt) { this.reuzen(dt); this.gT = (this.gT || 0) - dt; if (this.gT < 0) { this.gT = 0.08; this.rekenGevaar(); } }
+    const C = this.C; if (this.loopt) this.dring(dt); this.markt.beweeg(dt, this.klaar); if (this.loopt) { this.reuzen(dt); this.gT = (this.gT || 0) - dt; if (this.gT < 0) { this.gT = 0.08; this.rekenGevaar(); } }
     for (const b of this.bollen.slice()) { if (b.weg) continue; b.op = Math.min(1, b.op + dt * 7); if (b.vx || b.vz) { const nx = b.x + b.vx * dt, nz = b.z + b.vz * dt, dx = Math.sign(b.vx), dz = Math.sign(b.vz), cx = Math.round(b.x), cz = Math.round(b.z), voorbij = dx ? (nx - cx) * dx >= 0 : (nz - cz) * dz >= 0, k = this.nr(cx + dx, cz + dz), dicht = k < 0 || this.cel[k] || this.bollen.some((q) => q !== b && Math.round(q.x) === cx + dx && Math.round(q.z) === cz + dz) || this.w.some((w) => !w.uit && Math.hypot(w.x - cx - dx, w.z - cz - dz) < 0.7); if (voorbij && dicht) { b.x = cx; b.z = cz; b.vx = b.vz = 0; this.fx('tik', { min: 0.05 }); } else { b.x = nx; b.z = nz; } } if (this.loopt && (b.t -= dt) <= 0) this.knal(b); }
     for (let k = 0; k < this.vlam.length; k++) if (this.vlam[k] > 0) this.vlam[k] = Math.max(0, this.vlam[k] - dt); for (const v of this.vallend.slice()) if ((v.t -= dt) <= 0) { this.vallend.splice(this.vallend.indexOf(v), 1); this.plof(v); }
     for (const w of this.w) {
       const o = w.p.obj.position; if (!w.uit) {
         w.bes -= dt; if (this.loopt && !w.p.ligt) { if (w.p.stemming && w.bes < 2) w.p.stemming = null; this.loop(w, w.s.joy.x, -w.s.joy.y, dt); } else w.p.snelheid = 0; for (const b of w.vast) if (Math.abs(b.x - w.x) > 0.93 || Math.abs(b.z - w.z) > 0.93) w.vast.delete(b); const k = this.nr(Math.round(w.x), Math.round(w.z)); if (this.wat[k]?.los && this.wat[k].t > 0.15 && this.loopt) this.pak(w, k); if (this.vlam[k] > 0.1 && this.loopt) this.geraakt(w, this.vlamVan[k]);
-        if (w.top !== undefined) { w.top = Math.min(1, w.top + dt * 2.2); o.y = 0.02 + Math.sin(w.top * P / 2) * 1.02 * C; } o.x = this.wx(w.x); o.z = this.wz(w.z); w.p.obj.visible = !(w.bes > 0 && !w.p.ligt && Math.sin(this.t * 32) > 0.4); w.ring.position.set(o.x, 0.034, o.z); w.ring.material.color.set(w.muts ? (Math.sin(this.t * 7) > 0 ? '#e0263c' : '#ffffff') : w.s.kleur); if (w.lab) ui.volgLabel(w.lab, V(o.x, o.y + 2.25 * this.maatP, o.z), this.camera);
+        if (w.top !== undefined) { w.top = Math.min(1, w.top + dt * 2.2); o.y = 0.02 + Math.sin(w.top * P / 2) * 1.02 * C; } else if (!w.p.ligt) { let y = 0; for (const b of w.vast) { const d = Math.hypot(b.x - w.x, b.z - w.z); if (d < 0.6) y = Math.max(y, Math.sqrt(1 - (d / 0.6) ** 2) * 0.68 * C * b.op); } w.hy = (w.hy || 0) + (y - (w.hy || 0)) * Math.min(1, dt * (y > (w.hy || 0) ? 20 : 11)); o.y = 0.02 + w.hy; } o.x = this.wx(w.x); o.z = this.wz(w.z); w.p.obj.visible = !(w.bes > 0 && !w.p.ligt && Math.sin(this.t * 32) > 0.4); w.ring.position.set(o.x, 0.034, o.z); w.ring.material.color.set(w.muts ? (Math.sin(this.t * 7) > 0 ? '#e0263c' : '#ffffff') : w.s.kleur); if (w.lab) ui.volgLabel(w.lab, V(o.x, o.y + 2.25 * this.maatP, o.z), this.camera);
       } w.p.update(dt); if (w.zegt) { ui.volgLabel(w.zegt.d, V(o.x, 3.1 * this.maatP + (1.1 - w.zegt.t) * 0.4, o.z), this.camera); if ((w.zegt.t -= dt) < 0) { w.zegt.d.remove(); w.zegt = null; } }
     }
     this.schets(dt); this.camNaar(dt); super.update(dt);

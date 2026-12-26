@@ -40,6 +40,14 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _x = new THREE.Vector3
 const LEDEN = [['aL', 'eL', SL, EL, HL], ['aR', 'eR', SR, ER, HR], ['bL', 'kL', DL, KL, VL], ['bR', 'kR', DR, KR, VR]], GEWR = ['lijf', 'romp', 'hoofd', 'aL', 'aR', 'eL', 'eR', 'bL', 'bR', 'kL', 'kR'];
 const STAP = 1 / 90, OPTIJD = 0.6;
 
+// De ruimte waarin iemand mag vallen: wanden (x0, x1, z0, z1) en blokken, rond {x, z, r, h} of recht {x, z, hx, hz, h}. blok is een functie, want blokken kunnen verdwijnen.
+export const ruimte = ({ x0 = -1e6, x1 = 1e6, z0 = -1e6, z1 = 1e6, blok }) => (p, r) => {
+  p.x = Math.min(x1 - r, Math.max(x0 + r, p.x)); p.z = Math.min(z1 - r, Math.max(z0 + r, p.z)); if (!blok) return;
+  for (const b of blok()) {
+    const dx = p.x - b.x, dz = p.z - b.z, op = b.h + r - p.y; if (op <= 0) continue; if (b.r) { const d = Math.hypot(dx, dz) || 1e-4, m = b.r + r - d; if (m <= 0) continue; if (op < m) p.y += op; else { p.x += dx / d * m; p.z += dz / d * m; } continue; }
+    const mx = b.hx + r - Math.abs(dx), mz = b.hz + r - Math.abs(dz); if (mx <= 0 || mz <= 0) continue; if (op < mx && op < mz) p.y += op; else if (mx < mz) p.x += Math.sign(dx || 1) * mx; else p.z += Math.sign(dz || 1) * mz;
+  }
+};
 export class Lappenpop {
   // vx, vy, vz: snelheid van de klap. draai: hoe hard hij kukelt. onder: geraakt aan de benen, dus het hoofd gaat de andere kant op.
   // grond: hoogte van de vloer. val: in het niets, hij tuimelt tot sta(). duur: zo lang voor hij opkrabbelt.
@@ -74,7 +82,7 @@ export class Lappenpop {
     for (let n = 0; n < 5; n++) {
       for (const [i, j, L, st] of this.stok) { _a.copy(p[j]).sub(p[i]); const d = _a.length() || 1e-4, a = LICHT[i], b = LICHT[j]; _a.multiplyScalar((d - L) / d / (a + b) * st); p[i].addScaledVector(_a, a); p[j].addScaledVector(_a, -b); }
       for (const [i, j, L] of MIN) { _a.copy(p[j]).sub(p[i]); const d = _a.length() || 1e-4, W = L * s; if (d < W) { _a.multiplyScalar((d - W) / d * 0.5); p[i].add(_a); p[j].sub(_a); } }
-      for (let i = 0; i < 15; i++) { const r = vloer + STRAAL[i] * s; if (p[i].y < r) { if (!n) { const v = p[i].y - q[i].y; if (v < -0.022 * s) { this.o.plof?.(-v / h); q[i].y = r + v * 0.34; } else q[i].y = r; q[i].x += (p[i].x - q[i].x) * o.glad; q[i].z += (p[i].z - q[i].z) * o.glad; } p[i].y = r; } }
+      for (let i = 0; i < 15; i++) { const r = vloer + STRAAL[i] * s; if (p[i].y < r) { if (!n) { const v = p[i].y - q[i].y; if (v < -0.022 * s) { this.o.plof?.(-v / h); q[i].y = r + v * 0.34; } else q[i].y = r; q[i].x += (p[i].x - q[i].x) * o.glad; q[i].z += (p[i].z - q[i].z) * o.glad; } p[i].y = r; } if (o.ruimte) o.ruimte(p[i], STRAAL[i] * s); }
     }
   }
   // De plek van het spel is de baas: de pop schuift mee en wordt er zacht naartoe getrokken.

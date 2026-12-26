@@ -29,6 +29,7 @@ curl -fsSL https://raw.githubusercontent.com/Rudyh0/nowe-party/main/install.sh |
 1. Open de site op de tv of laptop en kies **Nieuw spel**.
 2. Stel de regels in. Je ziet meteen hoelang het spel ongeveer duurt.
 3. Iedereen scant de QR-code, kiest een naam en maakt een poppetje.
+   Vul je bij de spelregels je wifinaam en wachtwoord in, dan staat er een tweede QR-code naast die je gasten meteen op je netwerk zet. Je wachtwoord blijft in de browser van het grote scherm en gaat niet naar de server.
 4. Klooi wat rond in de lobby en druk op **Ik ben klaar!**
 
 De winnaar is wie aan het eind de meeste punten heeft: je munten, plus 10 punten per Gouden Eierbal.
@@ -44,11 +45,19 @@ De winnaar is wie aan het eind de meeste punten heeft: je munten, plus 10 punten
 
 Langs Start komen levert 10 munten op. Het spel stopt als iemand alle rondjes heeft gelopen en de beurtenronde is afgemaakt.
 
-**Minigames:** Glibberrace, Ballonnen prikken, De Ring, Vissen (2 tegen 2), Kopbal (1 tegen 1), Wild West Drenthe (6 vakken), Skeeball (6 vakken), Hopsakee! (springen over ballen, bomen en vuurpijlen), Teken en Raad en de quiz. Doen er meer mensen mee dan er in een minigame passen, dan gaan de spelers voor die het minst gespeeld hebben.
+**Minigames:** Glibberrace, Ballonnen prikken, De Ring, Vissen (2 tegen 2), Kopbal (1 tegen 1), Wild West Drenthe (6 vakken), Skeeball (2 tot 12 spelers), Hopsakee! (springen over ballen, bomen en vuurpijlen), Teken en Raad en de quiz. Doen er meer mensen mee dan er in een minigame passen, dan gaan de spelers voor die het minst gespeeld hebben.
 
 **Sneeuwballengevecht:** nieuw, voor 2 tot 12 spelers. Je hebt 3 levens, de sneeuwmuren brokkelen af en af en toe valt er een reuzenbal uit de lucht.
 
-**Bowlen:** voor 2 tot 6 spelers, ieder op een eigen baan. Je gooit twee keer, een strike geeft een extra worp.
+**Bowlen:** voor 2 tot 6 spelers, ieder op een eigen baan. Je gooit twee keer, een strike geeft een extra worp. De kegels volgen echte natuurkunde; daarna komen de grijper en de hark.
+
+**Speelhal Ome Loeks:** vijf spellen in een speelhal in Groningen, elk voor 2 tot 12 spelers.
+
+- *Airhockey:* schuif met je vinger je duwer over jouw stuk van de tafel. Tot zes spelers aan één tafel, daarboven aan twee. Bij een oneven aantal doet Ome Loeks mee. Eerste team met 7 goals wint, en aan het eind komt er een tweede puck bij.
+- *NoWe Flipperkast:* iedereen een eigen kast met Eppo, Douwe en de Martinitoren. Links en rechts op je telefoon zijn je flippers, en je mag een duw tegen de kast geven.
+- *Pushen met die dingen!:* een muntenschuiver. Mik met de joystick, gooi je munten op het goede moment en duw de rest over de rand. De cadeautjes tellen extra.
+- *Mep Douwe!:* tik op je telefoon het gat aan waar Douwe uit komt. Eppo sla je over, die kost je punten.
+- *Raak of Mis:* een minuut basketballen. Drie raak op rij en je ring staat in brand. Later gaat de ring schuiven.
 
 **Slingeraap:** voor 2 tot 12 spelers. Zwaai met de joystick mee aan het touw, laat op het goede moment los en fladder zo ver mogelijk. Drie keer slingeren, de verste vlucht telt.
 

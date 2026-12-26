@@ -91,6 +91,24 @@ function richt(root, d, stuur) {   // western: richten door te slepen, met een g
   knop(b.querySelector('.vuur'), () => zend(1));
   const zet = (q) => { if (q.titel !== undefined) b.querySelector('h2').textContent = q.titel; if (q.stand !== undefined) b.querySelector('.stand').textContent = q.stand; if (q.kogels !== undefined) b.querySelector('.kogels').innerHTML = Array.from({ length: 6 }, (_, i) => `<i class="${i < q.kogels ? '' : 'op'}"></i>`).join(''); }; zet({ kogels: 6, stand: 0, ...d }); return { bij: zet, weg() { clearTimeout(tm); } };
 }
+// Airhockey: jouw stuk van de tafel, precies zoals op het grote scherm. De duwer zit onder je vinger.
+function hockey(root, d, stuur) {
+  const b = el(`<div class="pad hockeypad"><div class="boven"><h2></h2><div class="stand"></div><p></p></div><div class="hveldruimte"><div class="hveld ${d.kant}" style="--k:${esc(d.kleur)};--t:${esc(d.team)};--v:${Number(d.verh) || 1};--d:${Number(d.doel) || 0}"><span>${esc(d.plek || '')}</span><b></b><i></i></div></div></div>`); root.append(b); const v = b.querySelector('.hveld'), dop = v.querySelector('i'); let id = null, x = 0, y = 0, laatst = 0, tm = null, herhaal = null;
+  const stuurNu = () => { clearTimeout(tm); tm = null; laatst = performance.now(); stuur({ a: 'mik', x: Math.round(x * 500) / 500, y: Math.round(y * 500) / 500 }); }, zend = () => { const nu = performance.now(), T = Math.min(22, tempo.ms); if (nu - laatst >= T) stuurNu(); else if (!tm) tm = setTimeout(stuurNu, T - (nu - laatst)); };
+  const zet = (e) => { const r = v.getBoundingClientRect(), m = dop.offsetWidth / 2, kl = (q) => Math.max(-1, Math.min(1, q)); x = kl((e.clientX - r.left - r.width / 2) / (r.width / 2 - m)); y = kl(-(e.clientY - r.top - r.height / 2) / (r.height / 2 - m)); dop.style.transform = `translate3d(${x * (r.width / 2 - m)}px, ${-y * (r.height / 2 - m)}px, 0)`; zend(); };
+  const zone = b.querySelector('.hveldruimte'); zone.addEventListener('pointerdown', (e) => { if (id !== null) return; id = e.pointerId; try { zone.setPointerCapture(id); } catch { /* mag */ } e.preventDefault(); v.classList.add('in'); tril(8); zet(e); clearInterval(herhaal); herhaal = setInterval(stuurNu, 200); }); zone.addEventListener(RUW, (e) => { if (e.pointerId === id) zet(e); }); const los = (e) => { if (e.pointerId !== id) return; id = null; clearInterval(herhaal); v.classList.remove('in'); }; for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(n, los); zone.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  const bij = (q) => { if (q.titel !== undefined) b.querySelector('h2').textContent = q.titel; if (q.stand !== undefined) b.querySelector('.stand').textContent = q.stand; if (q.sub !== undefined) b.querySelector('.boven p').textContent = q.sub; }; bij(d); return { bij, weg() { clearTimeout(tm); clearInterval(herhaal); } };
+}
+// De flipperkast: twee grote knoppen en een duwtje tegen de kast
+function flipper(root, d, stuur) {
+  const b = el('<div class="pad flippad"><div class="boven"><h2></h2><div class="stand"></div><p></p></div><button class="knop duwtje">Duw tegen de kast</button><div class="flips"><button class="flip links" aria-label="Linkerflipper"><i></i><span>Links</span></button><button class="flip rechts" aria-label="Rechterflipper"><i></i><span>Rechts</span></button></div></div>'); root.append(b); const [l, r] = b.querySelectorAll('.flip'); for (const [q, k] of [[l, 'L'], [r, 'R']]) knop(q, () => stuur({ a: 'knop', k, neer: 1 }), () => stuur({ a: 'knop', k, neer: 0 })); knop(b.querySelector('.duwtje'), () => stuur({ a: 'knop', k: 'D', neer: 1 }));
+  const bij = (q) => { if (q.titel !== undefined) b.querySelector('h2').textContent = q.titel; if (q.stand !== undefined) b.querySelector('.stand').textContent = q.stand; if (q.sub !== undefined) b.querySelector('.boven p').textContent = q.sub; }; bij(d); return { bij };
+}
+// Mep Douwe: zes gaten, net als op de kast. Waar hij zit, zie je alleen op het grote scherm.
+function mep(root, d, stuur) {
+  const b = el(`<div class="pad meppad"><div class="boven"><h2></h2><div class="stand"></div><p></p></div><div class="gaten">${Array.from({ length: 6 }, (_, i) => `<button class="gat" aria-label="Gat ${i + 1}"><i></i></button>`).join('')}</div></div>`); root.append(b); b.querySelectorAll('.gat').forEach((q, i) => knop(q, () => stuur({ a: 'knop', k: String(i), neer: 1 })));
+  const bij = (q) => { if (q.titel !== undefined) b.querySelector('h2').textContent = q.titel; if (q.stand !== undefined) b.querySelector('.stand').textContent = q.stand; if (q.sub !== undefined) b.querySelector('.boven p').textContent = q.sub; }; bij(d); return { bij };
+}
 function veegscherm(root, d, stuur) {
   const b = el(`<div class="pad"><div class="boven"><h2></h2><p></p><div class="stand" hidden></div></div><div class="veeg"><div class="pijl">${icoon('omhoog')}</div><div class="ding ${d.ding ? 'plaat' : ''}">${d.ding ? icoon(d.ding) : ''}</div></div></div>`); root.append(b); const z = b.querySelector('.veeg'); let klaar = false;
   veeg(z, z.querySelector('.ding'), (w) => { if (klaar) return; if (d.eens) klaar = true; stuur({ a: 'gooi', v: d.v, ...w }); });
@@ -126,4 +144,4 @@ function eind(root, d, stuur) {
   const zet = (q) => { if (q.wil !== undefined) hint.textContent = q.wil || uitleg; }; zet({ wil: '', ...d }); return { bij: zet };
 }
 
-export const SCHERMEN = { maker, wacht, gooi, knop: drukknop, keuze, quiz, uitleg, pad, twee, richt, veeg: veegscherm, blackjack, slot, kras, toto, eind, teken, raad, kaarten, slag, test: testmenu };
+export const SCHERMEN = { maker, wacht, gooi, knop: drukknop, keuze, quiz, uitleg, pad, twee, richt, hockey, flipper, mep, veeg: veegscherm, blackjack, slot, kras, toto, eind, teken, raad, kaarten, slag, test: testmenu };

@@ -3,7 +3,7 @@ import { MiniSpel, V, THREE, doek, textuur, klem, tussen, TAU, Poppetje, bouw, u
 import { Tafel, HX, HZ, BR, BAL, NRS, KLEUREN, mik, stoot } from '../../gedeeld/pool.js';
 import { Zaal, AKerkhof, TH } from './allround.js';
 
-const P = Math.PI, NUL = new THREE.Matrix4().makeScale(0, 0, 0), UIT = 25, RX = HX + 0.72, RZ = HZ + 0.72;   // RX en RZ: het looppad om de tafel
+const P = Math.PI, NUL = new THREE.Matrix4().makeScale(0, 0, 0), UIT = 25, RX = HX + 0.72, RZ = HZ + 0.72, NAAST = 0.47;   // RX en RZ: het looppad om de tafel
 function balplaat(nr) {
   const [k, st] = BAL[nr]; return textuur(doek(256, 128, (x) => { x.fillStyle = st ? '#fffdf4' : k; x.fillRect(0, 0, 256, 128); if (st) { x.fillStyle = k; x.fillRect(0, 34, 256, 60); } if (!nr) { x.fillStyle = '#ee2f3c'; for (const a of [64, 192]) { x.beginPath(); x.arc(a, 64, 6, 0, TAU); x.fill(); } return; } for (const a of [64, 192]) { x.fillStyle = '#fffdf4'; x.beginPath(); x.arc(a, 64, 25, 0, TAU); x.fill(); x.fillStyle = '#17151d'; x.font = `400 ${nr > 9 ? 32 : 38}px Lilita, Impact, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(nr, a, 66); } }));
 }
@@ -36,8 +36,9 @@ export class Pool extends MiniSpel {
   slag(s, d) { const w = this.w.find((x) => x.s === s); if (!w || !this.loopt || !['richt', 'kracht'].includes(w.fase)) return; if (Number.isFinite(d.h)) w.h = d.h % TAU; if (Number.isFinite(d.k)) w.k = klem(d.k, 0.03, 1); if (d.o === 'vast') w.fase = 'kracht'; else if (d.o === 'terug') w.fase = 'richt'; else if (d.o === 'sla') this.raak(w); }
   raak(w) {
     w.fase = 'stoot'; w.stoten++; w.plan = null; w.in = []; w.haal = 1; if (!w.s.auto) this.bij(w.s, this.staat(w));
-    this.klok.wacht(0.16).then(() => { if (this.over || w.fase !== 'stoot') return; w.fase = 'rolt'; w.stil = 0; w.T.sla(w.h, w.k); this.fx('tik', { min: 0.04, v: 0.35 + w.k * 0.6 }); });
+    w.slaT = -0.8;   // eerst naar de goede plek lopen (hooguit 0,8 tel), dan pas stoten
   }
+  stoot(w, dt) { if (w.slaT < 0 && w.er) w.slaT = 0; if ((w.slaT += dt) < 0.16) return; w.fase = 'rolt'; w.stil = 0; w.T.sla(w.h, w.k); this.fx('tik', { min: 0.04, v: 0.35 + w.k * 0.6 }); }
   klaarzetten() { for (const w of this.w) { w.lab = ui.label(w.s.naam, w.s.kleur, 'balnaam'); } this.inSpel = true; }
   roep(w, t, duur = 1.5) { w.zegt?.d.remove(); w.zegt = { d: ui.label(t, w.s.kleur, 'praat'), t: duur }; }
   bot(s, dt) {
@@ -63,14 +64,21 @@ export class Pool extends MiniSpel {
   // ------------------------------------------------------------ verloop
   update(dt) {
     this.rest += dt; let k = 0; while (this.rest > 1 / 240 && k++ < 26) { this.rest -= 1 / 240; for (const w of this.w) if (w.fase === 'rolt') w.T.stap(1 / 240, (...a) => this.meld(w, ...a)); } if (k > 25) this.rest = 0; this.Z.beweeg(dt, this.inSpel);
-    for (const w of this.w) { if (w.fase === 'rolt') { if (w.T.stil) { if ((w.stil += dt) > 0.35) this.oordeel(w); } else w.stil = 0; } this.loop(w, dt); } this.balBeeld(dt); this.lijnen(); if (this.loopt && !this.klaar && this.w.every((w) => w.fase === 'klaar')) { this.klaar = true; }
+    for (const w of this.w) { if (w.fase === 'stoot' && !this.over) this.stoot(w, dt); if (w.fase === 'rolt') { if (w.T.stil) { if ((w.stil += dt) > 0.35) this.oordeel(w); } else w.stil = 0; } this.loop(w, dt); } this.balBeeld(dt); this.lijnen(); if (this.loopt && !this.klaar && this.w.every((w) => w.fase === 'klaar')) { this.klaar = true; }
     if (this.klaar && !this.klaarTekst) this.klaarTekst = `${this.beste().s.naam} wint!`; this.camNaar(dt); super.update(dt);
   }
   // het poppetje loopt om de tafel heen naar de plek achter de witte bal, en de keu ligt klaar
   loop(w, dt, meteen = false) {
-    const T = w.T, p = w.p, o = p.obj, mikt = ['richt', 'kracht', 'stoot'].includes(w.fase), wb = T.wit, dx = Math.cos(w.h), dz = Math.sin(w.h); if (mikt && !wb.weg) { const u = Math.min(dx > 0 ? (wb.x + RX) / dx : dx < 0 ? (wb.x - RX) / dx : 9, dz > 0 ? (wb.z + RZ) / dz : dz < 0 ? (wb.z - RZ) / dz : 9); w.doel = plek(wb.x - dx * u, wb.z - dz * u); } let v = ((w.doel ?? w.sp) - w.sp) % 1; if (v > 0.5) v -= 1; if (v < -0.5) v += 1; const st = meteen ? v : klem(v * Math.min(1, dt * 7), -dt * 3.4 / OM * 1.6, dt * 3.4 / OM * 1.6); w.sp += st; const [x, z] = pad(w.sp), loopt = Math.abs(st) * OM > dt * 0.7 && !meteen;
-    o.position.set(w.x + x, 0, w.z + z); let d; if (loopt) { const [a, c] = pad(w.sp + Math.sign(st) * 0.02); d = Math.atan2(a - x, c - z); } else if (w.fase === 'klaar') d = 0; else if (mikt && !wb.weg) d = Math.atan2(dx, dz); else d = Math.atan2(-x, -z); const h = o.rotation.y; o.rotation.y = meteen ? d : h + hoekVerschil(h, d) * Math.min(1, dt * 11); p.snelheid = loopt ? 1.3 : 0; w.haal = w.fase === 'kracht' ? w.haal + (w.k - w.haal) * Math.min(1, dt * 8) : w.fase === 'stoot' ? Math.max(-0.2, w.haal - dt * 9) : 0; p.haal = klem(w.haal, 0, 1); if (!p.emoteNu && w.fase !== 'klaar') p.zet(this.over ? 'staan' : loopt || !mikt || (this.loopt && w.fase === 'richt' && Math.abs(v) * OM > 0.3) ? 'staan' : 'keu'); p.update(dt || 0.0001);
-    w.keu.visible = mikt && !wb.weg && !this.over; if (w.keu.visible) { const a = 0.03 + Math.max(0, w.haal) * 0.42; w.keu.position.set(w.x + wb.x - dx * a, TH + BR + 0.035, w.z + wb.z - dz * a); w.keu.rotation.set(0, -w.h, -0.085, 'YXZ'); }
+    const T = w.T, p = w.p, o = p.obj, mikt = ['richt', 'kracht', 'stoot'].includes(w.fase), wb = T.wit, dx = Math.cos(w.h), dz = Math.sin(w.h); if (mikt && !wb.weg) { const u = Math.min(dx > 0 ? (wb.x + RX) / dx : dx < 0 ? (wb.x - RX) / dx : 9, dz > 0 ? (wb.z + RZ) / dz : dz < 0 ? (wb.z - RZ) / dz : 9); const s = plek(wb.x - dx * u, wb.z - dz * u), [a, b] = pad(s + 0.004), [c, e] = pad(s - 0.004), L = lengte(a - c, b - e) || 1, k = ((a - c) * dz - (b - e) * dx) / L;
+      w.doel = s + Math.sign(k || 1) * NAAST / Math.max(0.55, Math.abs(k)) / OM; w.lang = Math.max(1, (u + 0.3) / 1.86); }   // je staat links van de keu, zodat hij langs je hoofd gaat; is de afstand groot, dan pak je de lange keu
+    let v = ((w.doel ?? w.sp) - w.sp) % 1; if (v > 0.5) v -= 1; if (v < -0.5) v += 1; const hard = w.fase === 'stoot' ? 2.6 : 1.6, st = meteen ? v : (w.kf ?? 0) > 0.35 && Math.abs(v) * OM >= 0.3 ? 0 : klem(v * Math.min(1, dt * 7), -dt * 3.4 / OM * hard, dt * 3.4 / OM * hard); w.er = Math.abs(v) * OM < 0.3; w.sp += st; const [x, z] = pad(w.sp), loopt = Math.abs(st) * OM > dt * 0.7 && !meteen;
+    o.position.set(w.x + x, 0, w.z + z); let d; if (loopt) { const [a, c] = pad(w.sp + Math.sign(st) * 0.02); d = Math.atan2(a - x, c - z); } else if (w.fase === 'klaar') d = 0; else if (mikt && !wb.weg) d = Math.atan2(dx, dz); else d = Math.atan2(-x, -z); const h = o.rotation.y; o.rotation.y = meteen ? d : h + hoekVerschil(h, d) * Math.min(1, dt * 11); p.snelheid = loopt ? 1.3 : 0; w.haal = w.fase === 'kracht' ? w.haal + (w.k - w.haal) * Math.min(1, dt * 8) : w.fase === 'stoot' ? (w.slaT < 0 ? w.haal : Math.max(-0.2, w.haal - dt * 9)) : 0; p.haal = klem(w.haal, 0, 1); if (!p.emoteNu && w.fase !== 'klaar') p.zet(this.over ? 'staan' : loopt || !mikt || (this.loopt && w.fase === 'richt' && Math.abs(v) * OM > 0.3) ? 'staan' : 'keu'); p.update(dt || 0.0001);
+    // de keu ligt pas op tafel als je er staat en de goede kant op kijkt; tijdens het lopen draag je hem rechtop naast je
+    const op = mikt && !wb.weg && !this.over && w.er && Math.abs(hoekVerschil(o.rotation.y, d)) < 0.35, hier = !p.emoteNu; w.kf = meteen ? 1 : klem((w.kf ?? 0) + (op ? dt : -dt) / 0.26, 0, 1); w.keu.visible = hier || w.kf > 0; const f = zacht(w.kf), sh = Math.sin(o.rotation.y), ch = Math.cos(o.rotation.y); _g.set(o.position.x - ch * 0.46 + sh * 0.1, 0.8, o.position.z + sh * 0.46 + ch * 0.1);
+    const y0 = TH + BR + 0.035, s0 = (w.x + wb.x - o.position.x) * dx + (w.z + wb.z - o.position.z) * dz, sr = s0 + 0.06, C = Math.cos(0.085), S = Math.sin(0.085); _d.set(-ch * 0.17, 1, sh * 0.17).normalize(); let punt = 1.88 - (_g.y - 0.04) / _d.y; _p.copy(_g);   // de keu draait om de hand: rechtop en dan voorover de tafel op
+    if (f > 0) { _d.lerp(_u.set(dx * C, -S, dz * C), f).normalize(); _p.lerp(_u.set(w.x + wb.x - dx * sr * C, y0 + sr * S, w.z + wb.z - dz * sr * C), f); punt += (sr - 0.03 - Math.max(0, w.haal) * 0.42 - punt) * f; } _p.addScaledVector(_d, punt); _q.setFromUnitVectors(_x, _d);
+    w.keu.position.copy(_p); w.keu.quaternion.copy(_q); w.ls = (w.ls || 1) + ((w.lang || 1) - (w.ls || 1)) * Math.min(1, dt * 9 + (meteen ? 1 : 0)); w.keu.scale.x = 1 + (w.ls - 1) * f;
+    if (hier && w.keu.visible && w.fase !== 'klaar') { o.updateMatrixWorld(true); if (f > 0.5) { for (const [kant, s, u] of [['R', s0 + 0.06 + Math.max(0, w.haal) * 0.2, 1], ['L', s0 - 0.44, 0.9]]) { if (s < 0.25) continue; _a.set(w.x + wb.x - dx * s, y0 + s * 0.085 - (kant === 'L' ? 0.03 : 0), w.z + wb.z - dz * s); p.reik(kant, _a, u); } } else p.reik('R', _g, 1); }
     if (w.lab) ui.volgLabel(w.lab, V(w.x - 0.95, TH - 0.12, w.z + HZ + 0.42), this.camera); if (w.zegt) { ui.volgLabel(w.zegt.d, V(w.x, TH + 0.75, w.z), this.camera); if ((w.zegt.t -= dt) < 0) { w.zegt.d.remove(); w.zegt = null; } }
   }
   balBeeld(dt) {
@@ -95,5 +103,5 @@ export class Pool extends MiniSpel {
   get eindSub() { const w = this.beste(); return w.fase === 'klaar' ? `Tafel leeg in ${w.stoten} stoten` : `${w.pot} ${w.pot === 1 ? 'bal' : 'ballen'} gepot`; }
   uitslag() { return this.w.map((w) => ({ spelers: [w.s], score: this.punten(w), tekst: w.fase === 'klaar' ? `Tafel leeg, ${w.stoten} stoten` : `${w.pot} van de 6 ballen`, niks: w.pot === 0 })); }
 }
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _a = new THREE.Vector3(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _e = new THREE.Euler();
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _a = new THREE.Vector3(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _e = new THREE.Euler(), _d = new THREE.Vector3(), _g = new THREE.Vector3(), _x = new THREE.Vector3(1, 0, 0), _u = new THREE.Vector3();
 

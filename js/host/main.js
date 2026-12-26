@@ -1,5 +1,4 @@
 // Startpunt van het grote scherm: titel, spelregels, lobby en daarna het spel.
-import qrcode from '../../lib/qrcode.min.js';
 import { Motor } from './motor.js';
 import { Groep } from './spelers.js';
 import { Dialoog } from './dialoog.js';
@@ -16,6 +15,7 @@ import { TestSpel, TESTREGELS } from './testspel.js';
 import { pauzemuziek } from './pauzemuziek.js';
 import { Speler } from './spelers.js';
 import * as opslag from './opslag.js';
+import { wifi, wifiKlaar, wifiTekst, wifiVelden, qrBeeld } from './wifi.js';
 
 class App {
   constructor() {
@@ -41,6 +41,7 @@ class App {
   knoppen() {
     const fx = () => geluid.fx('klik'); geluid.start(); this.schermhint(); this.versie(); addEventListener('pointerdown', () => geluid.start()); addEventListener('keydown', (e) => { geluid.start(); if (e.target.tagName === 'INPUT') return; if (e.key === 'm') { geluid.stil = !geluid.stil; geluid.zetVolume(); } else if (e.key === 'f') this.vol(); else if (e.key === ' ' || e.key === 'Enter') { if (e.target.tagName !== 'BUTTON') this.dialoog.druk(); } });
     $('nieuw').onclick = () => { fx(); this.kiesRegels(); }; $('terug').onclick = () => { fx(); this.titel(); }; $('open').onclick = () => { fx(); this.openLobby(); };
+    $('wifiknop').onclick = $('wifianders').onclick = () => { fx(); $('wifivelden').replaceChildren(wifiVelden(() => this.toonWifi())); $('wifidialoog').showModal(); }; $('wifiDicht').onclick = () => { fx(); $('wifidialoog').close(); };
     $('botbij').onclick = () => { fx(); if (this.ruimte() > 0) this.groep.bot(); this.plekken(); };
     $('overslaan').onclick = () => { fx(); this.spel?.overslaan?.(); };
     const M = $('menu'); $('tandwiel').onclick = () => { fx(); $('volMuziek').value = geluid.vol.muziek; $('volEffect').value = geluid.vol.effect; $('wakker').textContent = { aan: 'Het scherm blijft vanzelf aan.', film: 'Het scherm blijft aan via een omweg. Gaat het toch uit, zet dan de slaapstand van je computer uit.', nee: 'Deze browser kan het scherm niet aan houden. Zet de slaapstand van je computer zelf uit.', uit: 'Het scherm aan houden wordt nog geregeld. Open het menu zo nog eens.' }[wakker.staat]; this.menuSpelers(); $('naarTest').hidden = !this.spel?.magTerug; $('naarWorp').hidden = this.fase !== 'spel' || !!this.test || !!this.herstelt || !opslag.lees(); $('stoppen').hidden = this.fase === 'titel'; this.klok.pauze = this.fase === 'spel'; M.showModal(); }; M.addEventListener('close', () => { this.klok.pauze = false; }); $('menuDicht').onclick = () => M.close(); $('naarTest').onclick = () => { fx(); M.close(); this.spel?.afbreken?.(); }; $('testgame').onclick = () => { fx(); this.testgame(); }; $('verder').onclick = () => { fx(); this.verder(); }; $('gaverder').onclick = () => { fx(); this.gaVerder = true; };
@@ -80,7 +81,7 @@ class App {
     for (const r of REGELS) {
       const d = el(`<div class="regel ${r.hoofd ? 'hoofd' : ''}"><b>${esc(r.naam)}</b><small></small><div class="stap"><button aria-label="Minder">−</button><output></output><button aria-label="Meer">+</button></div></div>`), [min, plus] = d.querySelectorAll('button'); const zet = (stap) => { let i = r.keuzes.findIndex((k) => k[0] === this.regels[r.id]); i = Math.max(0, Math.min(r.keuzes.length - 1, i + stap)); this.regels[r.id] = r.keuzes[i][0]; d.querySelector('output').textContent = r.keuzes[i][1]; d.querySelector('small').textContent = r.keuzes[i][2] || r.uitleg; min.disabled = i === 0; plus.disabled = i === r.keuzes.length - 1; duur(); try { localStorage.setItem('nowe-regels', JSON.stringify(this.regels)); } catch { /* mag */ } };
       min.onclick = () => { geluid.fx('bliep', { n: 0 }); zet(-1); }; plus.onclick = () => { geluid.fx('bliep', { n: 5 }); zet(1); }; zet(0); lijst.append(d);
-    } duur();
+    } $('regelkop').querySelector('.wifi')?.remove(); $('regelkop').append(wifiVelden()); duur();
   }
 
   // ---------------------------------------------------------------- lobby
@@ -91,7 +92,11 @@ class App {
   }
   async toonCode() {
     let basis = location.origin + location.pathname.replace(/[^/]*$/, ''); if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) { try { const a = (await (await fetch('api/adres')).json()).adressen; if (a?.length) basis = basis.replace(location.hostname, a[0]); } catch { /* dan maar localhost */ } }
-    const url = `${basis}speel?c=${this.groep.code}`, q = qrcode(0, 'M'); q.addData(url); q.make(); const n = q.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x + 3} ${y + 3}h1v1h-1z`; $('qr').innerHTML = `<svg viewBox="0 0 ${n + 6} ${n + 6}" shape-rendering="crispEdges" role="img" aria-label="QR-code om mee te doen"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#2b1418"/></svg>`; $('adres').textContent = `${basis.replace(/^https?:\/\//, '')}speel`; ui.pas([$('adres')]); document.fonts?.ready.then(() => ui.pas([$('adres')])); $('code').textContent = this.groep.code; this.url = url;
+    const url = `${basis}speel?c=${this.groep.code}`; $('qr').innerHTML = qrBeeld(url, 'QR-code om mee te doen'); this.toonWifi(); $('adres').textContent = `${basis.replace(/^https?:\/\//, '')}speel`; ui.pas([$('adres')]); document.fonts?.ready.then(() => ui.pas([$('adres')])); $('code').textContent = this.groep.code; this.url = url;
+  }
+  // Is de wifi ingevuld, dan staat die code links en de code van het spel rechts: eerst op het netwerk, dan meedoen.
+  toonWifi() {
+    const er = wifiKlaar(); $('qrkaart').classList.toggle('metwifi', er); $('wifivak').hidden = !er; $('wifiqr').innerHTML = er ? qrBeeld(wifiTekst(), 'QR-code voor de wifi') : ''; $('wifinaam').textContent = er ? wifi.naam.trim() : ''; $('wifiknop').hidden = er; ui.pas([$('adres'), $('wifinaam')]);
   }
   plekken() {
     if (this.fase !== 'lobby') return; const l = this.groep.lijst, U = $('plekken'), mensen = this.groep.mensen, klaarMetPop = mensen.length > 0 && mensen.every((s) => s.pop), vol = mensen.length >= this.regels.spelers; const mag = klaarMetPop && l.length >= 2;

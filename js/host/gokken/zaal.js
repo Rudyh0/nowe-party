@@ -6,6 +6,7 @@ import { Toneel } from '../motor.js';
 import { Douwe } from '../figuren.js';
 import { geluid } from '../geluid.js';
 import { Sier } from '../sier.js';
+import { Muntregen } from './tafels.js';
 
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export class Zaal extends Toneel {
@@ -24,10 +25,10 @@ export class Zaal extends Toneel {
       if (o.gasten !== false) { for (let i = 0; i < 9; i++) { const x = -9 + i * 2.25; b.cil(0.07, 0.07, 1.1, KLEUR.goud, { x, y: 0.55, z: -4.2, laag: 'metaal', seg: 8 }); b.bol(0.13, KLEUR.goud, { x, y: 1.16, z: -4.2, laag: 'metaal', seg: 8 }); b.cil(0.2, 0.24, 0.08, KLEUR.goud, { x, y: 0.04, z: -4.2, seg: 10 }); if (i < 8) for (let q = 0; q < 8; q++) { const Y = (f) => 1.0 - Math.sin(f * P) * 0.32; b.tussen(V(x + q / 8 * 2.25, Y(q / 8), -4.2), V(x + (q + 1) / 8 * 2.25, Y((q + 1) / 8), -4.2), 0.055, '#d2202f'); } } }
       for (const k of [-1, 1]) for (let i = 0; i < 3; i++) b.groep({ x: k * (12.2 + (i % 2) * 0.1), z: -2.6 + i * 2.1, ry: -k * 1.2 }, (g) => { const kl = ['#c21d36', '#0b4ea2', '#ffb52e'][i]; g.doos(1.5, 3.1, 1.1, kl, { y: 1.55, r: 0.14, laag: 'glans' }); g.doos(1.2, 0.8, 0.1, '#14080c', { y: 2.0, z: 0.54, r: 0.05 }); for (let q = -1; q <= 1; q++) { g.doos(0.33, 0.62, 0.06, '#fffaf0', { x: q * 0.37, y: 2.0, z: 0.58, r: 0.03, laag: 'gloei' }); g.bol(0.12, ['#e0263c', '#ffc53d', '#23c268'][(q + 1 + i) % 3], { x: q * 0.37, y: 2.0, z: 0.63, sz: 0.4, seg: 8 }); } g.voeg(new THREE.CylinderGeometry(0.75, 0.75, 1.0, 18, 1, false, -P / 2, P), KLEUR.goud, { y: 3.05, rx: -P / 2, z: 0, laag: 'glans' }); g.doos(1.3, 0.2, 0.5, KLEUR.goud, { y: 1.2, z: 0.66, laag: 'glans' }); g.cil(0.05, 0.05, 0.9, '#dfe6ee', { x: 0.85, y: 1.9, z: 0.1, laag: 'metaal', seg: 7 }); g.bol(0.14, '#e0263c', { x: 0.85, y: 2.4, z: 0.1, laag: 'glans', seg: 10 }); }); }).klaar();
   }
-  af(o) { this.aankleden(o); this.scene.add(this.L.maak()); }
+  af(o) { this.aankleden(o); this.scene.add(this.L.maak()); this.munten = new Muntregen(this.scene); }
   fx(n, o) { geluid.fx(n, o); }
   scherm(titel, tekst, ic) { this.groep.scherm(this.s, { s: 'wacht', titel, tekst, ic }); }
   zeg(t, g) { return this.dia.zeg(this.douwe, t, { gebaar: g, wacht: 0.8 }); }
-  feest(win) { if (win > 0) { this.sier?.juich(4); this.p.zet('juich'); this.douwe.doe('boos'); this.deeltjes.spuit({ pos: this.p.obj.position.clone().setY(3), n: 90, kleur: [KLEUR.goud, '#ffe08a', '#fff'], snel: 7 }); } else if (win < 0) { this.p.zet('balen'); this.douwe.doe('lach'); this.fx('lach'); } return win; }
-  update(dt) { this.sier?.beweeg(dt); this.douwe.update(dt, this.deeltjes); this.p.update(dt); for (const f of this.vl) f.wapper(this.t); super.update(dt); }
+  feest(win) { if (win > 0) { const q = this.muntplek || this.p.obj.position.clone().add(V(0.6, 3.4, 0.6)); this.munten?.spuit(q, this.muntkant || V(0.6, 5.5, 1.2)); this.fx('muntin', { min: 0.05 }); this.sier?.juich(4); this.p.zet('juich'); this.douwe.doe('boos'); this.deeltjes.spuit({ pos: this.p.obj.position.clone().setY(3), n: 90, kleur: [KLEUR.goud, '#ffe08a', '#fff'], snel: 7 }); } else if (win < 0) { this.p.zet('balen'); this.douwe.doe('lach'); this.fx('lach'); } return win; }
+  update(dt) { this.sier?.beweeg(dt); this.munten?.beweeg(dt, () => this.fx('munt', { min: 0.09, v: 0.35 })); this.douwe.update(dt, this.deeltjes); this.p.update(dt); for (const f of this.vl) f.wapper(this.t); super.update(dt); }
 }

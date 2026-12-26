@@ -46,7 +46,7 @@ function terras(b, L, o, van, tot) {
 }
 
 // ------------------------------------------------------------ Martinitoren: drie vierkante geledingen, een achtkant en een groene spits
-function martini(b, L, U, o) {
+export function martini(b, L, U, o) {
   const s = '#b8a88c', d = '#94856a', w = '#3a3128', M = mat4(o), p = (x, y, z) => { const v = V(x, y, z).applyMatrix4(M); return [v.x, v.y, v.z]; };
   b.groep(o, (g) => {
     const boog = (x, y, br, h, z, k = w) => { g.doos(br, h, 0.08, k, { x, y, z, r: 0 }); const q = new THREE.Shape(); q.moveTo(-br / 2, 0); q.lineTo(br / 2, 0); q.quadraticCurveTo(br * 0.42, br * 0.55, 0, br * 0.85); q.quadraticCurveTo(-br * 0.42, br * 0.55, -br / 2, 0); g.vorm(q, 0.08, k, { x, y: y + h / 2, z }); };

@@ -65,6 +65,17 @@ const HOUDING = {
   fiets(p, t, z) { const f = z.stap * 0.6; p.y = 0.33; p.romp = [0.3, 0, 0]; p.aL = [-1.25, 0, 0.12]; p.aR = [-1.25, 0, -0.12]; p.eL = [-0.1, 0, 0]; p.eR = [-0.1, 0, 0]; p.bL = [-0.95 + S(f) * 0.3, 0, 0.1]; p.bR = [-0.95 - S(f) * 0.3, 0, -0.1]; p.kL = [1.05 + C(f) * 0.25, 0, 0]; p.kR = [1.05 - C(f) * 0.25, 0, 0]; p.hoofd = [-0.22, 0, 0]; p.z = -0.22; },
   duw(p, t) { p.romp = [0.35, 0, 0]; p.aL = [-1.5, 0, 0.1]; p.aR = [-1.5, 0, -0.1]; p.eL = [-0.05, 0, 0]; p.eR = [-0.05, 0, 0]; p.bL = [-0.5, 0, 0]; p.kL = [0.5, 0, 0]; p.bR = [0.5, 0, 0]; p.kR = [0.1, 0, 0]; },
   gooi(p, t, z) { const f = klem(z.poseTijd / 0.35, 0, 1); p.aR = [meng(1.2, -2.0, f), 0, -0.1]; p.eR = [-0.2, 0, 0]; p.romp = [meng(-0.1, 0.45, f), meng(-0.3, 0.2, f), 0]; p.bL = [-0.5, 0, 0]; p.bR = [0.4, 0, 0]; p.kL = [0.3, 0, 0]; p.aL = [0.3, 0, 0.4]; },
+  bal(p, t) { const a = S(t * 1.8); p.adem = a; p.aL = [-0.62, 0, -0.1]; p.aR = [-0.62, 0, 0.1]; p.eL = [-0.72, 0, 0]; p.eR = [-0.72, 0, 0]; p.bL = [0, 0, 0.06]; p.bR = [0, 0, -0.06]; p.romp = [-0.05, 0, 0]; p.hoofd = [0.1, S(t * 0.8) * 0.1, 0]; },   // een zware bal voor de buik
+  // Bowlen: een paar passen, de arm naar achteren en onderhands loslaten (na 0,5 s), met een diepe uitval
+  bowl(p, t, z) { const q = z.poseTijd, f = klem(q / 0.3, 0, 1), g = klem((q - 0.3) / 0.2, 0, 1), h = klem((q - 0.5) / 0.22, 0, 1), s = S(q * 15) * (1 - g); p.hard = 1; p.aR = [meng(meng(-0.6, 1.25, f), meng(-0.28, -2.0, h), g), 0, -0.05]; p.eR = [meng(-0.4, 0, f) - h * 0.35, 0, 0]; p.romp = [meng(0.12, 0.62, g) - h * 0.1, meng(-0.12, 0.1, g), 0]; p.hoofd = [meng(-0.1, -0.5, g), 0, 0]; p.aL = [meng(-0.4, 0.35, g), 0, meng(0.3, 1.05, g)]; p.eL = [-0.2, 0, 0]; p.bL = [meng(s * 0.6, -1.0, g), 0, 0.03]; p.kL = [meng(Math.max(0, -s) * 0.8 + 0.15, 1.0, g), 0, 0]; p.bR = [meng(-s * 0.6, 0.5, g), 0, -0.05]; p.kR = [meng(Math.max(0, s) * 0.8 + 0.15, 0.75, g), 0, 0]; },
+  // Op een zwevende duwer, met beide handen aan het stuur (reik zet de handen erop)
+  knopdruk(p, t, z) { const d = z.druk || 0, a = S(t * 1.9); p.adem = a; p.hard = 1; p.romp = [0.16 + d * 0.09, 0, a * 0.02]; p.hoofd = [0.02 - d * 0.05, S(t * 0.9) * 0.14, 0]; p.aL = [-0.8, 0, 0.1]; p.aR = [-0.8, 0, -0.1]; p.eL = [-0.6, 0, 0]; p.eR = [-0.6, 0, 0]; p.bL = [-0.05, 0, 0.06]; p.bR = [0.05, 0, -0.06]; },   // staat te spelen aan een kast
+  mepper(p, t, z) { const l = z.leun || 0, a = S(t * 2.6); p.hard = 1; p.romp = [l, z.draai || 0, a * 0.015]; p.hoofd = [0.16 - l * 0.45, -(z.draai || 0) * 0.5, a * 0.03]; p.aL = [-0.5, 0, 0.5]; p.eL = [-0.7, 0, 0]; p.aR = [-1.6, 0, -0.2]; p.eR = [-0.8, 0, 0]; p.bL = [-0.1 - l * 0.2, 0, 0.12]; p.bR = [0.12, 0, -0.12]; p.kL = [0.14 + l * 0.3, 0, 0]; p.kR = [0.08, 0, 0]; p.y = Math.abs(a) * 0.008; },   // met de hamer aan de mepkast
+  skee(p, t, z) { const h = z.hoog || 0, a = S(t * 1.9) * (1 - Math.abs(h)); p.adem = a; p.hard = 1; p.y = -Math.max(0, h) * 0.04; p.romp = [0.1 + h * 0.24, h * 0.16, 0]; p.hoofd = [-0.12 - h * 0.18, 0, a * 0.02]; p.bL = [-0.34, 0, 0.08]; p.bR = [0.2 + h * 0.12, 0, -0.08]; p.kL = [0.34, 0, 0]; p.kR = [0.26, 0, 0]; p.aL = [-0.25 + h * 0.75, 0, 0.42]; p.eL = [-0.5, 0, 0]; p.aR = [-0.5, 0, 0.1]; p.eR = [-0.5, 0, 0]; },   // klaar om een bal te rollen; hoog loopt van -1 (naar achteren) tot 1 (doorgezwaaid)
+  basket(p, t, z) { const h = z.hoog || 0, a = S(t * 2.1) * (1 - h); p.adem = a; p.hard = 1; p.y = h * 0.05 - (1 - h) * 0.012 * (1 + a); p.romp = [0.08 - h * 0.1, 0, 0]; p.hoofd = [-0.12 - h * 0.14, 0, a * 0.02]; p.bL = [-0.12 + h * 0.1, 0, 0.1]; p.bR = [0.08, 0, -0.1]; p.kL = [0.26 - h * 0.22, 0, 0]; p.kR = [0.2 - h * 0.16, 0, 0]; p.aL = [-0.9 - h * 1.5, 0, 0.1]; p.aR = [-0.9 - h * 1.5, 0, -0.1]; p.eL = [-0.7 + h * 0.6, 0, 0]; p.eR = [-0.7 + h * 0.6, 0, 0]; },
+  // Achter een flipperkast, handen aan de knoppen (reik zet ze precies goed); druk: welke flippers hij indrukt
+  flipper(p, t, z) { const d = z.druk || [0, 0], k = (d[1] - d[0]); p.hard = 1; p.romp = [0.2 + (d[0] + d[1]) * 0.05, 0, k * -0.05]; p.hoofd = [0.24, 0, k * 0.07 + S(t * 1.3) * 0.03]; p.bL = [-0.12, 0, 0.1]; p.bR = [0.14, 0, -0.1]; p.kL = [0.2, 0, 0]; p.kR = [0.1, 0, 0]; p.aL = [-0.8, 0, 0.4]; p.aR = [-0.8, 0, -0.4]; p.eL = [-0.4, 0, 0]; p.eR = [-0.4, 0, 0]; },
+  step(p, t) { const a = S(t * 2.4); p.hard = 1; p.y = -0.02; p.romp = [0.16, 0, 0]; p.hoofd = [-0.12, 0, a * 0.03]; p.bL = [-0.34, 0, 0.05]; p.kL = [0.5, 0, 0]; p.bR = [0.02, 0, -0.05]; p.kR = [0.3, 0, 0]; p.aL = [-0.9, 0, 0.1]; p.aR = [-0.9, 0, -0.1]; p.eL = [-0.5, 0, 0]; p.eR = [-0.5, 0, 0]; },
   richt(p) { p.aR = [-1.5, 0, 0.05]; p.eR = [-0.05, 0, 0]; p.aL = [0.1, 0, 0.5]; p.eL = [0, 0, -1.4]; p.bL = [0, 0, 0.18]; p.bR = [0, 0, -0.18]; p.romp = [0, 0.15, 0]; },
   keu(p, t, z) { const h = z.haal || 0; p.romp = [0.72, 0.1, 0]; p.hoofd = [-0.6, -0.08, 0]; p.aL = [-1.75, 0, -0.18]; p.eL = [-0.05, 0, 0]; p.aR = [0.35 + h * 0.75, 0, -0.22]; p.eR = [-1.5 + h * 0.35, 0, 0]; p.bL = [-0.42, 0, 0.08]; p.bR = [0.36, 0, -0.1]; p.kL = [0.3, 0, 0]; p.z = -0.12; },   // voorover aan de pooltafel
   schutter(p, t, z) { if (z.snelheid > 0.1) HOUDING.lopen(p, t, z); else HOUDING.staan(p, t, z); p.aR = [-1.5, 0, 0.1]; p.eR = [-0.05, 0, 0]; p.aL = [-1.3, 0, -0.55]; p.eL = [-0.25, 0, 0]; p.hoofd = [0, 0, 0]; },
@@ -77,6 +88,7 @@ const HOUDING = {
 
 // Houdingen waarin de voeten niet op de grond horen te staan, en hoe dik de zolen zijn vergeleken met een gymschoen.
 const LUCHT = new Set(['spring', 'hang', 'fladder', 'zweefski', 'lig', 'zit', 'kaart', 'stuur', 'fiets', 'roei']), ZOOL = { klompen: -0.0095, hakken: -0.0105, sloffen: -0.0125, cowboy: -0.0015, schaatsen: -0.0015, bloot: -0.0015 }, LIJF_Y = 0.52;
+const [_rv, _rp, _re, _rh, _ry, _ro, _rz, _rx] = Array.from({ length: 8 }, () => new THREE.Vector3()), _rm = new THREE.Matrix4();
 const GEWRICHTEN = ['lijf', 'romp', 'hoofd', 'aL', 'aR', 'eL', 'eR', 'bL', 'bR', 'kL', 'kR'];
 
 // ---------------------------------------------------------------- het poppetje zelf
@@ -145,6 +157,7 @@ export class Poppetje {
   stoot(dx, dz, kracht) { this.gewicht.stoot(dx, dz, kracht); return this; }
   klap(o) { if (!this.obj.parent) return this; this.stopEmote(); this.lap = new Lappenpop(this, o); return this; }
   tuimel(o = {}) { if (this.ligt) { this.lap.o.val = true; this.lap.grond = -1e6; } else this.klap({ vy: 1.5, draai: 5, ...o, val: true }); return this; }   // van de rand af: blijft tuimelen tot sta()
+  opnieuw(x, y, z) { this.sta(); this.stemming = null; this.pose = 'staan'; this.obj.position.set(x, y, z); this.update(1e-4, true); return this; }   // meteen op een nieuwe plek, zonder dat je nog één beeld de oude houding ziet
   sta() { this.lap = null; this.gewicht.leeg(); return this; }
   get ligt() { return this.lap?.fase === 'los'; }
   doeActie(duur = 1) { this.actie = duur; }
@@ -201,6 +214,17 @@ export class Poppetje {
     if (this.leen) { ruimOp(this.leen); this.leen = null; this.handding = this.eigenDing; }
     this.handId = this.object.id; if (!naam) { if (this.handding) this.handding.visible = true; return; }
     this.eigenDing = this.handding; if (this.handding) this.handding.visible = false; this.leen = bouw(HANDDING[naam]); this.leen.position.set(0, -0.01, 0.03); this.g.hR.add(this.leen); this.handding = this.leen; this.handId = naam;
+  }
+
+  // Een hand precies naar een punt in de wereld brengen (na update): schouder en elleboog worden uitgerekend. Geeft terug hoe ver de hand tekortkomt.
+  // Een vrij hangende elleboog wijst naar beneden en iets naar buiten; met uit draai je hem verder.
+  reik(kant, doel, uit = 0.35) {
+    const g = this.g, a = g['a' + kant], e = g['e' + kant], k = kant === 'L' ? 1 : -1, A1 = 0.19, A2 = 0.235; this.obj.updateWorldMatrix(true, false); g.romp.updateWorldMatrix(true, false); const v = _rv.copy(doel); g.romp.worldToLocal(v).sub(a.position); const D = klem(v.length(), 0.09, A1 + A2 - 0.002), over = Math.max(0, v.length() - (A1 + A2)); v.normalize();
+    // de elleboog ligt op een cirkel om de lijn schouder-hand: kies het punt dat het dichtst bij 'omlaag en naar buiten' ligt
+    const c = klem((A1 * A1 + D * D - A2 * A2) / (2 * A1 * D), -1, 1), s = Math.sqrt(1 - c * c), pool = _rp.set(k * uit, -1, -0.25), q = pool.dot(v); pool.addScaledVector(v, -q); if (pool.lengthSq() < 1e-6) pool.set(k, 0, 0); pool.normalize();
+    const el = _re.copy(v).multiplyScalar(A1 * c).addScaledVector(pool, A1 * s), hand = _rh.copy(v).multiplyScalar(D);
+    // bovenarm: -y langs schouder-elleboog; de onderarm buigt om de x-as naar voren (+z)
+    const y = _ry.copy(el).multiplyScalar(-1 / A1), onder = _ro.subVectors(hand, el).normalize(), z = _rz.copy(onder).addScaledVector(y, -onder.dot(y)); if (z.lengthSq() < 1e-6) z.set(0, 0, 1).addScaledVector(y, -y.z); z.normalize(); const x = _rx.crossVectors(y, z); a.quaternion.setFromRotationMatrix(_rm.makeBasis(x, y, z)); e.rotation.set(-Math.acos(klem(-onder.dot(y), -1, 1)), 0, 0); return over;
   }
 
   // Wereldpositie van een hand of het hoofd, voor effecten.

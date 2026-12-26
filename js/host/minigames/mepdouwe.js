@@ -1,0 +1,75 @@
+// Mep Douwe! Overal uit de gaten duikt Douwe op, en jij mept hem met een grote hamer terug. Iedereen heeft een eigen kast, maar
+// Douwe komt bij iedereen op hetzelfde moment uit hetzelfde gat: dat is het eerlijkst. Van Eppo moet je afblijven.
+import { MiniSpel, V, THREE, bouw, tint, klem, tussen, Poppetje, ui } from './basis.js';
+import { DETAIL } from '../../gedeeld/hulp.js';
+import { Douwe } from '../figuren.js';
+import { bakIn } from './bakken.js';
+import { Naambord } from './pushen.js';
+import { SpeelhalDeur } from './speelhaldeur.js';
+import { Speelhal, zij } from './speelhal.js';
+
+const P = Math.PI, GOUD = '#ffc53d', ZWART = '#15111f', DH = 0.92, HEL = 0.3, GAT = 0.215, SCH = 1.12, POPZ = -0.98, STEEL = 0.5;   // DH: hoogte van het midden van het blad, HEL: helling naar de camera toe
+export const GATEN = [0, 1, 2, 3, 4, 5].map((i) => [(i % 3 - 1) * 0.5, (i < 3 ? -1 : 1) * 0.26]);   // zoals op je telefoon: drie boven, drie onder
+const op = (x, z, h = 0) => V(x, DH - Math.sin(HEL) * z + Math.cos(HEL) * h, Math.cos(HEL) * z + Math.sin(HEL) * h);
+const WAARDE = { douwe: 1, goud: 3, eppo: -3 }, MAX = 80;
+
+function hamer() { return bouw((b) => { b.cil(0.022, 0.026, STEEL, '#d9b27a', { y: STEEL / 2 }); b.ring(0.028, 0.008, '#c21d36', { y: 0.06, rx: P / 2 }); b.cil(0.105, 0.105, 0.3, '#ff3d5a', { y: STEEL + 0.03, rx: P / 2, laag: 'glans', seg: 22 }); for (const k of [-1, 1]) { b.cil(0.115, 0.115, 0.05, GOUD, { y: STEEL + 0.03, z: k * 0.13, rx: P / 2, laag: 'glans', seg: 22 }); b.cil(0.095, 0.095, 0.052, '#fff4dc', { y: STEEL + 0.03, z: k * 0.133, rx: P / 2, laag: 'glans', seg: 20 }); } }); }
+function eppoKop(b) { b.bol(0.5, '#b5702f', { y: 0.3, seg: 24 }); for (let i = 0; i < 60; i++) { const h = 1 - 2 * (i + 0.5) / 60, q = Math.sqrt(1 - h * h), a = i * 2.4; if (Math.sin(a) * q > 0.62 && Math.abs(h) < 0.6) continue; b.bol(0.06 + (i % 4) * 0.012, i % 2 ? '#cf8f45' : '#96571f', { x: Math.cos(a) * q * 0.47, y: 0.3 + h * 0.47, z: Math.sin(a) * q * 0.47, seg: 6 }); } for (const k of [-1, 1]) { b.bol(0.125, '#fff', { x: k * 0.17 - 0.02, y: 0.4, z: 0.42, sy: 1.25, sz: 0.5, laag: 'glans', seg: 16 }); b.bol(0.06, '#2a1410', { x: k * 0.16 - 0.02, y: 0.4, z: 0.48, sz: 0.4, seg: 12 }); b.bol(0.02, '#fff', { x: k * 0.16 + 0.005, y: 0.43, z: 0.505, laag: 'gloei', seg: 8 }); } b.bol(0.14, '#4a0b13', { x: -0.02, y: 0.12, z: 0.44, sy: 0.55, sz: 0.4, seg: 16 }); b.bol(0.08, '#ff7488', { x: -0.02, y: 0.085, z: 0.475, sy: 0.4, sz: 0.4, seg: 12 }); b.bol(0.2, '#fff6e0', { x: 0.36, y: 0.64, z: 0.2, seg: 16 }); b.bol(0.11, '#ffb01f', { x: 0.42, y: 0.72, z: 0.28, seg: 12, laag: 'glans' }); b.bol(0.36, '#4c5a68', { x: -0.1, y: 0.76, sy: 0.42, seg: 18 }); b.ring(0.33, 0.07, '#fff', { x: -0.1, y: 0.7, rx: P / 2 }); b.bol(0.08, '#e0263c', { x: -0.1, y: 0.94, seg: 10 }); }
+function kast(b, k) {
+  b.doos(1.72, 0.14, 1.16, ZWART, { y: 0.07, r: 0.03 }); b.vorm(zij([[-0.5, 0.12], [0.54, 0.12], [0.56, 0.66], [0.5, 0.7], [-0.52, 1.0], [-0.56, 0.94]]), 1.62, k, { ry: -P / 2, laag: 'glans' }); for (const q of [-1, 1]) { b.vorm(zij([[-0.54, 0.12], [0.57, 0.12], [0.6, 0.76], [0.54, 0.9], [-0.5, 1.21], [-0.58, 1.14]]), 0.06, tint(k, -0.3), { x: q * 0.83, ry: -P / 2, laag: 'glans' }); b.vorm(zij(Array.from({ length: 10 }, (_, j) => { const r = j % 2 ? 0.07 : 0.16; return [Math.sin(j * P / 5) * r, Math.cos(j * P / 5) * r]; })), 0.006, GOUD, { x: q * 0.862, y: 0.6, z: 0, ry: q * P / 2, laag: 'gloei' }); b.tussen(op(q * 0.83, -0.55, 0.085), op(q * 0.83, 0.55, 0.085), 0.022, q > 0 ? '#ff5fb0' : '#5fc8ff', { laag: 'gloei', seg: 8 }); }
+  // het blad: gras met zes gaten, elk met een aarden rand
+  b.groep({ y: DH, rx: HEL }, (g) => { g.doos(1.6, 0.05, 1.1, '#3fa64a', { y: -0.026, r: 0.012, stof: 'gras' }); for (const [x, z] of GATEN) { g.cil(GAT, GAT, 0.012, '#0d0812', { x, y: 0.0, z, seg: 28, r: 0 }); g.ring(GAT + 0.012, 0.032, '#7a4a2a', { x, y: 0.004, z, rx: P / 2 }); for (let i = 0; i < 9; i++) { const a = i * 0.7 + x * 3; g.bol(0.022 + (i % 3) * 0.006, i % 2 ? '#8a5a34' : '#6a3f22', { x: x + Math.cos(a) * (GAT + 0.045), y: 0.012, z: z + Math.sin(a) * (GAT + 0.045), seg: 6 }); } } for (const [x, z] of [[-0.25, -0.48], [0.27, 0.0], [-0.26, 0.02], [0.72, 0.42], [-0.72, -0.4], [0.24, 0.49], [-0.74, 0.47]]) { g.bol(0.022, '#fff', { x, y: 0.02, z, seg: 7 }); g.bol(0.012, GOUD, { x, y: 0.036, z, seg: 6 }); } });
+  b.doos(1.5, 0.03, 0.03, '#fff3dc', { y: 0.745, z: 0.555, r: 0.008, laag: 'gloei' });
+}
+export class MepDouwe extends MiniSpel {
+  constructor(c) {
+    super(c, { fov: 32 }); const s = this.scene, n = this.spelers.length, rij = n > 5 ? 2 : 1, kol = Math.ceil(n / rij), AX = 1.98, AZ = 2.75; this.omgevingSterk = 0.5; const br = kol * AX / 2; this.hal = new Speelhal(this, { bx: Math.max(9, br + 4), achter: rij > 1 ? -7.6 : -5.2, voor: 7, hoog: 9, bereik: Math.max(5, br + 1.5), zuinig: n > 6 });
+    if (rij > 1) s.add(bouw((b) => { b.doos(kol * AX + 1.2, 0.78, 2.5, '#2a1766', { y: 0.39, z: -AZ - 0.2, r: 0.05, laag: 'glans' }); b.doos(kol * AX + 1.24, 0.05, 2.54, GOUD, { y: 0.77, z: -AZ - 0.2, r: 0.02, laag: 'metaal' }); b.doos(kol * AX + 1.1, 0.03, 0.03, '#ff5fb0', { y: 0.4, z: -AZ + 1.06, r: 0.01, laag: 'gloei' }); }));
+    // koppen: één keer samengevoegd, daarna zoveel als nodig in een paar tekenopdrachten
+    const oud = DETAIL.grof; DETAIL.grof = n > 4; const dz = new Douwe(); DETAIL.grof = oud; dz.obj.updateMatrixWorld(true); const D0 = bakIn(dz.hoofd, dz.hoofd); dz.obj.traverse((m) => { if (m.isMesh) m.geometry.dispose(); }); const E0 = bouw(eppoKop), inst = (g, goud) => g.children.map((m) => { const mt = goud ? new THREE.MeshStandardMaterial({ color: '#ffc53a', metalness: 0.85, roughness: 0.22 }) : m.material, i = new THREE.InstancedMesh(m.geometry, mt, MAX); i.count = 0; i.frustumCulled = false; i.castShadow = i.receiveShadow = true; i.userData.levend = true; s.add(i); return i; }); this.koppen = { douwe: inst(D0), goud: inst(D0, true), eppo: inst(E0) };
+    this.w = this.spelers.map((sp, i) => {
+      const r = rij > 1 ? (i < kol ? 1 : 0) : 0, inRij = rij > 1 ? (r ? kol : n - kol) : n, k = r ? i : i - (rij > 1 ? kol : 0), g = new THREE.Group(); g.position.set((k - (inRij - 1) / 2) * AX, r ? 0.79 : 0, r ? -AZ : 0); s.add(g); g.add(bouw((b) => kast(b, sp.kleur))); const bord = new Naambord(sp.naam, sp.kleur, 1.02); bord.m.position.set(0, 0.435, 0.565); bord.m.rotation.x = -0.03; g.add(bord.m);
+      const p = new Poppetje({ ...sp.pop, obj: 'geen' }, { geenFiets: true }); p.obj.scale.setScalar(SCH); p.obj.position.set(0, 0, POPZ); g.add(p.obj); const h = hamer(); h.userData.levend = true; g.add(h);
+      const w = { s: sp, i, g, p, bord, h, n: 0, slag: null, gat: GATEN.map(() => ({ h: 0, doel: 0, soort: 'douwe', raak: 0, plat: 0, t: 0, neer: 9, schud: 0 })), hx: V(-0.8, 1.88, -0.62), reeks: 0, wacht: 0, plan: [], leun: 0 }; this.zwaai(w, 0); return w;
+    });
+    this.lampenAf(); this.t2 = 0; this.volgende = 0.7; this.golf = 0; const D = Math.max(rij > 1 ? 9.0 : 4.7, (kol * AX + 0.5) / (2 * Math.tan(16 * P / 180) * 16 / 9)) + 0.6, a = 0.6, ky = rij > 1 ? 1.25 : 0.92, kz = rij > 1 ? -1.2 : -0.25; this.zetCamera([0, ky + Math.sin(a) * D, kz + Math.cos(a) * D], [0, ky, kz]);
+  }
+  film() { return new SpeelhalDeur({ klok: this.klok, spelers: this.spelers }); }
+  besturing() { return { s: 'mep', titel: 'Mep Douwe!', sub: 'Tik het gat waar Douwe zit. Kijk op het grote scherm!', stand: '0' }; }
+  knop(s, k) { const w = this.w.find((x) => x.s === s), i = Number(k); if (w && i >= 0 && i < 6) this.mep(w, i); }
+  mep(w, i) { if (!this.loopt || w.wacht > 0) return; w.wacht = 0.26; w.slag = { i, t: 0, klap: false, van: w.hx.clone() }; w.p.stopEmote(); this.fx('zwiep', { v: 0.35 / Math.sqrt(this.w.length), min: 0.05 }); }
+  raak(w, i) {
+    const g = w.gat[i], er = !g.raak && (g.h > 0.32 || g.neer < 0.17), P0 = op(...GATEN[i], 0.12).applyMatrix4(w.g.matrixWorld), v = 1 / Math.sqrt(this.w.length); if (!er) { this.fx('mepmis', { v: 0.5 * v, min: 0.05 }); w.reeks = 0; this.groep.tril(w.s, 8); return; }
+    g.raak = 1; g.plat = 1; g.doel = 0; g.t = 0.26; const goed = g.soort !== 'eppo'; let n = WAARDE[g.soort]; if (goed) { w.reeks++; if (w.reeks % 8 === 0) { n += 3; this.roep(w, `${w.reeks} OP RIJ! +${n}`); } else this.roep(w, `+${n}`, i); this.fx('mep', { v: v, min: 0.04 }); if (g.soort === 'goud') this.fx('ting', { n: 5, v, min: 0.06 }); else this.fx('au', { v: 0.7 * v, min: 0.18 }); this.groep.tril(w.s, 30); this.deeltjes.spuit({ pos: P0, soort: 'vonk', n: g.soort === 'goud' ? 24 : 12, kleur: g.soort === 'goud' ? [GOUD, '#fff'] : ['#fff', GOUD, '#ff5fb0'], snel: 2.6, leven: 0.45, maat: 0.2 }); } else { w.reeks = 0; this.roep(w, 'Au! Dat was Eppo! −3', i); this.fx('fout', { v, min: 0.2 }); this.groep.tril(w.s, 300); w.p.zet('balen'); w.sip = 0.7; }
+    w.n = Math.max(0, w.n + n); w.bord.zet(w.n, goed ? 1 : 0); w.licht = 0.25; this.bij(w.s, { stand: String(w.n) });
+  }
+  roep(w, t, i) { const d = ui.label(t, w.s.kleur, t.length > 5 && this.w.length < 6 ? 'winst groot' : 'winst'), v = (i === undefined ? op(0, -0.5, 0.75) : op(...GATEN[i], 0.55)).applyMatrix4(w.g.matrixWorld), van = this.t; const f = () => { const q = this.t - van; if (q > 0.8 || !d.isConnected) { d.remove(); return false; } _a.copy(v); _a.y += q * 0.5; ui.volgLabel(d, _a, this.camera); return true; }; (this.roepen ??= []).push(f); f(); }
+  // De regie: welk gat, wie en hoe lang. Voor alle kasten tegelijk.
+  regie(dt) {
+    this.duur0 ??= this.tijd; const f = klem((this.duur0 - this.tijd) / this.duur0, 0, 1); this.volgende -= dt; this.bezet ??= Array(6).fill(0); for (let i = 0; i < 6; i++) this.bezet[i] -= dt; if (this.golf > 0) this.golf -= dt; if (this.volgende > 0) return;
+    if (!this.golven && f > 0.45 || this.golven === 1 && f > 0.88) { this.golven = (this.golven || 0) + 1; this.volgende = 2.6; ui.banner('Douwe-golf!', 'Mep ze allemaal', 1.1); this.fx('lach', { min: 0.5 }); this.klok.wacht(0.75).then(() => { for (let i = 0; i < 6; i++) this.duik(i, i === (this.golven * 2) % 6 ? 'goud' : 'douwe', 1.75 - f * 0.25); }); return; }
+    this.volgende = (1.02 - f * 0.55) * tussen(0.8, 1.25); const vrij = this.bezet.map((b, i) => (b <= 0 ? i : -1)).filter((i) => i >= 0), tel = Math.random() < 0.16 + f * 0.34 ? 2 : 1; for (let q = 0; q < tel && vrij.length > 1; q++) { const i = vrij.splice(Math.floor(Math.random() * vrij.length), 1)[0], r = Math.random(), soort = this.eersten > 3 && r < 0.15 ? 'eppo' : this.eersten > 2 && r < 0.27 ? 'goud' : 'douwe'; this.eersten = (this.eersten || 0) + 1; this.duik(i, soort, (soort === 'goud' ? 0.86 : 1.3) - f * (soort === 'goud' ? 0.18 : 0.5)); }
+  }
+  duik(i, soort, lang) { if (!this.loopt) return; this.bezet[i] = lang + 0.35; this.fx('plopop', { v: 0.5, min: 0.05 }); for (const w of this.w) { const g = w.gat[i]; g.soort = soort; g.doel = 1; g.t = lang; g.raak = 0; g.plat = 0; g.neer = 9; g.schud = Math.random() * 6; if (w.s.auto) { const st = this.sterkte; if (soort !== 'eppo' ? Math.random() < [0.62, 0.78, 0.93][st] : Math.random() < [0.2, 0.1, 0.03][st]) w.plan.push([i, tussen(0.7, 1.35) * [0.62, 0.46, 0.34][st]]); } } }
+  bot(s, dt) { const w = this.w.find((x) => x.s === s); for (const p of w.plan) p[1] -= dt; const k = w.plan.findIndex((p) => p[1] <= 0); if (k >= 0 && w.wacht <= 0) { const [i] = w.plan.splice(k, 1)[0]; this.mep(w, i); } }
+  // De hamer: boven de schouder in rust, met een boog naar het gat, en weer omhoog.
+  zwaai(w, dt) {
+    const p = w.p, S = w.slag; w.wacht -= dt; let f = 0; if (S) { S.t += dt; const [x, z] = GATEN[S.i], T = 0.095, raakt = op(x, z, w.gat[S.i].raak || w.gat[S.i].h > 0.3 ? 0.13 + w.gat[S.i].h * 0.1 : 0.1); if (S.t < T) { f = S.t / T; w.hx.lerpVectors(S.van, raakt, f * f); w.hx.y += Math.sin(f * P) * 0.16; } else { if (!S.klap) { S.klap = true; w.hx.copy(raakt); this.raak(w, S.i); } if (S.t > T + 0.07) { const q = klem((S.t - T - 0.07) / 0.17, 0, 1), rust = _b.set(-0.8, 1.88, -0.62); w.hx.lerpVectors(raakt, rust, q * q * (3 - 2 * q)); if (q >= 1) { w.slag = null; } } } } else { _b.set(-0.7, 1.86 + Math.sin(this.t * 2.4 + w.i) * 0.02, -0.6); w.hx.lerp(_b, Math.min(1, dt * 12 || 1)); }
+    // lichaam buigt mee naar het gat; de steel wijst van de hamerkop terug naar de hand
+    const voor = klem((w.hx.z + 0.6) / 0.85, 0, 1), laag = klem((1.8 - w.hx.y) / 0.8, 0, 1); w.leun += (voor * 0.42 * laag + laag * 0.18 - w.leun) * Math.min(1, dt * 22 || 1); p.leun = w.leun; p.draai = klem(w.hx.x * 0.45, -0.3, 0.3); const ox = klem(w.hx.x * 0.42, -0.24, 0.24); w.px = (w.px || 0) + (ox - (w.px || 0)) * Math.min(1, dt * 12 || 1); p.obj.position.x = w.px; w.sip = (w.sip || 0) - dt; p.zet(w.sip > 0 ? 'balen' : 'mepper'); p.update(dt); p.obj.updateMatrixWorld(true); p.g.aR.getWorldPosition(_a); w.g.worldToLocal(_a); _c.subVectors(_a, w.hx); _c.y += 0.1; const ver = _c.length(); _c.normalize(); const st = STEEL * 0.94, hand = _b.copy(w.hx).addScaledVector(_c, Math.min(st, Math.max(0.24, ver - 0.12))); _d.copy(hand).applyMatrix4(w.g.matrixWorld); const te = p.reik('R', _d, 0.9); w.mis = te; if (te > 0.005) { p.g.hR.getWorldPosition(_d); }
+    w.h.position.copy(w.hx).addScaledVector(_c, STEEL); w.h.quaternion.setFromUnitVectors(_y, _d2.copy(_c).negate());
+  }
+  update(dt) {
+    if (this.loopt) this.regie(dt); const L = { douwe: 0, goud: 0, eppo: 0 };
+    for (const w of this.w) {
+      w.g.updateMatrixWorld(true); if ((w.licht -= dt) <= 0 && w.licht > -1) { w.licht = -9; w.bord.zet(w.n, 0); }
+      w.gat.forEach((g, i) => {
+        if (g.doel) { g.t -= dt; if (g.t <= 0) { g.doel = 0; g.neer = 0; if (g.soort === 'douwe' && Math.random() < 0.3 / this.w.length) this.fx('lach', { v: 0.35, min: 1.2 }); } } else if (!g.raak) g.neer += dt; else { g.t -= dt; }
+        const doel = g.doel ? 1 : g.raak && g.t > 0 ? 0.55 : 0; g.h += (doel - g.h) * Math.min(1, dt * (doel > g.h ? 19 : g.raak ? 26 : 13)); g.plat += ((g.raak && g.t > 0 ? 1 : 0) - g.plat) * Math.min(1, dt * 30); if (g.h < 0.02) return; const [x, z] = GATEN[i], I = this.koppen[g.soort], S = 0.335, q = g.plat; _q.setFromEuler(_e.set(HEL * 0.35 + (g.raak ? 0.1 : Math.sin(this.t * 7 + g.schud) * 0.05), Math.sin(this.t * 3.1 + g.schud) * 0.3 * (1 - q), g.raak ? 0.12 : Math.sin(this.t * 5 + g.schud) * 0.06)); const p = op(x, z, -0.36 + g.h * 0.44 - q * 0.05); _s.set(S * (1 + q * 0.24), S * (1 - q * 0.45), S * (1 + q * 0.24)); _m.compose(p, _q, _s).premultiply(w.g.matrixWorld); if (L[g.soort] < MAX) { for (const m of I) m.setMatrixAt(L[g.soort], _m); L[g.soort]++; }
+      }); this.zwaai(w, dt);
+    }
+    for (const k in L) for (const m of this.koppen[k]) { m.count = L[k]; m.instanceMatrix.needsUpdate = true; } if (this.roepen) this.roepen = this.roepen.filter((f) => f()); this.hal.beweeg(dt, false); super.update(dt);
+  }
+  uitslag() { return this.w.map((w) => ({ spelers: [w.s], score: w.n, tekst: `${w.n} ${w.n === 1 ? 'punt' : 'punten'}`, niks: !w.n })); }
+}
+const _a = V(0, 0, 0), _b = V(0, 0, 0), _c = V(0, 0, 0), _d = V(0, 0, 0), _d2 = V(0, 0, 0), _s = V(1, 1, 1), _y = V(0, 1, 0), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m = new THREE.Matrix4();

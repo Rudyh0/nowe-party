@@ -13,7 +13,6 @@
   <link rel="stylesheet" href="css/host.css">
   <!-- voorladen -->
   <link rel="modulepreload" href="js/host/main.js">
-  <link rel="modulepreload" href="lib/qrcode.min.js">
   <link rel="modulepreload" href="js/host/motor.js">
   <link rel="modulepreload" href="js/gedeeld/hulp.js">
   <link rel="modulepreload" href="js/host/spelers.js">
@@ -29,6 +28,7 @@
   <link rel="modulepreload" href="js/host/pauzemuziek.js">
   <link rel="modulepreload" href="js/host/opslag.js">
   <link rel="modulepreload" href="js/host/testspel.js">
+  <link rel="modulepreload" href="js/host/wifi.js">
   <link rel="modulepreload" href="lib/three.js">
   <link rel="modulepreload" href="js/gedeeld/smelt.js">
   <link rel="modulepreload" href="js/gedeeld/licht.js">
@@ -53,6 +53,7 @@
   <link rel="modulepreload" href="js/host/minigames/index.js">
   <link rel="modulepreload" href="js/host/gokken/index.js">
   <link rel="modulepreload" href="js/host/podium.js">
+  <link rel="modulepreload" href="lib/qrcode.min.js">
   <link rel="modulepreload" href="js/gedeeld/spullen.js">
   <link rel="modulepreload" href="js/gedeeld/gezicht.js">
   <link rel="modulepreload" href="js/gedeeld/kapsel.js">
@@ -80,10 +81,15 @@
   <link rel="modulepreload" href="js/host/minigames/voetbal.js">
   <link rel="modulepreload" href="js/host/minigames/western.js">
   <link rel="modulepreload" href="js/host/minigames/skeeball.js">
+  <link rel="modulepreload" href="js/host/minigames/basket.js">
   <link rel="modulepreload" href="js/host/minigames/springen.js">
   <link rel="modulepreload" href="js/host/minigames/teken.js">
   <link rel="modulepreload" href="js/host/minigames/sneeuwballen.js">
   <link rel="modulepreload" href="js/host/minigames/bowlen.js">
+  <link rel="modulepreload" href="js/host/minigames/airhockey.js">
+  <link rel="modulepreload" href="js/host/minigames/flipper.js">
+  <link rel="modulepreload" href="js/host/minigames/pushen.js">
+  <link rel="modulepreload" href="js/host/minigames/mepdouwe.js">
   <link rel="modulepreload" href="js/host/minigames/spleef.js">
   <link rel="modulepreload" href="js/host/minigames/zombie.js">
   <link rel="modulepreload" href="js/host/minigames/slinger.js">
@@ -94,16 +100,29 @@
   <link rel="modulepreload" href="js/host/minigames/pool.js">
   <link rel="modulepreload" href="js/host/gokken/radwerk.js">
   <link rel="modulepreload" href="js/host/gokken/zaal.js">
+  <link rel="modulepreload" href="js/host/gokken/tafels.js">
+  <link rel="modulepreload" href="js/host/gokken/renbaan.js">
   <link rel="modulepreload" href="js/host/slee.js">
   <link rel="modulepreload" href="js/host/landschap.js">
   <link rel="modulepreload" href="js/host/minigames/arena.js">
+  <link rel="modulepreload" href="js/host/minigames/westernstad.js">
+  <link rel="modulepreload" href="js/host/minigames/speelhal.js">
+  <link rel="modulepreload" href="js/host/minigames/speelhaldeur.js">
+  <link rel="modulepreload" href="js/host/minigames/grotemarkt.js">
+  <link rel="modulepreload" href="js/host/minigames/basketbaan.js">
+  <link rel="modulepreload" href="js/host/minigames/skeebaan.js">
   <link rel="modulepreload" href="js/host/minigames/woorden.js">
   <link rel="modulepreload" href="js/gedeeld/verf.js">
+  <link rel="modulepreload" href="js/host/natuur.js">
+  <link rel="modulepreload" href="js/host/minigames/bowlbaan.js">
+  <link rel="modulepreload" href="js/host/minigames/hockeybaan.js">
+  <link rel="modulepreload" href="js/host/minigames/bakken.js">
+  <link rel="modulepreload" href="js/host/minigames/flipperbaan.js">
+  <link rel="modulepreload" href="js/host/minigames/schuifbak.js">
   <link rel="modulepreload" href="js/host/records.js">
   <link rel="modulepreload" href="js/host/minigames/cafe.js">
   <link rel="modulepreload" href="js/host/minigames/moiregels.js">
   <link rel="modulepreload" href="js/gedeeld/kaarten.js">
-  <link rel="modulepreload" href="js/host/minigames/grotemarkt.js">
   <link rel="modulepreload" href="js/host/minigames/golfbanen.js">
   <link rel="modulepreload" href="js/host/minigames/emmen.js">
   <link rel="modulepreload" href="js/gedeeld/pool.js">
@@ -127,16 +146,16 @@
   </section>
 
   <section id="regels" class="laag" hidden>
-    <div class="paneel"><h1>Spelregels</h1><div id="regelLijst"></div>
+    <div class="paneel"><div class="regelkop" id="regelkop"><h1>Spelregels</h1></div><div id="regelLijst"></div>
       <div class="onder"><div class="duur"><span>Geschatte speelduur</span><b id="duur">±45 minuten</b></div><div class="acties"><button id="terug" class="knop stil">Terug</button><button id="open" class="knop groen">Lobby openen</button></div></div></div>
   </section>
 
   <section id="lobbyhud" class="laag zij" hidden>
-    <div class="qrkaart"><div id="qr"></div><div><h2>Doe mee!</h2><p>Scan de code, of ga naar</p><b id="adres"></b><p>en vul in:</p><b id="code" class="code">····</b></div></div>
+    <div class="qrkaart" id="qrkaart"><div class="qrvak" id="wifivak" hidden><div class="qr" id="wifiqr"></div><div><h2><i>1</i>Op de wifi</h2><p>Scan met je camera en tik op verbinden.</p><b id="wifinaam"></b><button id="wifianders">Aanpassen</button></div></div>
+      <div class="qrvak"><div class="qr" id="qr"></div><div><h2><i>2</i>Doe mee!</h2><p>Scan de code, of ga naar</p><b id="adres"></b><p>en vul in:</p><b id="code" class="code">····</b></div></div></div>
     <ul id="plekken"></ul>
     <div id="lobbytekst"></div>
-    <button id="botbij" class="knop stil klein">Computerspeler erbij</button>
-    <button id="gaverder" class="knop groen klein" hidden>Verder spelen</button>
+    <div class="lobbyknoppen"><button id="botbij" class="knop stil klein">Computerspeler erbij</button><button id="wifiknop" class="knop stil klein">Wifi-code erbij</button><button id="gaverder" class="knop groen klein" hidden>Verder spelen</button></div>
   </section>
 
   <div id="strip" hidden></div>
@@ -163,6 +182,7 @@
     <small class="bron" id="versienr"></small>
     <button class="creditlink" id="installeer" hidden>Als app installeren (dan start de muziek altijd meteen)</button>
     <button class="creditlink" id="creditsOpen">Credits</button></dialog>
+  <dialog id="wifidialoog"><h2>Wifi</h2><div id="wifivelden"></div><div class="acties"><button class="knop groen" id="wifiDicht">Klaar</button></div></dialog>
   <dialog id="credits"><h2>Credits</h2>
     <dl><div><dt>Idee</dt><dd>Jort</dd></div><div><dt>Gameplay bedacht door</dt><dd>Rudy</dd></div><div><dt>Uitvoering</dt><dd>Claude<small>AI van Anthropic: code, beeld, muziek en geluid</small></dd></div><div><dt>Met dank aan</dt><dd>Eppo Eierbal en Douwe Rijtsma<small>Ome Douwe wil zijn munten terug.</small></dd></div></dl>
     <div class="klein"><p>Geluid: <a href="https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/" target="_blank" rel="noopener">Oculus Audio Pack 01</a> van Oculus VR, LLC, licentie <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, bewerkt. Verder vrije geluiden (CC0) van onder andere Kenney en Freesound.</p>
