@@ -137,11 +137,10 @@ function kras(root, d, stuur) {
 function toto(root, d, stuur) {
   const b = el(`<div class="blad"><div class="site"><div class="url"><b>www.douwes-toto.nep</b></div><div class="merk">Douwes Toto <small>niet te vertrouwen</small></div><div class="inhoud"><div class="match">${esc(d.thuis)} – ${esc(d.uit)}</div><div class="vorm"><span>Vorm ${esc(d.thuis)}: <b>${esc(d.vormThuis)}</b></span><span>Vorm ${esc(d.uit)}: <b>${esc(d.vormUit)}</b></span></div><div class="odds"></div><p class="klein">${esc(d.tip)}</p><p class="klein">W = winst, G = gelijk, V = verlies. Inzet: ${esc(d.inzet)} munten.</p></div></div>${tijdbalk(d.tijd)}</div>`); root.append(b); let klaar = false; d.opties.forEach((o, i) => { const k = el(`<button><span>${esc(o.naam)}</span><span>${esc(o.kans)}</span></button>`); k.onclick = () => { if (klaar) return; klaar = true; tril(20); k.style.background = '#ffc53d'; stuur({ a: 'kies', i, v: d.v }); }; b.querySelector('.odds').append(k); }); loopTijd(b, d.tijd); return {};
 }
-// Na de finale: meteen nog een potje, of eerst terug naar de lobby (omkleden, anderen erbij).
+// Terug in de lobby na de slotshow: nog een game, of naar huis?
 function eind(root, d, stuur) {
-  const b = el(`<div class="blad midden eind"><div class="groot-ic">${icoon(d.plek === 1 ? 'kroon' : 'munt')}</div><h1>${esc(d.titel)}</h1><p>${esc(d.tekst)}</p><div class="eindkeus"><button class="knop groen">Nog een potje</button><button class="knop">Terug naar de lobby</button><p class="hint"></p></div></div>`); root.append(b); const [potje, lobby] = b.querySelectorAll('.knop'), hint = b.querySelector('.hint'), uitleg = 'In de lobby kun je je omkleden en kunnen er anderen bij.';
-  potje.onclick = () => { potje.disabled = true; tril(25); stuur({ a: 'opnieuw', naar: 'potje' }); }; lobby.onclick = () => { potje.disabled = lobby.disabled = true; tril(25); stuur({ a: 'opnieuw', naar: 'lobby' }); };
-  const zet = (q) => { if (q.wil !== undefined) hint.textContent = q.wil || uitleg; }; zet({ wil: '', ...d }); return { bij: zet };
+  const b = el(`<div class="blad midden eind"><div class="groot-ic">${icoon(d.plek === 1 ? 'kroon' : 'dobbel')}</div><h1>${esc(d.titel)}</h1><p>${esc(d.tekst)}</p><div class="eindkeus"><button class="knop groen">Nog een game</button><button class="knop">Game verlaten</button><p class="hint">Bij nog een game kun je je eerst nog omkleden.</p></div></div>`); root.append(b); const kn = [...b.querySelectorAll('.knop')];
+  kn.forEach((k, i) => { k.onclick = () => { for (const q of kn) q.disabled = true; tril(25); stuur({ a: 'opnieuw', naar: i ? 'weg' : 'nog' }); }; }); return {};
 }
 
 export const SCHERMEN = { maker, wacht, gooi, knop: drukknop, keuze, quiz, uitleg, pad, twee, richt, hockey, flipper, mep, veeg: veegscherm, blackjack, slot, kras, toto, eind, teken, raad, kaarten, slag, test: testmenu };

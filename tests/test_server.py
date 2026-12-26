@@ -183,6 +183,10 @@ def main():
             with open(lied, "wb") as f:
                 f.write(b"RIFF" + bytes(range(250)) * 40)
             os.utime(lied, (time.time() - 60,) * 2)
+            slot = os.path.join(d, "Finale.mp3")
+            with open(slot, "wb") as f:
+                f.write(b"ID3" + bytes(2000))
+            os.utime(slot, (time.time() - 60,) * 2)
             with open(os.path.join(d, "geheim.txt"), "w") as f:
                 f.write("x" * 5000)
             with open(conf, "w") as f:
@@ -210,7 +214,9 @@ def main():
                 koek = koppen["Set-Cookie"]
                 klopt("juiste sleutel geeft een veilige cookie", st == 200 and "HttpOnly" in koek and "SameSite=Strict" in koek and "Secure" in koek)
                 koek = koek.split(";")[0]
-                lijst = json.loads(haal("/api/muziek", Cookie=koek)[2])["nummers"]
+                alles = json.loads(haal("/api/muziek", Cookie=koek)[2])
+                lijst = alles["nummers"]
+                klopt("finale.mp3 staat apart en is op te halen", len(haal("/api/muziek/nummer/%s" % alles["finale"], Cookie=koek)[2]) == 2003 and haal("/api/muziek/nummer/%s" % alles["finale"])[0] == 403)
                 klopt("lijst toont alleen muziek, met naam uit het bestand", [(x["artiest"], x["titel"]) for x in lijst] == [("Jan Klaassen", "Moi")])
                 nr = "/api/muziek/nummer/" + lijst[0]["id"]
                 klopt("zonder cookie geen muziek", haal(nr)[0] == 403)

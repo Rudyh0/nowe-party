@@ -42,6 +42,12 @@ class Geluid extends Synth {
   async reclame() {
     this.stopReclame(); const nr = this.reclameNr; if (!this.ctx) return; try { const b = await Promise.race([this.nummer('reclame'), new Promise((_, af) => setTimeout(() => af(new Error('te laat')), 4000))]), c = this.ctx, s = c.createBufferSource(), g = c.createGain(); if (c.state !== 'running' || nr !== this.reclameNr) return; s.buffer = b; s.connect(g).connect(this.bus.effect); const t = c.currentTime + 0.06; s.start(t); this.reclameVan = t; this.reclameBron = s; s.onended = () => { g.disconnect(); }; } catch { /* dan zonder geluid */ }
   }
+  // Eén nummer van begin tot eind, voor de slotshow. tijd() loopt gelijk met wat er uit de luidspreker komt, zodat het vuurwerk precies op de tel valt.
+  async slotnummer(eigen = null) { if (!this.ctx) return null; if (eigen) try { const r = await fetch(eigen); if (r.ok) { const b = await this.decodeer(await r.arrayBuffer()); if (Math.abs(b.duration - 31.05) < 0.6) return { b, van: 0.01 }; console.warn('Het finalenummer hoort 31 seconden te duren; we nemen het nummer van het spel.'); } } catch { /* dan ons eigen nummer */ } try { return { b: await this.decodeer((await this.bestand('muz_slot')).slice(0)), van: AAN }; } catch { return null; } }
+  speelLied({ b, van }) {
+    const c = this.ctx; if (!c) return null; const g = c.createGain(); g.connect(this.bus.muziek); let s = null, sinds = 0, plek = 0; const start = () => { s = c.createBufferSource(); s.buffer = b; s.connect(g); sinds = c.currentTime + 0.02; s.start(sinds, van + plek); }; start();
+    return { tijd: () => (c.state === 'running' && s ? plek + c.currentTime - sinds - (c.outputLatency || 0) : null), pauze: (aan) => { if (aan && s) { plek = Math.max(0, plek + c.currentTime - sinds); try { s.stop(); } catch { /* al klaar */ } s.disconnect(); s = null; } else if (!aan && !s && plek < b.duration - van) start(); }, uit: (d) => { const t = c.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0.0001, t + d); }, stop: () => { try { s?.stop(); } catch { /* al klaar */ } g.disconnect(); s = null; } };
+  }
   stopReclame() { this.reclameNr = (this.reclameNr || 0) + 1; this.reclameVan = null; try { this.reclameBron?.stop(); } catch { /* al klaar */ } this.reclameBron = null; }
   reclameTijd() { return this.ctx?.state === 'running' && this.reclameVan != null ? this.ctx.currentTime - this.reclameVan - (this.ctx.outputLatency || 0) : null; }
   tvRuis(d = 0.6) {   // sneeuw op de beeldbuis

@@ -236,8 +236,6 @@ export const BONUS = {
   minigames: ['de Gouden Eierbal voor de meeste gewonnen minigames', 'Minigamekanon'], quizgoed: ['de Gouden Eierbal voor de meeste goede quizantwoorden', 'Wijsneus'], gokken: ['de Gouden Eierbal voor de meeste bezoekjes aan Douwe', 'Stamgast van Douwe'],
   stappen: ['de Gouden Eierbal voor de meeste stappen', 'Avondvierdaagse'], verloren: ['de Gouden Eierbal voor de meeste verloren munten', 'Bodemloze put'],
 };
-export const FINALE_WINNAAR = (n) => [`En de winnaar van NoWe Party is... ${n}!`, `De eeuwige roem gaat naar... ${n}!`, `Hou je vast aan je stoel. Gewonnen heeft... ${n}!`];
-export const FINALE_DOUWE = [['Neeee! Mijn casino! Mijn plannen! Ik kom terug! Met nog meer gokkasten!', 'boos'], ['Dit kan niet! Ik eis een nieuw potje! Met mijn regels!', 'boos'], ['Bah! Geluk! Ik ga terug naar Drachten. Lopend, want mijn tankpas is leeg!', 'boos'], ['Lachen jullie maar. Volgende keer verstop ik mijn pompeblêden beter!', 'boos']];
 export const FINALE_SLOT = (n) => [`Drie keer hoera voor ${n}! De volgende ronde eierballen is voor jouw rekening.`, `Applaus voor ${n}! Morgen op de voorpagina, of in ieder geval in de buurtapp.`, `${n} mag een week lang de baas spelen. Daarna doen we weer normaal.`, `Gefeliciteerd ${n}! En de rest: revanche kan meteen, de dobbelsteen is nog warm.`];
 export const LAATSTE = (n) => [[`${n} heeft alle rondjes gelopen! We maken deze ronde nog af, en dan is het klaar.`, 'juich'], [`Kijk nou, ${n} is er al! Deze ronde nog, en dan gaan we tellen.`, 'juich'], [`${n} luidt de bel! Iedereen die nog moet, mag nog één keer. Daarna is het over.`, 'juich'], [`De finish is van ${n}! Nog even de ronde afmaken en dan weten we wie er wint.`, 'juich']];
 export const QUIZ_ONDERWERP = (o, t) => [`${o}! Drie vragen, ${t} seconden per vraag. Komt ie!`, `${o} dus. Dapper! Drie vragen, steeds ${t} seconden de tijd.`, `Aha, ${o}! Daar weet ik alles van. Jullie krijgen ${t} seconden per vraag.`, `${o}, daar gaan we. Snel zijn loont, maar je hebt ${t} seconden.`, `Drie vragen over ${o}. ${t} seconden de tijd, en geen gemopper achteraf.`];
@@ -275,7 +273,7 @@ export const VILLA = {
 
 // ---------------------------------------------------------------- willekeurig kiezen zonder herhaling
 // Onthoudt per lijst wat er het laatst gezegd is, ook na afloop van een potje, zodat je pas weer hetzelfde hoort als bijna alles geweest is.
-const ALLES = { BEGINT, HALVERWEGE, LEEG, RONDJE, LAATSTE, QUIZ_BEGIN, QUIZ_EIND, QUIZ_ONDERWERP, MINI_BEGIN, MINI_OP, MINI_EIND, DOUWE_KOMT, DOUWE_INZET, DOUWE_KIES, DOUWE_BLUT, DOUWE_GELIJK, DOUWE_VERLIEST, DOUWE_WINT, RAMP_BEVING, RAMP_HAPPY, RAMP_STORM, RAMP_PAKKET, RAMP_SNACKKAR, FINALE, FINALE_BONUS, FINALE_WINNAAR, FINALE_DOUWE, FINALE_SLOT };
+const ALLES = { BEGINT, HALVERWEGE, LEEG, RONDJE, LAATSTE, QUIZ_BEGIN, QUIZ_EIND, QUIZ_ONDERWERP, MINI_BEGIN, MINI_OP, MINI_EIND, DOUWE_KOMT, DOUWE_INZET, DOUWE_KIES, DOUWE_BLUT, DOUWE_GELIJK, DOUWE_VERLIEST, DOUWE_WINT, RAMP_BEVING, RAMP_HAPPY, RAMP_STORM, RAMP_PAKKET, RAMP_SNACKKAR, FINALE, FINALE_BONUS, FINALE_SLOT };
 let gezegd = null;
 export function trek(naam, ...wat) {
   if (!gezegd) { try { gezegd = JSON.parse(localStorage.getItem('nowe-teksten')) || {}; } catch { gezegd = {}; } if (typeof gezegd !== 'object') gezegd = {}; }

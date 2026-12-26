@@ -112,7 +112,7 @@ export class TestSpel extends Spel {
   }
   async opTv(s, n) { let St; await ui.gordijn(() => { ui.alles_weg(); ui.stripWeg(true); St = new Studio(this.spelers); this.motor.zet(St); geluid.muziek('show'); geluid.sfeer(null); geluid.alvastBestand('reclame'); }); await this.klok.wacht(0.8); const w = [s, ...schud(this.spelers.filter((x) => x !== s))].slice(0, n), tv = await uitzending(this, St, w, w.length ? '2.345 punten met Kerst' : 'Niemand had een goed antwoord'); await this.naarBord(s, () => { tv.weg(); St.weg(); }); }
   // De finale eindigt hier niet met een nieuw potje, maar gewoon weer bij het menu.
-  async naFinale(_naar, P) { await ui.gordijn(() => { ui.alles_weg(); this.eindpodium = null; this.motor.zet(this.bord); P.weg(); geluid.muziek('bord'); }); }
+  async naFinale(P, show) { await ui.gordijn(async () => { await show.klaar; show.weg(); this.slot = null; ui.alles_weg(); this.eindpodium = null; this.motor.zet(this.bord); P.weg(); geluid.muziek('bord'); ui.uitDonker(0.5); }, { stil: true }); }
 
   // ------------------------------------------------------------ halverwege terug naar het menu
   // Wat nog liep wordt weggegooid: alle wachtende stappen vervallen, en het bord wordt achter het gordijn opnieuw opgebouwd.

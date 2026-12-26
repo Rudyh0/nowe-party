@@ -192,4 +192,7 @@ echo "     Open deze link één keer in de browser van de laptop of tv waarop je
 echo "     ${BOLD}https://$CFG_DOMEIN/#muziek=$SLEUTEL${RESET}"
 echo "     Zo kan alleen dat scherm bij je muziek. Deel de link dus niet."
 echo
+echo "${BOLD}3. Je eigen finalenummer (mag, hoeft niet)${RESET}"
+echo "     Zet het in de muziekmap met de naam finale.mp3. Dan hoor je het in de slotshow."
+echo
 echo "  Heeft je hostingbedrijf een eigen firewall, zet daar dan poort $POORT en $PASSIEF_VAN t/m $PASSIEF_TOT (tcp) open."

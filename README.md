@@ -106,13 +106,19 @@ Titel en artiest komen uit de tags in het bestand. Staan die er niet in, dan lee
 | Nieuwe koppellink, oude schermen eraf | `sudo nowe-party-muziek --nieuwe-link` |
 | Ftp-server weghalen, muziek blijft staan | `sudo nowe-party-muziek --verwijder` |
 
+### Het finalenummer
+
+Zodra de winnaar bekend is, begint een slotshow van 31 seconden waarin vuurwerk, dansjes, lampen en camera precies op de maat lopen. Daarna gaan de gordijnen dicht, loopt alles naar zwart en zit je weer in de lobby met de vraag: nog een game, of game verlaten?
+
+Het spel heeft daar een eigen nummer voor. Zet je in de muziekmap (zie hierboven) een bestand met de naam `finale.mp3`, dan speelt een gekoppeld scherm dat nummer. Het komt niet langs in de pauze. De show is met de hand op één nummer gezet: 90 tellen per minuut, 31 seconden lang, met de klappen op 9,7 en 20,4 seconden. Een nummer met een andere lengte wordt daarom overgeslagen. De tijden staan bovenin `js/host/slotshow.js`.
+
 **Muziek bij het laden:** browsers houden geluid tegen tot je ergens klikt. Zet je in Chrome of Edge bij de site-instellingen Geluid op Toestaan, of installeer je het spel als app via het menu, dan begint de muziek meteen.
 
 **Teken en Raad:** wie de minigame start, krijgt een woord en tekent dat op de telefoon. De rest ziet het live op het grote scherm en raadt mee in de chat. Wie het eerst raadt, wint en de tekenaar wordt tweede. Raadt niemand het, dan wint de tekenaar.
 
 **Vakantietegels:** turkoois brengt je naar de strip van Chersonissos, oranje naar de villa in Orihuela. Je loopt met de joystick een rondje, pakt munten en stapt weer in de taxi. Dat kost iets meer tijd dan een gewone tegel en levert vaak ook wat meer op.
 
-**Na de finale** kies je op je telefoon of op het grote scherm: meteen nog een potje, of terug naar de lobby. In de lobby kun je je omkleden en kunnen er anderen bij.
+**Na de finale** zit iedereen weer in de lobby. Op je telefoon kies je voor jezelf: nog een game, of game verlaten. Op het grote scherm kies je voor de hele groep. Wie blijft kan zich eerst nog omkleden, en er kunnen anderen bij.
 
 **Aan de beurt?** Kijk met de joystick eerst rond over het bord voor je gooit. Bij een splitsing zie je per route op welke tegel je landt. Wie wacht, kan zijn poppetje laten dansen op het grote scherm.
 

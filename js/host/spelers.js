@@ -77,7 +77,7 @@ export class Groep {
       case 'kaart': this.luister.kaart?.(s, d); break;
       case 'slag': this.luister.slag?.(s, d); break;
       case 'over': this.luister.over?.(s); break;
-      case 'opnieuw': this.luister.opnieuw?.(s, d.naar === 'potje' ? 'potje' : 'lobby'); break;
+      case 'opnieuw': this.luister.opnieuw?.(s, d.naar === 'weg' ? 'weg' : 'nog'); break;
       case 'kleed': this.luister.kleed?.(s, !!d.aan); break;
       default: {
         if (d.v === undefined || d.v === null) { if (d.a === 'druk') this.luister.druk?.(s); else if (d.a === 'gooi') this.luister.gooi?.(s, d); return; }

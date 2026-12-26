@@ -13,7 +13,7 @@ class Pauzemuziek {
     const m = /^#muziek=([\w-]{20,80})$/.exec(location.hash); if (m) { history.replaceState(null, '', location.pathname + location.search); let goed = false; try { goed = (await fetch(`${API}/koppel`, { headers: { 'X-Muziek-Sleutel': m[1] } })).ok; } catch { /* geen server */ } this.bericht = goed ? 'gekoppeld' : 'mis'; }
     await this.haal(); if (m) this.toonBericht();
   }
-  async haal() { try { const r = await fetch(API); if (!r.ok) throw new Error(); const d = await r.json(); this.gekoppeld = !!d.gekoppeld; this.nummers = Array.isArray(d.nummers) ? d.nummers : []; } catch { this.nummers = []; } return this.nummers.length; }
+  async haal() { try { const r = await fetch(API); if (!r.ok) throw new Error(); const d = await r.json(); this.gekoppeld = !!d.gekoppeld; this.nummers = Array.isArray(d.nummers) ? d.nummers : []; this.finale = this.gekoppeld && /^\w+$/.test(d.finale || '') ? `${API}/nummer/${d.finale}` : null; } catch { this.nummers = []; this.finale = null; } return this.nummers.length; }
   toonBericht() { const goed = this.bericht === 'gekoppeld', n = this.nummers.length; const d = el(`<div class="mzmelding ${goed ? '' : 'mis'}">${icoon('muziek')}<div><b>${goed ? 'Dit scherm is gekoppeld!' : 'Koppelen is niet gelukt'}</b><span>${goed ? (n ? `${n} ${n === 1 ? 'nummer' : 'nummers'} klaar voor de pauze.` : 'Zet nu muziek in de map op de server.') : 'De link klopt niet meer. Maak op de server een nieuwe.'}</span></div></div>`); document.body.append(d); setTimeout(() => d.remove(), 9000); }
 
   // Geeft meteen terug of er eigen muziek is; anders speelt de pauze de gewone muziek van het spel.

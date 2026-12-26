@@ -73,8 +73,20 @@ class UI {
 
   // het hele beeld even zwart, voor de overgang van een filmpje naar het spel
   async zwart(aan) { document.body.classList.toggle('zwart', aan); await this.klok.wacht(0.35); }
+  // ---------------------------------------------------------------- slotshow
+  donker(f) { const z = $('donker'); z.style.opacity = f; z.hidden = f <= 0; }
+  async uitDonker(duur = 0.5) { await this.klok.beweeg(duur, (f) => this.donker(1 - f)); this.donker(0); }
+  weg_(d) { d.classList.add('uit'); setTimeout(() => { if (d.classList.contains('uit')) d.hidden = true; }, 420); }
+  slotTitel(W) {
+    const d = $('slottitel'); if (!W) { this.weg_(d); return; } const n = W.map((e) => e.s.naam), wie = n.length > 1 ? `${n.slice(0, -1).join(', ')} en ${n.at(-1)}` : n[0]; d.className = ''; d.hidden = false;
+    d.innerHTML = `${icoon('kroon')}<small>${n.length > 1 ? 'De winnaars van NoWe Party!' : 'De winnaar van NoWe Party!'}</small><h1>${esc(wie)}</h1><p>${W[0].punten} punten</p>`; this.pas([d.querySelector('h1')]);
+  }
+  // Eindstand: rij = [{ s, nr, punten, bonus }]
+  stand(rij) { return `<ol class="stand${rij.length > 9 ? ' klein mini' : rij.length > 7 ? ' klein' : ''}">${rij.map((e, i) => `<li class="${e.nr === 1 ? 'eerste' : ''}" style="--k:${e.s.kleur};--i:${i}"><b>${e.nr}</b><img alt="" src="${portret(e.s)}"><span>${esc(e.s.naam)}</span><em>${e.punten}</em>${e.bonus ? `<small>+${e.bonus} bonus</small>` : ''}</li>`).join('')}</ol>`; }
+  slotStand(rij) { const d = $('slotstand'); if (!rij) { this.weg_(d); return; } d.className = ''; d.hidden = false; d.innerHTML = `<h2>Eindstand</h2>${this.stand(rij)}`; this.pas(d.querySelectorAll('li span')); }
+
   // ---------------------------------------------------------------- overgang met het rode gordijn
-  async gordijn(wissel) { const g = $('gordijn'); g.classList.remove('direct'); g.classList.add('zicht'); void g.offsetWidth; g.classList.add('dicht'); geluid.fx('gordijn'); await this.klok.wacht(1.15); await wissel?.(); await this.klok.wacht(0.35); const M = this.motor; if (M) await this.klok.tot(() => M.handmatig || !M.tekenen || M.getekend > 2, 4); g.classList.remove('dicht'); geluid.fx('gordijn'); this.klok.wacht(0.8).then(() => { if (!g.classList.contains('dicht')) g.classList.remove('zicht'); }); await this.klok.wacht(0.45); }
+  async gordijn(wissel, { stil = false } = {}) { const g = $('gordijn'); g.classList.remove('direct'); g.classList.add('zicht'); void g.offsetWidth; g.classList.add('dicht'); if (!stil) geluid.fx('gordijn'); await this.klok.wacht(1.15); await wissel?.(); await this.klok.wacht(0.35); const M = this.motor; if (M) await this.klok.tot(() => M.handmatig || !M.tekenen || M.getekend > 2, 4); g.classList.remove('dicht'); geluid.fx('gordijn'); this.klok.wacht(0.8).then(() => { if (!g.classList.contains('dicht')) g.classList.remove('zicht'); }); await this.klok.wacht(0.45); }
   flits(sterk = 0.85) { $('flits').animate([{ opacity: sterk }, { opacity: 0.1, offset: 0.15 }, { opacity: sterk * 0.7, offset: 0.25 }, { opacity: 0 }], { duration: 650 }); }
   alles_weg() { this.kaarten(null); this.bannerWeg(); this.tijd(null); this.midden(null); $('vakken').innerHTML = ''; $('dialoog').hidden = true; }
 }

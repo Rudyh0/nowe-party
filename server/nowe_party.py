@@ -415,6 +415,7 @@ def testgame_aan():
 class Muziek:
     def __init__(self):
         self.nummers = {}       # id -> gegevens
+        self.finale = None      # id van finale.mp3, als die er staat
         self.bekend = {}        # (pad, tijd, grootte) -> gegevens, zodat tags maar één keer gelezen worden
 
     @staticmethod
@@ -522,7 +523,14 @@ class Muziek:
             if len(uit) >= MAX_NUMMERS:
                 break
         self.bekend, self.nummers = bekend, uit
-        return [{k: g[k] for k in ("id", "titel", "artiest")} for g in uit.values()]
+        slot = max((g for g in uit.values() if self.is_finale(g["pad"])), key=lambda g: os.path.getmtime(g["pad"]) if os.path.exists(g["pad"]) else 0, default=None)
+        self.finale = slot and slot["id"]
+        return [{k: g[k] for k in ("id", "titel", "artiest")} for g in uit.values() if not self.is_finale(g["pad"])]
+
+    @staticmethod
+    def is_finale(pad):
+        """finale.mp3 (of .m4a, .wav...) is voor de slotshow en komt niet langs in de pauze."""
+        return os.path.splitext(os.path.basename(pad))[0].strip().lower() == "finale"
 
 
 class Hoezen:
@@ -762,7 +770,7 @@ class Server:
             return
         if pad == "/api/muziek":
             lijst = await asyncio.to_thread(self.muziek.zoek, inst["map"])
-            self.antwoord(schrijver, 200, json.dumps({"gekoppeld": True, "nummers": lijst}, ensure_ascii=False).encode(), "application/json", methode, nee)
+            self.antwoord(schrijver, 200, json.dumps({"gekoppeld": True, "nummers": lijst, "finale": self.muziek.finale}, ensure_ascii=False).encode(), "application/json", methode, nee)
             return
         soort, _, wie = pad[len("/api/muziek/"):].partition("/")
         g = self.muziek.nummers.get(wie)

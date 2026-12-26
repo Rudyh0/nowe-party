@@ -47,6 +47,8 @@ export const DANS = {
     const b = maat(t) * 0.75, s = S(b * P); p.aL = [-2.55, 0, -0.28 + s * 0.42]; p.aR = [-2.55, 0, 0.28 + s * 0.42]; p.eL = [-0.25, 0, 0]; p.eR = [-0.25, 0, 0]; p.romp = [0, 0, s * 0.2]; p.lijf = [0, 0, -s * 0.06]; p.x = -s * 0.12; p.hoofd = [-0.12, 0, s * 0.15]; p.y = Math.abs(C(b * P)) * 0.05; p.bL = [0, 0, 0.12]; p.bR = [0, 0, -0.12]; },
 };
 
+// Bij de slotshow dansen alle poppetjes op de tel van de muziek (opMaat, in tellen): hoeveel seconden dans is één tel?
+const OP_MAAT = { stuiter: 0.5 / 1.15, telefoondans: 0.5 / 1.1, molen: 0.5 / 0.9 };
 const HOUDING = {
   staan(p, t) { const a = S(t * 2.2); p.adem = a; p.aL = [0.04, 0, 0.17 + a * 0.02]; p.aR = [0.04, 0, -0.17 - a * 0.02]; p.eL = [-0.18, 0, 0]; p.eR = [-0.18, 0, 0]; p.hoofd = [0, S(t * 0.7) * 0.16, S(t * 0.9) * 0.03]; },
   lopen(p, t, z) { const v = klem(z.snelheid, 0.3, 2.2), f = z.stap, s = S(f), q = klem(v, 0.4, 1.3); p.y = Math.abs(C(f)) * 0.055 * q - 0.02; p.bL = [-s * 0.85 * q, 0, 0]; p.bR = [s * 0.85 * q, 0, 0]; p.kL = [Math.max(0, C(f)) * 1.0 * q + 0.1, 0, 0]; p.kR = [Math.max(0, -C(f)) * 1.0 * q + 0.1, 0, 0]; p.aL = [s * 0.85 * q, 0, 0.16]; p.aR = [-s * 0.85 * q, 0, -0.16]; p.eL = [-0.55 * q, 0, 0]; p.eR = [-0.55 * q, 0, 0]; p.romp = [0.09 * q, s * 0.1, 0]; p.hoofd = [-0.05, -s * 0.08, 0]; },
@@ -180,7 +182,7 @@ export class Poppetje {
     const p = { x: 0, y: 0, z: 0, ry: 0 };
     let opFiets = false;
     if (this.lap) { if (this.lap.fase === 'op' && this.lap.t < 0.34) HOUDING.hurk(p); else HOUDING.staan(p, this.t, this); }
-    else if (this.emoteNu) { DANS[this.emoteNu](p, this.emoteTijd, this); }
+    else if (this.emoteNu) { DANS[this.emoteNu](p, this.opMaat === undefined ? this.emoteTijd : this.opMaat * (OP_MAAT[this.emoteNu] || 0.5), this); }
     else if (this.pose !== 'staan') HOUDING[this.pose](p, this.t, this);
     else if (this.fiets && !this.o.geenFiets && !this.krap) { HOUDING.fiets(p, this.t, this); opFiets = true; if (v < 0.1) { p.bL = [-0.75, 0, 0.42]; p.kL = [0.35, 0, 0]; } }
     else if (v > 0.1) HOUDING.lopen(p, this.t, this); else HOUDING.staan(p, this.t, this);

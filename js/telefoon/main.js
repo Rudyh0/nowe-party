@@ -62,7 +62,8 @@ function verwerk(m) {
     case 'pauzeknop': { const k = $('pauzeknop'); k.hidden = !m.aan; k.querySelector('span').textContent = `${m.n}x`; break; }
     case 'pauze': pauze(m); break;
     case 'melding': melding(m.tekst); break;
-    case 'gekickt': einde('Je bent uit het spel gezet', 'De host heeft je plek vrijgemaakt. Scan de QR-code om opnieuw mee te doen.'); break;
+    case 'dag': dag = true; break;
+    case 'gekickt': if (dag) einde('Bedankt voor het spelen!', 'Tot de volgende game. Weer meedoen? Scan dan de QR-code op het grote scherm.'); else einde('Je bent uit het spel gezet', 'De host heeft je plek vrijgemaakt. Scan de QR-code om opnieuw mee te doen.'); break;
     case 'kamer_weg': einde('Het spel is afgelopen', 'Het grote scherm is gestopt.'); break;
     case 'overgenomen': vergeet = true; einde('Geopend op een ander scherm', 'Je speelt verder in het andere venster.'); break;
     case 'fout': if (m.code === 'geen_kamer') { vraagCode(m.melding); } else { lijn?.stop(); overlay('tv', 'Dat lukt nu niet', m.melding, ['Opnieuw proberen', () => location.reload()]); } break;
@@ -80,6 +81,7 @@ $('pauzeknop').onclick = () => {
 };
 const wachtHost = () => overlay('tv', 'Het grote scherm is even weg', 'Laat je telefoon aan. Je gaat vanzelf verder zodra het scherm terug is.');
 const kwijt = () => { if (!hostWeg) overlay('wifi', 'Verbinding kwijt', 'Ik probeer het vanzelf opnieuw.'); };
+let dag = false;   // zelf gestopt, of de hele groep stopt
 function einde(kop, tekst) { lijn?.stop(); lijn = null; snel?.stop(); snel = null; overlay('kroon', kop, tekst, ['Opnieuw meedoen', () => { if (!vergeet) try { S?.removeItem('nowe-sleutel-' + code); } catch { /* mag */ } location.reload(); }]); }
 
 function verbind() {
