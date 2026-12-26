@@ -55,18 +55,27 @@ function ruisTextuur() {
 THREE.MeshStandardMaterial.prototype.onBeforeCompile = function (s) {
   ruisPlaat(); for (const k of ['ruis_', 'reli_', 'rand_K', 'nevelK_', 'nevel_']) s.uniforms[k] = sfeer[k];
   s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-attribute float stof_; varying vec3 vOP_, vON_; varying float vWY_, vSt_;`).replace('#include <project_vertex>', `#include <project_vertex>
+attribute float stof_; varying vec3 vOP_, vON_; varying float vWY_; varying float vSt_; varying vec4 vStf_; varying vec2 vLaag_;
+vec4 soort_(float s) { return s < 0.5 ? vec4(0.42, 0.62, 1.0, 0.0) : s < 1.5 ? vec4(0.1, 0.12, 1.3, 0.5) : s < 2.5 ? vec4(1.0, 0.95, 1.0, 0.5) : s < 3.5 ? vec4(0.6, 0.16, 2.6, 0.9) : s < 4.5 ? vec4(1.9, 0.9, 2.2, 1.0) : s < 5.5 ? vec4(0.3, 1.5, 1.0, 0.0) : s < 6.5 ? vec4(0.0, 0.0, 1.0, 0.0) : s < 7.5 ? vec4(1.5, 0.12, 1.15, 0.86) : s < 8.5 ? vec4(2.4, 1.0, 2.2, 0.95) : s < 9.5 ? vec4(1.2, 0.8, 1.9, 0.95) : s < 10.5 ? vec4(1.3, 1.1, 3.4, 0.88) : vec4(3.0, 1.2, 2.3, 0.80); }`).replace('#include <project_vertex>', `#include <project_vertex>
 { vec4 o_ = vec4(transformed, 1.0); vec3 n_ = objectNormal;
 #ifdef USE_INSTANCING
  o_ = instanceMatrix * o_; n_ = mat3(instanceMatrix) * n_;
 #endif
- vOP_ = o_.xyz * length(modelMatrix[0].xyz); vON_ = n_; vWY_ = (modelMatrix * o_).y; vSt_ = stof_; }`);
+#ifdef USE_BATCHING
+ mat4 mm_ = batchingMatrix;
+#else
+ mat4 mm_ = modelMatrix;
+#endif
+ vWY_ = (mm_ * o_).y;
+#ifdef USE_SKINNING
+ o_ = vec4(position, 1.0); n_ = normal;
+#endif
+ vOP_ = o_.xyz * length(mm_[0].xyz); vON_ = n_; float c_ = floor(stof_ / 16.0 + 0.01); vSt_ = floor(stof_ - c_ * 16.0 + 0.5); vStf_ = soort_(vSt_); vLaag_ = c_ < 0.5 ? vec2(-1.0) : c_ < 1.5 ? vec2(0.24, 0.02) : vec2(0.26, 0.85); }`);
   // Per stofsoort: x = sterkte van het reliëf, y = kleurvlekjes, z = maat van de korrel, w = ruwheid (0 = die van het materiaal)
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vOP_, vON_; varying float vWY_, vSt_; uniform sampler2D ruis_; uniform float reli_; uniform vec3 rand_K, nevelK_, nevel_; float korrel_ = 0.0, bult_ = 0.0, sneeuw_ = 0.0;
-vec4 soort_(float s) { return s < 0.5 ? vec4(0.42, 0.62, 1.0, 0.0) : s < 1.5 ? vec4(0.1, 0.12, 1.3, 0.5) : s < 2.5 ? vec4(1.0, 0.95, 1.0, 0.5) : s < 3.5 ? vec4(0.6, 0.16, 2.6, 0.9) : s < 4.5 ? vec4(1.9, 0.9, 2.2, 1.0) : s < 5.5 ? vec4(0.3, 1.5, 1.0, 0.0) : s < 6.5 ? vec4(0.0, 0.0, 1.0, 0.0) : s < 7.5 ? vec4(1.5, 0.12, 1.15, 0.86) : s < 8.5 ? vec4(2.4, 1.0, 2.2, 0.95) : s < 9.5 ? vec4(1.2, 0.8, 1.9, 0.95) : s < 10.5 ? vec4(1.3, 1.1, 3.4, 0.88) : vec4(3.0, 1.2, 2.3, 0.80); }`)
+varying vec3 vOP_, vON_; varying float vWY_; varying float vSt_; varying vec4 vStf_; varying vec2 vLaag_; uniform sampler2D ruis_; uniform float reli_; uniform vec3 rand_K, nevelK_, nevel_; float korrel_ = 0.0, bult_ = 0.0, sneeuw_ = 0.0;`)
     .replace('#include <color_fragment>', `#include <color_fragment>
-vec4 stf_ = soort_(vSt_); sneeuw_ = step(6.5, vSt_) * step(vSt_, 7.5); float haar_ = step(1.5, vSt_) * step(vSt_, 2.5), hout_ = step(4.5, vSt_) * step(vSt_, 5.5);
+vec4 stf_ = vStf_; sneeuw_ = step(6.5, vSt_) * step(vSt_, 7.5); float haar_ = step(1.5, vSt_) * step(vSt_, 2.5), hout_ = step(4.5, vSt_) * step(vSt_, 5.5);
 if (reli_ > 0.01) { vec3 b_ = abs(vON_); b_ *= b_; b_ *= b_; b_ /= max(b_.x + b_.y + b_.z, 1e-4); vec3 p_ = vOP_ * 0.62 * stf_.z; vec2 lok_ = haar_ > 0.5 ? vec2(atan(abs(vOP_.x), vOP_.z) * 0.95, vOP_.y * 0.7) : vec2(p_.y * 1.6 + p_.z * 1.6, p_.x * 0.12); b_ = mix(b_, vec3(1.0, 0.0, 0.0), max(haar_, hout_)); vec3 r_ = texture2D(ruis_, mix(p_.zy, lok_, max(haar_, hout_))).rgb * b_.x + texture2D(ruis_, p_.xz).rgb * b_.y + texture2D(ruis_, p_.xy).rgb * b_.z; r_ = mix(r_, r_.bbb, max(haar_, hout_)); float g_ = texture2D(ruis_, (p_.xz + p_.y * 0.37) * 0.17).g;
  korrel_ = r_.r - 0.5; bult_ = ((g_ - 0.5) * 1.4 + (r_.g - 0.5) * 0.5) * sneeuw_;
  if (vSt_ > 7.5) { vec2 q_ = abs(vON_.y) > 0.5 ? vOP_.xz : vOP_.xy; float ver_ = clamp(1.0 - length(vViewPosition) / 60.0, 0.0, 1.0);
@@ -76,7 +85,14 @@ if (reli_ > 0.01) { vec3 b_ = abs(vON_); b_ *= b_; b_ *= b_; b_ /= max(b_.x + b_
   else { float v_ = texture2D(ruis_, q_ * 0.05).g, z_ = texture2D(ruis_, q_ * 1.7).r; diffuseColor.rgb *= 0.90 + 0.34 * smoothstep(0.56, 0.72, z_) - 0.10 * smoothstep(0.5, 0.36, z_) + (v_ - 0.5) * 0.55 - 0.22 * smoothstep(0.60, 0.66, texture2D(ruis_, q_ * 0.031 + 0.7).g); } }
  diffuseColor.rgb *= 1.0 + reli_ * stf_.y * (korrel_ * 0.07 * (1.0 + 3.0 * max(haar_, hout_)) + (r_.g - 0.5) * 0.13 + (g_ - 0.5) * 0.24); }`)
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+#ifdef LAGEN_
+ if (vLaag_.x >= 0.0) roughnessFactor = vLaag_.x;
+#endif
 if (stf_.w > 0.0) roughnessFactor = max(stf_.w, 0.0); roughnessFactor = clamp(roughnessFactor * (1.0 + korrel_ * 0.5 * reli_ * min(1.0, stf_.y)), 0.03, 1.0);`)
+    .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+#ifdef LAGEN_
+ if (vLaag_.y >= 0.0) metalnessFactor = vLaag_.y;
+#endif`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 if (reli_ > 0.01) { float h_ = (korrel_ + bult_ * 14.0) * 0.006 * reli_ * stf_.x * min(1.0, roughnessFactor * 1.4) * (1.0 - 0.88 * metalness) / stf_.z; vec3 x_ = dFdx(-vViewPosition), y_ = dFdy(-vViewPosition), a_ = cross(y_, normal), c_ = cross(normal, x_); float d_ = dot(x_, a_) * faceDirection; vec3 q_ = sign(d_) * (dFdx(h_) * a_ + dFdy(h_) * c_); normal = normalize(abs(d_) * normal - q_); }`)
     .replace('#include <opaque_fragment>', `{ vec3 op_ = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); float nv_ = saturate(dot(normal, normalize(vViewPosition))), rand_ = pow(1.0 - nv_, 2.6) * (1.0 - smoothstep(0.7, 0.98, dot(normal, op_))), huid_ = step(0.5, vSt_) * step(vSt_, 1.5), pluis_ = step(2.5, vSt_) * step(vSt_, 4.5);
@@ -104,6 +120,11 @@ export const MAT = {
   gloei: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
   glas: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.42, depthWrite: false }),
 };
+// Mat, glans en metaal gaan samen in één mesh: elk punt weet zelf bij welke laag het hoort (stof_ = stofsoort + 16 keer de laag). Dat scheelt tekenopdrachten.
+MAT.mat.defines.LAGEN_ = ''; const LAAGKODE = { mat: 0, glans: 16, metaal: 32 };
+// Een eigen exemplaar voor poppetjes en voor losse exemplaren die vaak herhaald worden. Zo hoeft de tekenaar binnen één materiaal nooit van programma te wisselen.
+export const eigenMat = (m) => { const k = m.clone(); if (m.defines) k.defines = { ...m.defines }; k.userData.gedeeld = true; return k; };
+MAT.lijf = eigenMat(MAT.mat);
 for (const m of Object.values(MAT)) m.userData.gedeeld = true;
 // Lichtgevend: zet een merkje in het alfakanaal, zodat de nabewerking weet wat er mag gloeien.
 export const merkLicht = (m) => { m.onBeforeCompile = (s) => { s.uniforms.merk_ = sfeer.merk_; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float merk_;').replace('#include <fog_fragment>', '#include <fog_fragment>\ngl_FragColor.a *= 1.0 - merk_;'); }; m.customProgramCacheKey = () => 'licht'; return m; };
@@ -141,6 +162,45 @@ function geo(sleutel, maak) {
 
 const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _v = new THREE.Vector3(), _n3 = new THREE.Matrix3();
 
+// De punten van één laag, in rijen die meegroeien. Na gebruik gaan ze terug in de voorraad, zodat het bouwen van een scène geen berg afval achterlaat.
+const voorraad = [];
+class Laag {
+  constructor() { this.maat(4096, 12288); this.leeg(); }
+  maat(n, m) { const g = (a, N, T) => { const b = new T(N); if (a) b.set(a.subarray(0, Math.min(a.length, N))); return b; }; if (n) { this.N = n; this.pos = g(this.pos, n * 3, Float32Array); this.nor = g(this.nor, n * 3, Float32Array); this.kle = g(this.kle, n * 3, Float32Array); this.stof = g(this.stof, n, Float32Array); } if (m) { this.M = m; this.idx = g(this.idx, m, Uint32Array); } }
+  leeg() { this.n = this.m = 0; this.heeftStof = false; }
+  ruim(n, m) { const a = this.n + n, b = this.m + m; if (a > this.N || b > this.M) this.maat(a > this.N ? Math.max(a, this.N * 2) : 0, b > this.M ? Math.max(b, this.M * 2) : 0); }
+  vorm() {   // alles wat er nu in zit als BufferGeometry, met meteen de omhullende bol erbij
+    const { n, m, pos } = this, g = new THREE.BufferGeometry(), zet = (naam, a, k) => g.setAttribute(naam, new THREE.BufferAttribute(a, k)); zet('position', pos.slice(0, n * 3), 3); zet('normal', this.nor.slice(0, n * 3), 3); zet('color', this.kle.slice(0, n * 3), 3); if (this.heeftStof) zet('stof_', this.stof.slice(0, n), 1); g.setIndex(new THREE.BufferAttribute(n > 65535 ? this.idx.slice(0, m) : new Uint16Array(this.idx.subarray(0, m)), 1)); omhul(g); this.leeg(); voorraad.push(this); return g;
+  }
+}
+const pakLaag = () => voorraad.pop() || new Laag();
+// Dezelfde omhullende bol als computeBoundingSphere, maar in één keer door de rij heen.
+export function omhul(g) {
+  const p = g.attributes.position.array, L = p.length; let a = Infinity, b = Infinity, c = Infinity, d = -Infinity, e = -Infinity, f = -Infinity; for (let i = 0; i < L; i += 3) { const x = p[i], y = p[i + 1], z = p[i + 2]; if (x < a) a = x; if (x > d) d = x; if (y < b) b = y; if (y > e) e = y; if (z < c) c = z; if (z > f) f = z; }
+  const X = (a + d) / 2, Y = (b + e) / 2, Z = (c + f) / 2; let r = 0; for (let i = 0; i < L; i += 3) { const x = p[i] - X, y = p[i + 1] - Y, z = p[i + 2] - Z, q = x * x + y * y + z * z; if (q > r) r = q; } g.boundingSphere = new THREE.Sphere(new THREE.Vector3(X, Y, Z), Math.sqrt(r)); return g;
+}
+// ---------------------------------------------------------------- gewrichten in één mesh
+// Een poppetje is één mesh met gewrichten in plaats van twintig losse stukken. Elk punt hoort bij precies één gewricht, dus één matrix per punt is genoeg.
+Object.assign(THREE.ShaderChunk, {
+  skinbase_vertex: `#ifdef USE_SKINNING
+ mat4 botMat_ = bindMatrixInverse * getBoneMatrix(skinIndex.x);
+#endif`, skinnormal_vertex: `#ifdef USE_SKINNING
+ objectNormal = mat3(botMat_) * objectNormal;
+#endif`, skinning_vertex: `#ifdef USE_SKINNING
+ transformed = (botMat_ * vec4(transformed, 1.0)).xyz;
+#endif` });
+const EENHEID = new THREE.Matrix4(), schaduwLijf = new THREE.MeshDepthMaterial(); schaduwLijf.userData.gedeeld = true;
+class Skelet extends THREE.Skeleton {   // weg: gewrichten die even niet getekend worden
+  update() { const b = this.bones, m = this.boneMatrices; for (let i = 0; i < b.length; i++) { if (this.weg?.[i]) m.fill(0, i * 16, i * 16 + 16); else b[i].matrixWorld.toArray(m, i * 16); } if (this.boneTexture) this.boneTexture.needsUpdate = true; }
+}
+// stukken: [{ bot: nummer van het gewricht, g: geometrie }], allemaal gemaakt met bouw() in de maat van hun eigen gewricht.
+export function voegSamen(stukken) {
+  let n = 0, m = 0; for (const { g } of stukken) { n += g.attributes.position.count; m += g.index.count; } const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), kle = new Float32Array(n * 3), stof = new Float32Array(n), bot = new Uint8Array(n * 4), idx = n > 65535 ? new Uint32Array(m) : new Uint16Array(m); let o = 0, q = 0;
+  for (const { g, bot: b } of stukken) { const a = g.attributes, k = a.position.count, I = g.index.array; pos.set(a.position.array, o * 3); nor.set(a.normal.array, o * 3); kle.set(a.color.array, o * 3); if (a.stof_) stof.set(a.stof_.array, o); for (let i = o; i < o + k; i++) bot[i * 4] = b; for (let i = 0; i < I.length; i++) idx[q++] = I[i] + o; o += k; }
+  const g = new THREE.BufferGeometry(), zet = (naam, r, k) => g.setAttribute(naam, new THREE.BufferAttribute(r, k)); zet('position', pos, 3); zet('normal', nor, 3); zet('color', kle, 3); zet('stof_', stof, 1); zet('skinIndex', bot, 4); g.setIndex(new THREE.BufferAttribute(idx, 1)); return g;
+}
+export function gewrichtMesh(g, botten) { const m = new THREE.SkinnedMesh(g, MAT.lijf); m.bind(new Skelet(botten, botten.map(() => EENHEID)), EENHEID); m.customDepthMaterial = schaduwLijf; m.castShadow = m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.85, 0), 1.5); m.raycast = () => {}; return m; }
+
 export const DETAIL = { grof: false };   // grof: minder vlakjes, voor decor dat je nooit van heel dichtbij ziet
 export class Bouwer {
   constructor() { this.lagen = {}; this.stapel = [new THREE.Matrix4()]; this.detail = 1; }
@@ -157,37 +217,21 @@ export class Bouwer {
     return this;
   }
 
-  laag_(naam) { return this.lagen[naam] || (this.lagen[naam] = { pos: [], nor: [], kle: [], stof: [], idx: [], n: 0 }); }
+  laag_(naam) { const v = this.apart ? naam : LAAGKODE[naam] === undefined ? naam : 'mat'; return this.lagen[v] || (this.lagen[v] = pakLaag()); }
   voeg(g, k, o = {}) {
-    const laagNaam = o.laag || 'mat';
-    const l = this.laag_(laagNaam), st = o.stof === undefined ? this.stof || (k === KLEUR.sneeuw ? STOF.sneeuw : 0) : STOF[o.stof] || 0;
-    const m = _m2.multiplyMatrices(this.stapel[this.stapel.length - 1], this.matrix(o));
-    _n3.getNormalMatrix(m);
-    const om = m.determinant() < 0;
-    const P = g.attributes.position, N = g.attributes.normal, n = P.count;
-    const c1 = kleur(k), c2 = o.onder ? kleur(o.onder) : null;
-    let yMin = 0, yMax = 1;
-    if (c2) { if (!g.boundingBox) g.computeBoundingBox(); yMin = g.boundingBox.min.y; yMax = g.boundingBox.max.y; }
-    for (let i = 0; i < n; i++) {
-      _v.fromBufferAttribute(P, i);
-      let r = c1.r, gr = c1.g, bl = c1.b;
-      if (c2) { const t = (_v.y - yMin) / (yMax - yMin || 1); r = meng(c2.r, r, t); gr = meng(c2.g, gr, t); bl = meng(c2.b, bl, t); }
-      _v.applyMatrix4(m);
-      if (o.vervorm) o.vervorm(_v);
-      l.pos.push(_v.x, _v.y, _v.z);
-      _v.fromBufferAttribute(N, i).applyMatrix3(_n3).normalize();
-      l.nor.push(_v.x, _v.y, _v.z);
-      l.kle.push(r, gr, bl); l.stof.push(st);
+    const naam = o.laag || 'mat', l = this.laag_(naam), st = (o.stof === undefined ? this.stof || (k === KLEUR.sneeuw ? STOF.sneeuw : 0) : STOF[o.stof] || 0) + (this.apart ? 0 : LAAGKODE[naam] || 0);
+    const e = _m2.multiplyMatrices(this.stapel[this.stapel.length - 1], this.matrix(o)).elements, om = _m2.determinant() < 0, c = _n3.getNormalMatrix(_m2).elements;
+    const P = g.attributes.position, p = P.array, q = g.attributes.normal.array, n = P.count, I = g.index?.array, nI = I ? I.length : n, c1 = kleur(k), c2 = o.onder ? kleur(o.onder) : null, vv = o.vervorm; l.ruim(n, nI);
+    let yMin = 0, yH = 1; if (c2) { if (!g.boundingBox) g.computeBoundingBox(); yMin = g.boundingBox.min.y; yH = g.boundingBox.max.y - yMin || 1; }
+    const { pos, nor, kle, stof, idx } = l, e0 = e[0], e1 = e[1], e2 = e[2], e4 = e[4], e5 = e[5], e6 = e[6], e8 = e[8], e9 = e[9], e10 = e[10], e12 = e[12], e13 = e[13], e14 = e[14], n0 = c[0], n1 = c[1], n2 = c[2], n3 = c[3], n4 = c[4], n5 = c[5], n6 = c[6], n7 = c[7], n8 = c[8], R = c1.r, G = c1.g, B = c1.b;
+    for (let i = 0, a = 0, w = l.n * 3; i < n; i++, a += 3, w += 3) {
+      const x = p[a], y = p[a + 1], z = p[a + 2];
+      if (c2) { const t = (y - yMin) / yH; kle[w] = c2.r + (R - c2.r) * t; kle[w + 1] = c2.g + (G - c2.g) * t; kle[w + 2] = c2.b + (B - c2.b) * t; } else { kle[w] = R; kle[w + 1] = G; kle[w + 2] = B; }
+      pos[w] = e0 * x + e4 * y + e8 * z + e12; pos[w + 1] = e1 * x + e5 * y + e9 * z + e13; pos[w + 2] = e2 * x + e6 * y + e10 * z + e14; if (vv) { vv(_v.set(e0 * x + e4 * y + e8 * z + e12, e1 * x + e5 * y + e9 * z + e13, e2 * x + e6 * y + e10 * z + e14)); pos[w] = _v.x; pos[w + 1] = _v.y; pos[w + 2] = _v.z; }
+      const a1 = q[a], b1 = q[a + 1], d1 = q[a + 2], X = n0 * a1 + n3 * b1 + n6 * d1, Y = n1 * a1 + n4 * b1 + n7 * d1, Z = n2 * a1 + n5 * b1 + n8 * d1, s = 1 / (Math.sqrt(X * X + Y * Y + Z * Z) || 1); nor[w] = X * s; nor[w + 1] = Y * s; nor[w + 2] = Z * s;
     }
-    if (st) l.heeftStof = true;
-    const I = g.index;
-    const nIdx = I ? I.count : n;
-    for (let i = 0; i < nIdx; i += 3) {
-      const a = l.n + (I ? I.getX(i) : i), b = l.n + (I ? I.getX(i + 1) : i + 1), c = l.n + (I ? I.getX(i + 2) : i + 2);
-      if (om) l.idx.push(a, c, b); else l.idx.push(a, b, c);
-    }
-    l.n += n;
-    return this;
+    if (st) l.heeftStof = true; stof.fill(st, l.n, l.n + n);
+    const o0 = l.n; let m = l.m; if (I) { if (om) for (let i = 0; i < nI; i += 3) { idx[m++] = o0 + I[i]; idx[m++] = o0 + I[i + 2]; idx[m++] = o0 + I[i + 1]; } else for (let i = 0; i < nI; i++) idx[m++] = o0 + I[i]; } else for (let i = 0; i < n; i += 3) { idx[m++] = o0 + i; idx[m++] = o0 + i + (om ? 2 : 1); idx[m++] = o0 + i + (om ? 1 : 2); } l.m = m; l.n += n; return this;
   }
 
   doos(w, h, d, k, o = {}) {
@@ -223,9 +267,9 @@ export class Bouwer {
   // Vormen die in elkaar overlopen: s kent dezelfde vormen als deze Bouwer. zacht: hoe ruim de overgang is, cel: hoe fijn het net.
   // Zet bij een vorm hol: 1 om iets uit te snijden, of stil: 1 als hij er al staat en je alleen de overgang wilt.
   smelt(o, fn) {
-    const S = new Smelter(); fn(S); if (!S.l.length) return this; const f = DETAIL.grof ? 1.7 : 1, g = smelt(S.l, { zacht: o.zacht, cel: (o.cel ?? 0.03) * f, rand: o.rand }), l = this.laag_(o.laag || 'mat'), m = _m2.multiplyMatrices(this.stapel[this.stapel.length - 1], this.matrix(o)), vol = S.l.filter((d) => !d.hol && !d.weg), st = STOF[o.stof] || this.stof || (vol.length && vol.every((d) => d.k === kleur(KLEUR.sneeuw)) ? STOF.sneeuw : 0); _n3.getNormalMatrix(m); if (st) l.heeftStof = true; const om = m.determinant() < 0;
-    for (let i = 0; i < g.n; i++) { _v.set(g.pos[i * 3], g.pos[i * 3 + 1], g.pos[i * 3 + 2]); let r = 0, gr = 0, bl = 0; for (let q = 0; q < 3; q++) { const w = g.hoe[i * 3 + q]; if (!w) continue; const d = vol[g.wie[i * 3 + q]], c = d.k; let R = c.r, G = c.g, B = c.b; if (d.onder) { const t = klem((_v.y - d.mn.y) / (d.mx.y - d.mn.y || 1), 0, 1); R = meng(d.onder.r, R, t); G = meng(d.onder.g, G, t); B = meng(d.onder.b, B, t); } r += R * w; gr += G * w; bl += B * w; } _v.applyMatrix4(m); const v = o.vervorm; if (v) v(_v); l.pos.push(_v.x, _v.y, _v.z); _v.set(g.nor[i * 3], g.nor[i * 3 + 1], g.nor[i * 3 + 2]).applyMatrix3(_n3).normalize(); l.nor.push(_v.x, _v.y, _v.z); l.kle.push(r, gr, bl); l.stof.push(st); }
-    for (let i = 0; i < g.idx.length; i += 3) { const a = l.n + g.idx[i], b = l.n + g.idx[i + 1], c = l.n + g.idx[i + 2]; if (om) l.idx.push(a, c, b); else l.idx.push(a, b, c); } l.n += g.n; return this;
+    const S = new Smelter(); fn(S); if (!S.l.length) return this; const f = DETAIL.grof ? 1.7 : 1, g = smelt(S.l, { zacht: o.zacht, cel: (o.cel ?? 0.03) * f, rand: o.rand }), naam = o.laag || 'mat', l = this.laag_(naam), m = _m2.multiplyMatrices(this.stapel[this.stapel.length - 1], this.matrix(o)), vol = S.l.filter((d) => !d.hol && !d.weg), st = (STOF[o.stof] || this.stof || (vol.length && vol.every((d) => d.k === kleur(KLEUR.sneeuw)) ? STOF.sneeuw : 0)) + (this.apart ? 0 : LAAGKODE[naam] || 0); _n3.getNormalMatrix(m); if (st) l.heeftStof = true; const om = m.determinant() < 0, vv = o.vervorm; l.ruim(g.n, g.idx.length); const { pos, nor, kle, stof, idx } = l;
+    for (let i = 0, u = l.n * 3; i < g.n; i++, u += 3) { _v.set(g.pos[i * 3], g.pos[i * 3 + 1], g.pos[i * 3 + 2]); let r = 0, gr = 0, bl = 0; for (let q = 0; q < 3; q++) { const w = g.hoe[i * 3 + q]; if (!w) continue; const d = vol[g.wie[i * 3 + q]], c = d.k; let R = c.r, G = c.g, B = c.b; if (d.onder) { const t = klem((_v.y - d.mn.y) / (d.mx.y - d.mn.y || 1), 0, 1); R = meng(d.onder.r, R, t); G = meng(d.onder.g, G, t); B = meng(d.onder.b, B, t); } r += R * w; gr += G * w; bl += B * w; } _v.applyMatrix4(m); if (vv) vv(_v); pos[u] = _v.x; pos[u + 1] = _v.y; pos[u + 2] = _v.z; _v.set(g.nor[i * 3], g.nor[i * 3 + 1], g.nor[i * 3 + 2]).applyMatrix3(_n3).normalize(); nor[u] = _v.x; nor[u + 1] = _v.y; nor[u + 2] = _v.z; kle[u] = r; kle[u + 1] = gr; kle[u + 2] = bl; }
+    stof.fill(st, l.n, l.n + g.n); const I = g.idx; let q = l.m; for (let i = 0; i < I.length; i += 3) { idx[q++] = l.n + I[i]; idx[q++] = l.n + I[i + (om ? 2 : 1)]; idx[q++] = l.n + I[i + (om ? 1 : 2)]; } l.m = q; l.n += g.n; return this;
   }
   // alles binnen fn krijgt dezelfde stofsoort
   van(stof, fn) { const oud = this.stof; this.stof = STOF[stof] || 0; fn(this); this.stof = oud; return this; }
@@ -255,13 +299,8 @@ export class Bouwer {
     const groep = new THREE.Group();
     for (const [naam, l] of Object.entries(this.lagen)) {
       if (!l.n) continue;
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(l.pos, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(l.nor, 3));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(l.kle, 3));
-      if (l.heeftStof) g.setAttribute('stof_', new THREE.Float32BufferAttribute(l.stof, 1));
-      g.setIndex(l.n > 65535 ? new THREE.Uint32BufferAttribute(l.idx, 1) : new THREE.Uint16BufferAttribute(l.idx, 1));
-      const m = new THREE.Mesh(g, (o.mat && o.mat[naam]) || MAT[naam]);
+      const g = l.vorm();
+      const m = new THREE.Mesh(g, MAT[naam]);
       m.castShadow = naam !== 'gloei' && naam !== 'glas' && o.schaduw !== false;
       m.receiveShadow = naam !== 'gloei' && o.ontvang !== false;
       if (naam === 'glas') m.renderOrder = 2;
@@ -289,7 +328,8 @@ class Smelter {
   draai(p, k, o) { return this.zet_('draai', { p }, k, o); }
   tussen(a, b, r, k, o = {}) { const d = new THREE.Vector3().subVectors(b, a), L = d.length(); if (L < 1e-5) return this; const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); return this.zet_('tap', { a: o.eind ?? r, b: r, l: L }, k, { ...o, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2, rx: e.x, ry: e.y, rz: e.z }); }   // eind: straal bij punt b
 }
-export function bouw(fn, o) { const b = new Bouwer(); fn(b); return b.maak(o); }
+// o.apart: elke laag een eigen mesh, voor wie er later eentje een andere kleur geeft.
+export function bouw(fn, o) { const b = new Bouwer(); b.apart = !!o?.apart; fn(b); return b.maak(o); }
 // twee palen met dwarsbalken achter een bord, zodat het ergens aan vastzit in plaats van zweeft. grond: waar de palen beginnen
 export function bordpalen(b, { x = 0, y, z, breed, hoog, grond = 0, k = KLEUR.goud, dik = 0.13, hoekig = false, laag = 'glans' }) {
   const top = y + hoog / 2 + 0.28, h = top - grond, q = breed * 0.38, zp = z - dik * 1.9 - 0.05;
@@ -298,14 +338,21 @@ export function bordpalen(b, { x = 0, y, z, breed, hoog, grond = 0, k = KLEUR.go
   for (const s of [-1, 1]) b.doos(breed * 0.92, dik * 1.1, dik * 0.9, tint(k, -0.18), { x, y: y + s * hoog * 0.3, z: z - dik * 0.45 - 0.05, r: 0.02 });
 }
 
+// Doorschijnende dingen met twee kanten tekent three.js in twee beurten, en dan stelt het elk beeld twee keer de shader opnieuw samen. Voor vlakke kleuren maakt dat niets uit.
+// Herhaalde exemplaren (InstancedMesh) krijgen een eigen afdruk van een gedeeld materiaal. Anders wisselt de tekenaar elk beeld heen en weer tussen twee programma's.
+const AFDRUK = new Map(), schaduwInst = [0, 1].map(() => { const m = new THREE.MeshDepthMaterial(); m.userData.gedeeld = true; return m; });
+export function eigenExemplaren(scene) {
+  scene.traverse((o) => { const v = o.material; if (v?.isMeshBasicMaterial && v.transparent && v.side === THREE.DoubleSide) v.forceSinglePass = true; if (!o.isInstancedMesh) return; const k = o.instanceColor ? 1 : 0, m = o.material; if (o.customDepthMaterial === undefined && !m.alphaTest) o.customDepthMaterial = schaduwInst[k]; if (Array.isArray(m) || !m.userData.gedeeld || m.userData.afdruk || m.isShaderMaterial) return; const s = m.uuid + k; let q = AFDRUK.get(s); if (!q) { q = eigenMat(m); q.onBeforeCompile = m.onBeforeCompile; q.customProgramCacheKey = m.customProgramCacheKey; q.userData.afdruk = true; AFDRUK.set(s, q); } o.material = q; });
+}
 // Alles van een groep opruimen (behalve gedeelde materialen).
 export function ruimOp(obj) {
   if (!obj) return;
   obj.traverse((n) => {
     if (n.geometry && !n.geometry.userData.gedeeld) n.geometry.dispose();
+    if (n.isSkinnedMesh) n.skeleton.dispose(); if (n.isBatchedMesh) n.dispose();
     if (n.isLight) n.dispose?.();   // de schaduwkaart van de zon is groot en bleef anders in het geheugen staan
     const ms = Array.isArray(n.material) ? n.material : n.material ? [n.material] : [];
-    for (const m of ms) if (!m.userData.gedeeld) { if (m.map && !m.map.userData.gedeeld) m.map.dispose(); m.dispose(); }
+    for (const m of ms) if (!m.userData.gedeeld) { for (const t of [m.map, m.emissiveMap, m.bumpMap, m.alphaMap, ...Object.values(m.uniforms || {}).map((u) => u?.value)]) if (t?.isTexture && !t.isRenderTargetTexture && !t.userData.gedeeld) t.dispose(); m.dispose(); }
   });
   if (obj.parent) obj.parent.remove(obj);
 }
@@ -379,31 +426,53 @@ const VLAGGEN = {
   nederland(x, w, h) { ['#ae1c28', '#ffffff', '#21468b'].forEach((k, i) => { x.fillStyle = k; x.fillRect(0, h * i / 3, w, h / 3 + 1); }); },
   duitsland(x, w, h) { ['#17161b', '#d8232f', '#ffce00'].forEach((k, i) => { x.fillStyle = k; x.fillRect(0, h * i / 3, w, h / 3 + 1); }); },
 };
+// Het doek zelf: genaaide zomen, een witte broeking aan de kant van de stok en een fijn weefsel.
+function naaiwerk(x, w, h) {
+  x.fillStyle = 'rgba(20,16,30,0.055)'; for (let i = 0; i < w; i += 4) x.fillRect(i, 0, 1, h); for (let j = 0; j < h; j += 4) x.fillRect(0, j, w, 1);
+  x.fillStyle = '#f4f1ea'; x.fillRect(0, 0, w * 0.026, h); x.strokeStyle = 'rgba(20,16,30,0.28)'; x.lineWidth = h * 0.004; x.setLineDash([h * 0.012, h * 0.009]);
+  x.beginPath(); for (const a of [0.021, 0.968, 0.978]) { x.moveTo(w * a, 0); x.lineTo(w * a, h); } for (const a of [0.022, 0.978]) { x.moveTo(0, h * a); x.lineTo(w, h * a); } x.stroke(); x.setLineDash([]);
+}
 const vlagCache = {};
 export function vlagTextuur(naam) {
-  if (!vlagCache[naam]) { vlagCache[naam] = textuur(doek(384, 256, VLAGGEN[naam])); vlagCache[naam].userData.gedeeld = true; }
+  if (!vlagCache[naam]) { vlagCache[naam] = textuur(doek(768, 512, (x, w, h) => { VLAGGEN[naam](x, w, h); naaiwerk(x, w, h); })); vlagCache[naam].userData.gedeeld = true; vlagCache[naam].anisotropy = 8; }
   return vlagCache[naam];
 }
+const vlagStoffen = new Map(), vlagStof = (n) => { let m = vlagStoffen.get(n); if (!m) { m = new THREE.MeshStandardMaterial({ map: vlagTextuur(n), side: THREE.DoubleSide, roughness: 0.88, vertexColors: true }); m.userData.gedeeld = true; vlagStoffen.set(n, m); } return m; };
 
-// Wapperende vlag aan een stok. Geeft een groep met .wapper(t).
-export function vlag(naam, b = 1.5, h = 1, o = {}) {
-  const g = new THREE.Group();
-  if (o.stok !== false) g.add(bouw((x) => { x.cil(0.035, 0.045, o.stok || 3.2, '#e8e2d0', { y: (o.stok || 3.2) / 2 }); x.bol(0.09, KLEUR.goud, { y: (o.stok || 3.2) + 0.05, laag: 'metaal' }); }));
-  const pg = new THREE.PlaneGeometry(b, h, 14, 4); pg.translate(b / 2, 0, 0);
-  const doekMesh = new THREE.Mesh(pg, new THREE.MeshStandardMaterial({ map: vlagTextuur(naam), side: THREE.DoubleSide, roughness: 0.85 }));
-  doekMesh.position.y = (o.stok === false ? 0 : (o.stok || 3.2) - h / 2 - 0.08); doekMesh.castShadow = true;
-  g.add(doekMesh);
-  const basis = pg.attributes.position.array.slice(), fase = o.fase ?? Math.random() * 6;
-  g.wapper = (t) => {
-    const p = pg.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const x = basis[i * 3], y = basis[i * 3 + 1], f = x / b;
-      p.setXYZ(i, x * (1 - f * 0.05), y - f * f * 0.12 + Math.sin(t * 3 + x * 2.5 + fase) * 0.03 * f, Math.sin(t * 5 - x * 4 + fase + y) * 0.13 * f);
+// Vlaggendoek in de wind. Echt doek rekt niet: daarom rekenen we per draad uit welke kant hij op wijst, en lopen we die lijn af vanaf de stok.
+// Zo wordt een vlag vanzelf korter waar hij golft. De plooien ontstaan bij de stok, lopen naar het uiteinde en worden onderweg groter.
+// De wind komt in vlagen: bij harde wind staat het doek strak met korte snelle golven, bij luwte zakt de punt en hangen de plooien schuin.
+// Vlaggen met dezelfde vorm delen een paar doeken, dus tien vlaggen kosten niet meer dan vier.
+const VX = 26, VY = 8, DOEKEN = new Map(); let vlagNr = 0;
+class Vlaggendoek {
+  constructor(v, nr) {
+    this.v = v; this.q = nr * 2.17 + 0.6; this.t = -1; this.a = nr * 1.9; this.c = nr * 3.1; this.e = nr * 0.7; const g = this.g = new THREE.PlaneGeometry(v, 1, VX, VY); g.userData.gedeeld = true; g.setAttribute('stof_', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(STOF.glad), 1));
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); for (const n of ['position', 'normal', 'color']) g.attributes[n].setUsage(THREE.DynamicDrawUsage); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(v * 0.45, -0.12, 0), v * 0.5 + 0.7);
+  }
+  waai(t) {
+    if (t === this.t) return; const dt = this.t < 0 || t < this.t ? 0 : Math.min(0.1, t - this.t), { sin, cos } = Math, q = this.q, W = VX + 1, P = this.g.attributes.position, L = this.g.attributes.normal, K = this.g.attributes.color, p = P.array, l = L.array, kl = K.array, ds = this.v / VX; this.t = t;
+    const g = 0.76 + 0.24 * (sin(t * 0.43 + q) * 0.5 + sin(t * 1.03 + q * 2.3) * 0.32 + sin(t * 2.1 + q * 0.7) * 0.18), a = this.a += dt * (3.6 + 4.6 * g), c = this.c += dt * (6.4 + 7.4 * g), e = this.e += dt * (12 + 9 * g), slap = 1 - g;   // g: hoe hard het waait
+    for (let j = 0, o = 0; j <= VY; j++) {
+      const y = 0.5 - j / VY, scheef = y * (1.3 + 3.2 * slap) + 0.4 * sin(a * 0.31 + y * 1.4); let X = 0, Y = y, Z = 0;
+      for (let i = 0; i <= VX; i++, o += 3) {
+        p[o] = X; p[o + 1] = Y; p[o + 2] = Z; const m = (i + 0.5) / VX, vol = Math.min(1, m * 5.5) * (0.74 + 0.36 * m), punt = m > 0.6 ? (m - 0.6) * 2.5 : 0;
+        const hoek = vol * ((1.18 - 0.30 * g) * sin(9.4 * m - a + scheef) + 0.42 * g * sin(16.4 * m - c + y * 2.6 + 1.3)) + 0.38 * g * punt * sin(23 * m - e + y * 5), zak = slap * (0.5 + 1.25 * m) + 0.05 + m * 0.11 * sin(a * 0.47 + m * 2.4) - punt * 0.10 * sin(c * 0.5 + y * 2), k = cos(zak) * ds;
+        const sh = sin(hoek), ch = cos(hoek); kl[o] = kl[o + 1] = kl[o + 2] = 1.04 - 0.46 * sh * sh; X += ch * k; Z += sh * k; Y -= sin(zak) * ds;   // in de flank van een plooi komt minder licht
+      }
     }
-    p.needsUpdate = true; pg.computeVertexNormals();
-  };
-  g.wapper(0);
-  return g;
+    // Lichtval: dwars op het doek
+    for (let j = 0, o = 0; j <= VY; j++) for (let i = 0; i <= VX; i++, o += 3) {
+      const r = i < VX ? o + 3 : o, s = i ? o - 3 : o, b = j ? o - W * 3 : o, d = j < VY ? o + W * 3 : o, ux = p[r] - p[s], uy = p[r + 1] - p[s + 1], uz = p[r + 2] - p[s + 2], wx = p[b] - p[d], wy = p[b + 1] - p[d + 1], wz = p[b + 2] - p[d + 2], x = uy * wz - uz * wy, y = uz * wx - ux * wz, z = ux * wy - uy * wx, n = 1 / (Math.sqrt(x * x + y * y + z * z) || 1); l[o] = x * n; l[o + 1] = y * n; l[o + 2] = z * n;
+    }
+    P.needsUpdate = L.needsUpdate = K.needsUpdate = true;
+  }
+}
+// Wapperende vlag aan een stok. Geeft een groep met .wapper(t). o: { stok: lengte of false, eigen: een doek dat niemand anders gebruikt }
+export function vlag(naam, b = 1.5, h = 1, o = {}) {
+  const g = new THREE.Group(), S = o.stok || 3.2, v = Math.round(b / h * 50) / 50, nr = vlagNr++ % 4, sl = `${v}|${nr}`; let D = o.eigen ? null : DOEKEN.get(sl); if (!D) { D = new Vlaggendoek(v, nr); if (o.eigen) D.g.userData.gedeeld = false; else DOEKEN.set(sl, D); }
+  const y = o.stok === false ? 0 : S - h / 2 - 0.08, d = Math.min(1, h);
+  if (o.stok !== false) g.add(bouw((x) => { x.cil(0.035 * d, 0.045 * d, S, '#f1eee6', { y: S / 2, seg: 14, laag: 'glans' }); x.bol(0.09 * d, KLEUR.goud, { y: S + 0.05 * d, laag: 'metaal' }); x.cil(0.055 * d, 0.05 * d, 0.04 * d, KLEUR.goud, { y: S - 0.02 * d, laag: 'metaal', seg: 14 }); for (const k of [-0.46, 0.46]) x.cil(0.05 * d, 0.05 * d, 0.035 * d, '#c9ced6', { y: y + k * h, laag: 'metaal', seg: 14 }); }));
+  const m = new THREE.Mesh(D.g, vlagStof(naam)); m.scale.setScalar(h); m.position.set(o.stok === false ? 0 : 0.04 * d, y, 0); m.castShadow = true; g.add(m); g.wapper = (t) => D.waai(t); g.wapper(0); return g;
 }
 
 // Stripletters: gekleurde vulling, zwarte rand en een schaduwrandje eronder. Donkere tekst blijft zonder rand.

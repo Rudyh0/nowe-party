@@ -5,6 +5,7 @@ import { RoomEnvironment } from '../../lib/three.js';
 export function maakTekenaar(canvas, o = {}) {
   const r = new THREE.WebGLRenderer({ canvas, antialias: o.antialias !== false, alpha: !!o.alpha, powerPreference: 'high-performance', stencil: false });
   r.outputColorSpace = THREE.SRGBColorSpace;
+  r.debug.checkShaderErrors = /[?&]fouten/.test(location.search);   // anders wacht de browser bij elk nieuw programma tot de videokaart klaar is
   r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.0;
   r.shadowMap.enabled = o.schaduw !== false; r.shadowMap.type = THREE.PCFShadowMap;
   return r;
@@ -24,4 +25,10 @@ export function basisLicht(scene, o = {}) {
   }
   scene.add(zon, zon.target);
   return { zon, hemel };
+}
+// Een plaatje dat van de videokaart is teruggelezen: dat staat op zijn kop, en de randen zijn al met doorzichtig gemengd.
+export function rechtop(px, n) {
+  const beeld = new ImageData(n, n), u = beeld.data;
+  for (let j = 0; j < n; j++) for (let i = 0, a = (n - 1 - j) * n * 4, b = j * n * 4; i < n; i++, a += 4, b += 4) { const w = px[a + 3]; if (!w) continue; const f = w < 255 ? 255 / w : 1; u[b] = px[a] * f; u[b + 1] = px[a + 1] * f; u[b + 2] = px[a + 2] * f; u[b + 3] = w; }
+  return beeld;
 }

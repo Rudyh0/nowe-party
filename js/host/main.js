@@ -4,13 +4,15 @@ import { Groep } from './spelers.js';
 import { Dialoog } from './dialoog.js';
 import { Lobby } from './lobby.js';
 import { geluid } from './geluid.js';
-import { ui, $, el, esc } from './ui.js';
+import { ui, $, el, esc, portret } from './ui.js';
 import { icoon } from '../gedeeld/iconen.js';
 import { MAX_SPELERS } from '../gedeeld/hulp.js';
 import { houdWakker, wakker } from '../gedeeld/wakker.js';
 import { REGELS, standaardRegels, schatDuur } from './regels.js';
 import { lampsnoer } from './lampsnoer.js';
 import { Spel } from './spel.js';
+import { laadNatuur } from './natuur.js';
+import { laadVragen } from './quiz.js';
 import { TestSpel, TESTREGELS } from './testspel.js';
 import { pauzemuziek } from './pauzemuziek.js';
 import { Speler } from './spelers.js';
@@ -19,14 +21,15 @@ import { wifi, wifiKlaar, wifiTekst, wifiVelden, qrBeeld } from './wifi.js';
 
 class App {
   constructor() {
-    this.motor = new Motor($('doek')); this.klok = this.motor.klok; ui.klok = this.klok; this.groep = new Groep(this.klok); this.dialoog = new Dialoog(this.klok, this.groep); this.fase = 'titel'; this.qrZicht = false; try { this.potjes = Number(localStorage.getItem('nowe-potjes')) || 0; } catch { this.potjes = 0; }
-    this.regels = standaardRegels(); this.luisteraars(); this.knoppen(); this.titel(); houdWakker(); lampsnoer(document.querySelector('.lamprand')); pauzemuziek.begin(); this.testKijk(); this.motor.elk.push((dt) => { ui.losOp(dt); for (const s of this.groep.lijst) s.glij(dt); this.waak(dt); }); this.motor.opFout = (e) => this.vast(e);
+    this.motor = new Motor($('doek')); this.klok = this.motor.klok; ui.klok = this.klok; ui.motor = this.motor; this.groep = new Groep(this.klok); this.dialoog = new Dialoog(this.klok, this.groep); this.fase = 'titel'; this.qrZicht = false; try { this.potjes = Number(localStorage.getItem('nowe-potjes')) || 0; } catch { this.potjes = 0; }
+    this.regels = standaardRegels(); this.luisteraars(); this.knoppen(); this.titel(); houdWakker(); lampsnoer(document.querySelector('.lamprand')); pauzemuziek.begin(); this.testKijk(); this.motor.elk.push((dt) => { if (this.fase === 'lobby' || this.fase === 'titel') this.motor.warmOp(); ui.losOp(dt); for (const s of this.groep.lijst) s.glij(dt); this.waak(dt); }); this.motor.opFout = (e) => this.vast(e);
   }
 
   luisteraars() {
     const L = this.groep.luister;
     L.erbij = (s) => { if (this.hervat && !s.bot) { this.wieBenJij(s); return; } if (this.fase !== 'lobby') return; geluid.fx('klaar'); if (!s.bot) this.groep.scherm(s, { s: 'maker' }); this.plekken(); };
-    L.pop = (s) => { s.kleedt = false; if (this.fase === 'lobby') { this.lobby.zetSpeler(s); this.plekken(); } };
+    L.pop = (s) => { s.kleedt = false; clearTimeout(s._pt); s._pt = setTimeout(() => { if (this.fase === 'lobby' && s.pop && this.groep.lijst.includes(s)) portret(s); }, 1500);   // het plaatje voor de spelersbalk alvast maken
+      if (this.fase === 'lobby') { this.lobby.zetSpeler(s); this.plekken(); } };
     L.eruit = (s) => { this.lobby?.haalWeg(s); if (this.fase === 'lobby') this.plekken(); this.spel?.eruit?.(s); };
     L.weg = () => { if (this.fase === 'lobby') this.plekken(); this.spel?.strip?.(); }; L.terug = (s) => { if (s?.pop && this.hervat && this.groep.lijst.includes(s)) { s.zoek = false; if (this.fase === 'lobby') this.groep.scherm(s, { s: 'wacht', titel: `Welkom terug, ${s.naam}!`, tekst: 'We gaan zo verder waar je was.', ic: 'loop' }); else if (!this.groep.lijst.some((x) => x.zoek)) { this.hervat = null; this.groep.slot(true); } } if (this.fase === 'lobby') this.plekken(); this.spel?.strip?.(); if (s) this.spel?.pauze?.terug(s); };
     L.ready = (s, aan) => { if (this.hervat || this.fase !== 'lobby' || !s.pop || s.kleedt || !this.lobby.magKlaar) return; s.klaar = aan; geluid.fx(aan ? 'klaar' : 'klik'); this.groep.bij(s, { klaar: aan }); this.plekken(); };
@@ -86,7 +89,8 @@ class App {
 
   // ---------------------------------------------------------------- lobby
   async openLobby() {
-    this.fase = 'lobby'; this.laag('lobbyhud'); this.lobby.vasteCamera = false; this.qrZicht = true; geluid.muziek('lobby'); geluid.sfeer('casino'); setTimeout(() => geluid.alvast('cherso', 'villa', 'bord', 'show', 'spanning', 'douwe', 'quiz', 'gok'), 6000); this.plekken(); $('code').textContent = '····';
+    this.fase = 'lobby'; this.laag('lobbyhud'); this.lobby.vasteCamera = false; this.qrZicht = true; geluid.muziek('lobby'); geluid.sfeer('casino'); setTimeout(() => geluid.alvast('cherso', 'villa', 'bord', 'show', 'spanning', 'douwe', 'quiz', 'gok'), 6000); setTimeout(() => { laadNatuur().catch(() => {}); laadVragen().catch(() => {}); }, 9000);   // alles wat straks nodig is vast ophalen
+    this.plekken(); $('code').textContent = '····';
     if (!this.groep.lijn) await this.groep.open(this.regels.spelers); else this.groep.lijn.stuur({ t: 'max', max: this.regels.spelers });
     this.groep.slot(false); await this.toonCode(); for (let i = 0; i < this.regels.bots; i++) { await this.klok.wacht(0.5); if (this.fase === 'lobby' && this.ruimte() > 0) this.groep.bot(); } this.wachtLobby();
   }
@@ -147,5 +151,9 @@ class App {
   async terugNaarLobby() { this.hervat = null; await ui.gordijn(async () => { this.spel.weg(); this.spel = null; ui.alles_weg(); ui.stripUit(); ui.ronde(null); this.groep.inSpel = false; this.lobby.weg(); this.lobby = new Lobby(this); this.motor.zet(this.lobby); this.fase = 'lobby'; this.laag('lobbyhud'); this.qrZicht = true; this.groep.slot(false); this.lobby.magKlaar = false; geluid.muziek('lobby'); geluid.sfeer('casino'); for (const s of this.groep.lijst.slice()) { s.klaar = s.kleedt = false; s.nieuw(); if (s.pop) this.lobby.zetSpeler(s); } this.groep.laatsteStatus.clear(); this.groep.status(); this.plekken(); }); this.wachtLobby(); }
 }
 
-async function start() { await Promise.all([document.fonts.load('40px Lilita')].map((p) => p.catch(() => {}))); window.nowe = new App(); }
+// Eerst het logo op het scherm, dan pas het zware werk: de wereld verschijnt erachter zodra hij klaar is.
+async function start() {
+  document.body.classList.add('start'); $('titel').hidden = false; await document.fonts.load('40px Lilita').catch(() => {}); await new Promise((ok) => { requestAnimationFrame(() => setTimeout(ok, 0)); setTimeout(ok, 400); });
+  const A = window.nowe = new App(), t0 = performance.now(), kijk = () => { if (A.motor.getekend > 1 || performance.now() - t0 > 6000) document.body.classList.remove('start'); else setTimeout(kijk, 50); }; kijk();
+}
 start();

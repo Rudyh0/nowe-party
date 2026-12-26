@@ -91,7 +91,7 @@ export function mensje(b, i, zit = false, fijn = 1) {
   else if (ijsmuts) { const k = JAS[(i + 5) % 8]; b.van('stof', () => { b.draai([[0.287, 0.9], [0.283, 0.99], [0.23, 1.07], [0.12, 1.128], [0, 1.142]], k, { seg: 14 }); b.draai([[0.262, 0.862], [0.3, 0.868], [0.306, 0.9], [0.3, 0.935], [0.27, 0.945]], tint(k, -0.22), { seg: 14 }); }); b.bol(0.066, '#fff', { y: 1.165, seg: 8, stof: 'bont' }); }
   DETAIL.grof = g0;
 }
-const figuur = (i, fijn, zit = false) => bouw((b) => mensje(b, i, zit, fijn));
+const figuur = (i, fijn, zit = false) => bouw((b) => mensje(b, i, zit, fijn), { apart: 1 });
 const cache = new Map(), AANTAL = 24;
 export class Publiek {   // plekken: [{ x, y, z, ry, s, zit (op een kruk: het zitvlak zit op y + 0.12 * s), doe: 'juich'|'staan'|(t) => {x,z,ry} }]
   constructor(plekken) {

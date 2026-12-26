@@ -1,9 +1,10 @@
 // Je eigen poppetje op je telefoon, om te laten dansen terwijl een ander aan de beurt is.
 import { THREE, bouw, KLEUR, TAU } from '../gedeeld/hulp.js';
 import { maakTekenaar, omgeving, basisLicht } from '../gedeeld/licht.js';
-import { Poppetje } from '../gedeeld/poppetje.js';
+import { Poppetje, bewaarLijven } from '../gedeeld/poppetje.js';
 import { schoonPop } from '../gedeeld/onderdelen.js';
 
+bewaarLijven(2);
 export function podiumpje(vak) {   // geeft { dans(id), weg() }
   let pop = null; try { pop = JSON.parse(localStorage.getItem('nowe-pop') || 'null'); } catch { /* geen opslag */ } if (!pop) return null;
   const canvas = document.createElement('canvas'); vak.append(canvas); let r; try { r = maakTekenaar(canvas, { alpha: true, schaduw: false }); } catch { canvas.remove(); return null; }   // te oude telefoon: dan alleen de knoppen

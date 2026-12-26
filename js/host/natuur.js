@@ -1,7 +1,9 @@
+/* global __OIMO__ */
 // Echte natuurkunde voor losse voorwerpen: vallen, rollen, stapelen en elkaar omstoten. Een dun laagje om OimoPhysics (lib/oimo.js).
 // De motor is groot en wordt pas opgehaald als een spel hem nodig heeft: zet `static nodig = laadNatuur` in de klasse van dat spel.
 let O = null, bezig = null;
-const haal = (n = 0) => import(`../../lib/oimo.js${n ? `?${n}` : ''}`).catch((e) => { if (n > 3) throw e; return new Promise((ok) => setTimeout(ok, 700)).then(() => haal(n + 1)); });   // een hapering in het netwerk mag
+const PAD = typeof __OIMO__ === 'string' ? __OIMO__ : '../../lib/oimo.js';   // op de site heet het bestand anders, zie gereedschap/bundel.mjs
+const haal = (n = 0) => import(PAD + (n ? `?${n}` : '')).catch((e) => { if (n > 3) throw e; return new Promise((ok) => setTimeout(ok, 700)).then(() => haal(n + 1)); });   // een hapering in het netwerk mag
 export const laadNatuur = () => (bezig ??= haal().then(({ oimo }) => { const D = oimo.dynamics, R = D.rigidbody; O = { Vec3: oimo.common.Vec3, Quat: oimo.common.Quat, World: D.World, Body: R.RigidBody, BodyC: R.RigidBodyConfig, Type: R.RigidBodyType, Shape: R.Shape, ShapeC: R.ShapeConfig, G: oimo.collision.geometry, BP: oimo.collision.broadphase.BroadPhaseType, Zet: oimo.common.Setting, Massa: R.MassData, Mat3: oimo.common.Mat3 }; O.Zet.defaultCollisionMask = 0xffff; O.Zet.defaultGJKMargin = 0.012; O.a = new O.Vec3(); O.b = new O.Vec3(); O.q = new O.Quat(); }).catch((e) => { bezig = null; throw e; }));
 
 // Een vorm is { bol: r }, { doos: [hx, hy, hz] }, { cil: [r, hh] }, { cap: [r, hh] } (halve maten, as langs y) of { hul: [[x, y, z], ...] },

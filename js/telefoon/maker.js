@@ -1,11 +1,13 @@
 // Poppetjesmaker op de telefoon: 3D-voorbeeld dat je kunt draaien, tabbladen en plaatjes van elke keuze.
 import { THREE, bouw, KLEUR, klem, TAU } from '../gedeeld/hulp.js';
-import { maakTekenaar, omgeving, basisLicht } from '../gedeeld/licht.js';
-import { Poppetje } from '../gedeeld/poppetje.js';
+import { maakTekenaar, omgeving, basisLicht, rechtop } from '../gedeeld/licht.js';
+import { Poppetje, bewaarLijven } from '../gedeeld/poppetje.js';
 import { HUID, HAARKLEUR, STOFKLEUR, LIJSTEN, willekeurig, schoonPop, schoonNaam } from '../gedeeld/onderdelen.js';
 import { icoon } from '../gedeeld/iconen.js';
 import { el, tril } from './bediening.js';
 
+const MINI = 150;   // beeldpunten van een plaatje
+bewaarLijven(5);   // een telefoon heeft minder geheugen dan het grote scherm
 const TABS = [
   { n: 'Lichaam', lijst: 'g', kleuren: [['huid', HUID, 'Huidskleur']], cam: 'heel' },
   { n: 'Haar', lijst: 'haar', kleuren: [['haarkleur', HAARKLEUR, 'Haarkleur']], cam: 'hoofd' },
@@ -38,10 +40,11 @@ export function maker(root, d, stuur) {
   inv.value = schoonNaam(d.naam || lees('nowe-naam') || '');
   inv.addEventListener('keydown', (e) => { if (e.key === 'Enter') inv.blur(); });
 
-  // --- grote voorbeeld
-  const r = maakTekenaar(canvas, { alpha: true }); const scene = new THREE.Scene(); scene.environment = omgeving(r); scene.environmentIntensity = 0.5; basisLicht(scene, { bereik: 3, map: 1024 });
+  // --- grote voorbeeld. Eerst komen de knoppen in beeld, daarna pas het poppetje: dan voelt het ook op een trage telefoon meteen klaar.
+  let r = null, p3 = null, ms, rt, mcam; const start3d = () => {
+  if (weg) return; r = maakTekenaar(canvas, { alpha: true }); const scene = new THREE.Scene(); scene.environment = omgeving(r); scene.environmentIntensity = 0.5; basisLicht(scene, { bereik: 3, map: 1024 });
   scene.add(bouw((b) => { b.cil(0.95, 1.05, 0.16, KLEUR.goud, { y: -0.09, laag: 'glans' }); b.cil(0.88, 0.88, 0.02, KLEUR.fluweel, { y: 0 }); for (let i = 0; i < 18; i++) b.bol(0.04, i % 2 ? '#fff6cf' : '#ffdf80', { x: Math.cos(i * TAU / 18) * 1.0, z: Math.sin(i * TAU / 18) * 1.0, y: -0.06, laag: 'gloei' }); }));
-  const p3 = new Poppetje(pop); scene.add(p3.obj); const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50); const c = { y: 0.92, a: 5.3, x: 0 }; let draai = 0.25, sleep = null, laatst = 0, stil = 0;
+  p3 = new Poppetje(pop); scene.add(p3.obj); const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50); const c = { y: 0.92, a: 5.3, x: 0 }; let draai = 0.25, sleep = null, laatst = 0, stil = 0;
   canvas.addEventListener('pointerdown', (e) => { sleep = e.clientX; canvas.setPointerCapture(e.pointerId); }); canvas.addEventListener('pointermove', (e) => { if (sleep === null) return; draai += (e.clientX - sleep) * 0.013; sleep = e.clientX; stil = 0; }); for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, () => { sleep = null; });
   const lus = (t) => {
     if (weg) return; requestAnimationFrame(lus); const dt = Math.min(0.05, (t - laatst) / 1000 || 0.016); laatst = t; const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
@@ -49,16 +52,22 @@ export function maker(root, d, stuur) {
     const doel = CAM[TABS[tab].cam], f = 1 - Math.exp(-dt * 7); c.y += (doel[0] - c.y) * f; c.a += (doel[1] - c.a) * f; c.x += (doel[2] - c.x) * f; stil += dt; if (stil > 2.5 && sleep === null) draai += ((TABS[tab].cam === 'object' ? 0.1 : 0.25) - draai) * dt * 1.5;
     p3.obj.rotation.y = draai; p3.update(dt); cam.aspect = w / h; cam.position.set(c.x, c.y + c.a * 0.12, c.a); cam.lookAt(c.x, c.y, 0); cam.updateProjectionMatrix(); r.render(scene, cam);
   }; requestAnimationFrame(lus);
+  // de plaatjes komen van dezelfde tekenaar, op een eigen klein doek: zo hoeft de telefoon alles maar één keer klaar te zetten
+  ms = new THREE.Scene(); ms.environment = scene.environment; ms.environmentIntensity = 0.6; basisLicht(ms, { bereik: 3, map: 128 }); mcam = new THREE.PerspectiveCamera(28, 1, 0.1, 50); rt = new THREE.WebGLRenderTarget(MINI, MINI, { samples: 4, colorSpace: THREE.SRGBColorSpace, internalFormat: 'RGBA8' }); rt.isXRRenderTarget = true; if (rijtje.length && !bezig) { bezig = true; setTimeout(werk, 60); }
+  };
 
   // --- plaatjes van de keuzes (één tegelijk, zodat de telefoon soepel blijft)
-  const mc = document.createElement('canvas'); const mr = maakTekenaar(mc, { alpha: true, schaduw: false }); mr.setPixelRatio(1); mr.setSize(150, 150, false); const ms = new THREE.Scene(); ms.environment = omgeving(mr); ms.environmentIntensity = 0.6; basisLicht(ms, { schaduw: false }); const mcam = new THREE.PerspectiveCamera(28, 1, 0.1, 50); const cache = new Map(); let rijtje = [], bezig = false;
-  function mini(lijst, id) {
+  const cache = new Map(), px = new Uint8Array(MINI * MINI * 4); let rijtje = [], bezig = false;
+  async function mini(lijst, id) {   // geeft een ImageData
     const x = { ...pop, [lijst]: id }; const t = TABS.find((q) => q.lijst === lijst); if (!['obj'].includes(lijst)) x.obj = 'geen'; if (lijst !== 'hoed' && t.cam === 'hoofd') x.hoed = 'geen'; if (lijst === 'gezicht' && ['zonnebril', 'ster'].includes(x.makeup)) x.makeup = 'geen'; if (lijst === 'gezicht' || lijst === 'makeup') x.baard = 'geen'; if (lijst === 'makeup') x.gezicht = 'blij';
     const sleutel = lijst + JSON.stringify(x); if (cache.has(sleutel)) return cache.get(sleutel);
     const q = new Poppetje(x, { schaduw: false }); q.knipper = 9; q.t = 0.5; q.update(0, true); q.obj.rotation.y = lijst === 'schoen' ? 0.7 : 0.3; ms.add(q.obj); let k = { ...{ y: CAM[t.cam][0], a: CAM[t.cam][1], x: 0 } }; if (lijst === 'obj') { const soort = LIJSTEN.obj.find((o) => o[0] === id)[2]; k = soort === 'vriend' ? { y: 0.42, a: 2.2, x: -0.66 } : soort === 'rijd' ? { y: 0.85, a: 4.6, x: 0 } : id === 'geen' ? { y: 0.9, a: 4.6, x: 0 } : { y: 0.82, a: 1.9, x: -0.28 }; }
-    mcam.position.set(k.x, k.y + k.a * 0.13, k.a); mcam.lookAt(k.x, k.y, 0); mr.render(ms, mcam); const url = mc.toDataURL(); q.weg(); if (cache.size > 260) cache.clear(); cache.set(sleutel, url); return url;
+    mcam.position.set(k.x, k.y + k.a * 0.13, k.a); mcam.lookAt(k.x, k.y, 0); r.setRenderTarget(rt); r.render(ms, mcam); r.setRenderTarget(null); q.weg();
+    try { await r.readRenderTargetPixelsAsync(rt, 0, 0, MINI, MINI, px); } catch { r.readRenderTargetPixels(rt, 0, 0, MINI, MINI, px); } if (weg) return null;
+    const beeld = rechtop(px, MINI);
+    if (cache.size > 260) cache.clear(); cache.set(sleutel, beeld); return beeld;
   }
-  function werk() { if (weg) return; const j = rijtje.shift(); if (!j) { bezig = false; return; } if (j.im.isConnected) j.im.src = mini(j.lijst, j.id); setTimeout(werk, 12); }
+  async function werk() { if (weg) return; const j = rijtje.shift(); if (!j) { bezig = false; return; } if (j.im.isConnected) try { const b = await mini(j.lijst, j.id); if (b) j.im.getContext('2d').putImageData(b, 0, 0); } catch (e) { console.warn(e); } setTimeout(werk, 12); }
 
   function toonTab(scroll = true) {
     const t = TABS[tab]; tabs.innerHTML = ''; TABS.forEach((x, i) => { const b = el(`<button role="tab" aria-selected="${i === tab}" class="${i === tab ? 'aan' : ''}">${x.n}</button>`); b.onclick = () => { tab = i; tril(8); toonTab(); }; tabs.append(b); if (i === tab && scroll) requestAnimationFrame(() => b.scrollIntoView({ inline: 'center', block: 'nearest' })); });
@@ -67,16 +76,16 @@ export function maker(root, d, stuur) {
     for (const [s, l, naam] of t.kleuren || []) {
       const h = el(`<h3>${naam}</h3>`), rij = el('<div class="kleuren"></div>'); l.forEach((k, i) => { const b = el(`<button style="--k:${k}" class="${pop[s] === i ? 'aan' : ''}" aria-label="${naam} ${i + 1}"></button>`); b.onclick = () => { pop = { ...pop, [s]: i }; tril(8); nieuw(); rij.querySelectorAll('button').forEach((q, j) => q.classList.toggle('aan', j === i)); vul(); }; rij.append(b); }); keuzes.append(h, rij);
     }
-    keuzes.append(alles); const vul = () => { rijtje = []; alles.querySelectorAll('button').forEach((b) => rijtje.push({ im: b.querySelector('img'), lijst: t.lijst, id: b.dataset.id })); if (!bezig) { bezig = true; setTimeout(werk, 30); } };
-    for (const o of LIJST[t.lijst]) { const b = el(`<button data-id="${o[0]}" class="${pop[t.lijst] === o[0] ? 'aan' : ''}"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">${o[1]}</button>`); b.onclick = () => { pop = { ...pop, [t.lijst]: o[0] }; tril(10); nieuw(); alles.querySelectorAll('button').forEach((q) => q.classList.toggle('aan', q === b)); if (t.lijst === 'g') { if (o[0] === 'v') pop.baard = 'geen'; vul(); } if (t.lijst === 'obj') p3.doeActie(1.2); if (['top', 'broek', 'schoen'].includes(t.lijst)) p3.emote('schouders', 1.4); }; alles.append(b); }
+    keuzes.append(alles); const vul = () => { rijtje = []; alles.querySelectorAll('button').forEach((b) => rijtje.push({ im: b.querySelector('canvas'), lijst: t.lijst, id: b.dataset.id })); if (!bezig && rt) { bezig = true; setTimeout(werk, 30); } };
+    for (const o of LIJST[t.lijst]) { const b = el(`<button data-id="${o[0]}" class="${pop[t.lijst] === o[0] ? 'aan' : ''}"><canvas width="${MINI}" height="${MINI}" aria-hidden="true"></canvas>${o[1]}</button>`); b.onclick = () => { pop = { ...pop, [t.lijst]: o[0] }; tril(10); nieuw(); alles.querySelectorAll('button').forEach((q) => q.classList.toggle('aan', q === b)); if (t.lijst === 'g') { if (o[0] === 'v') pop.baard = 'geen'; vul(); } if (t.lijst === 'obj') p3?.doeActie(1.2); if (['top', 'broek', 'schoen'].includes(t.lijst)) p3?.emote('schouders', 1.4); }; alles.append(b); }
     keuzes.scrollTop = 0; vul();
   }
-  function nieuw() { p3.stel(pop); bewaar('nowe-pop', JSON.stringify(pop)); }
-  bk.querySelector('.naamrij .knop').onclick = () => { pop = willekeurig(); tril([10, 40, 10]); nieuw(); p3.emote('juich', 1.2); toonTab(false); };
+  function nieuw() { p3?.stel(pop); bewaar('nowe-pop', JSON.stringify(pop)); }
+  bk.querySelector('.naamrij .knop').onclick = () => { pop = willekeurig(); tril([10, 40, 10]); nieuw(); p3?.emote('juich', 1.2); toonTab(false); };
   bk.querySelector('.onderrij .groen').onclick = () => {
     const naam = schoonNaam(inv.value); if (!naam) { inv.classList.remove('fout'); void inv.offsetWidth; inv.classList.add('fout'); inv.placeholder = 'Vul je naam in'; inv.focus(); tril([30, 40, 30]); return; }
     inv.blur(); bewaar('nowe-naam', naam); bewaar('nowe-pop', JSON.stringify(pop)); stuur({ a: 'pop', naam, pop });
   };
-  toonTab();
-  return { weg() { weg = true; p3.weg(); r.dispose(); mr.dispose(); r.forceContextLoss(); mr.forceContextLoss(); } };
+  toonTab(); requestAnimationFrame(() => setTimeout(start3d, 0));
+  return { weg() { weg = true; p3?.weg(); rt?.dispose(); r?.dispose(); r?.forceContextLoss(); } };
 }

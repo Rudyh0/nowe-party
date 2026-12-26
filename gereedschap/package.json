@@ -1,0 +1,7 @@
+{
+  "name": "nowe-party-gereedschap",
+  "private": true,
+  "description": "Alleen nodig om de site te bouwen, niet op de server.",
+  "scripts": { "three": "node three/bouw.mjs", "bundel": "node bundel.mjs", "kijk": "node bundel.mjs --kijk" },
+  "dependencies": { "esbuild": "0.28.2", "three": "0.188.0" }
+}

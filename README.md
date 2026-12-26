@@ -190,9 +190,17 @@ Lukt rechtstreeks niet, dan gaat alles via de server en merk je verder niets. Va
 
 ## Techniek
 
-- HTML, CSS en JavaScript-modules zonder bouwstap. Het hele spel draait in de browser van het grote scherm.
+- HTML, CSS en JavaScript-modules. Het hele spel draait in de browser van het grote scherm.
+- De bron staat in `paginas/`, `css/` en `js/`. Daarvan maakt `node gereedschap/bundel.mjs` de site die online gaat: `index.html`, `speel.html` en `lib/app/`. Die bestanden pas je dus niet met de hand aan. Eén keer vooraf: `cd gereedschap && npm install`.
 - `server/nowe_party.py`: Python 3 zonder extra pakketten en zonder database. Geeft alleen berichten door tussen het grote scherm en de telefoons.
 - Muziek en geluiden staan in `assets/geluid/`. Herkomst en naamsvermelding staan in [GELUID.md](GELUID.md). Lukt het laden niet, dan speelt een ingebouwde synthesizer.
-- `lib/three.js` is three.js met een paar uitbreidingen, samengevoegd met esbuild. Licenties staan in `lib/`.
-- Welke bestanden de pagina's vooraf ophalen staat in `index.html` en `speel.html`. Nieuw bestand of andere import? Draai `node tests/voorladen.mjs`.
-- Tests: `python3 tests/test_server.py`, `node tests/test_netwerk.mjs` en `node tests/voorladen.mjs --kijk`
+- `lib/three.js` is three.js met alleen de onderdelen die het spel gebruikt en een paar aanpassingen voor snelle scènewissels. Opnieuw maken: `node gereedschap/three/bouw.mjs gereedschap`. Licenties staan in `lib/`.
+- Tests: `python3 tests/test_server.py`, `node tests/test_netwerk.mjs` en `node gereedschap/bundel.mjs --kijk` (klopt de site nog met de bron?).
+
+### Snel en soepel
+
+- Alle namen in `lib/app/` bevatten een controlegetal. Een browser bewaart ze en haalt alleen na een update iets nieuws op.
+- In de lobby laat het spel de shaders voor later alvast vertalen (`js/host/opwarmen.js`) en haalt het muziek, natuurkunde en quizvragen op.
+- Losse stukken decor gaan samen in één tekenopdracht (`js/host/bundel.js`). Een poppetje is één geheel met gewrichten.
+- Haalt een computer geen 60 beelden per seconde, dan gaat het beeld in kleine stappen omlaag, en later weer omhoog als er ruimte is. Dat staat in `js/host/motor.js` (`TREDEN`). Wat goed ging wordt per computer onthouden.
+- Zelf vergelijken: `?los` achter het adres tekent elk stuk decor apart, `?fouten` laat shaderfouten zien.

@@ -70,14 +70,14 @@ export class Nabewerking {
     const m = (f, u) => new THREE.ShaderMaterial({ vertexShader: HOEK, fragmentShader: f, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending }), v = (x = null) => ({ value: x });
     this.pak = m(PAK, { beeld: v(), px: v(new THREE.Vector2()) }); this.neer = m(NEER, { beeld: v(), px: v(new THREE.Vector2()) }); this.op = m(OP, { beeld: v(), vorig: v(), px: v(new THREE.Vector2()), deel: v(1) }); this.hol = m(HOL, { diepte: v(), vak: v(new THREE.Vector4(0, 0, 1, 1)), tn: v(new THREE.Vector2()), px: v(new THREE.Vector2()), nf: v(new THREE.Vector2()), straal: v(0.6), ver: v(60) }); this.glad = m(GLAD, { beeld: v(), px: v(new THREE.Vector2()) }); const v4 = () => [0, 1, 2, 3].map(() => new THREE.Vector4()), v3 = () => v(new THREE.Vector3()); this.glim = m(GLIM, { beeld: v(), diepte: v(), vak: v(new THREE.Vector4(0, 0, 1, 1)), vlak: v(v4()), maat: v(v4()), tn: v(new THREE.Vector2()), px: v(new THREE.Vector2()), nf: v(new THREE.Vector2()), plek: v3(), bx: v3(), by: v3(), bz: v3(), lengte: v(9), aantal: v(0) }); this.veeg = m(VEEG, { beeld: v(), px: v(new THREE.Vector2()) }); this.vaag = m(VAAG, { beeld: v(), hol: v(), px: v(new THREE.Vector2()), scherp: v(new THREE.Vector2()), maat: v(7) });
     this.eind = m(EIND, { hol: v(), vaag: v(), diepte: v(), px: v(new THREE.Vector2()), px2: v(new THREE.Vector2()), nf: v(new THREE.Vector2()), holS: v(0), vaagS: v(0), fijn: v(0), glim: v(), glimS: v(0), holK: v(new THREE.Color(0.30, 0.22, 0.40)), beeld: v(), gloed: v(), sterk: v(1), rand: v(0.5), tijd: v(0), zw: v(new THREE.Vector4()), zb: v(0), zt: v(0), l1: v(new THREE.Color('#3f63a8')), l2: v(new THREE.Color('#a9bfe0')), verh: v(1.78), warm: v(new THREE.Vector3(1.03, 1.0, 0.95)), koel: v(new THREE.Vector3(0.012, 0.0, 0.03)) });
-    this.d = []; this.hoofd = null; this.B = this.H = 0;
+    this.d = []; this.hoofd = null; this.B = this.H = 0; this.perPunt = 4;
   }
   // Het doek waar de wereld op getekend wordt. Met deze twee instellingen krijgt het precies dezelfde kleuren als het scherm zelf.
   doel() { const M = this.r.getDrawingBufferSize(this._m ??= new THREE.Vector2()); this.maat(M.x, M.y); return this.hoofd; }
   canvas() { const M = this.r.getDrawingBufferSize(this._m ??= new THREE.Vector2()); return { width: M.x, height: M.y }; }
   maat(B, H) {
-    if (B === this.B && H === this.H) return; this.weg(); this.B = B; this.H = H; const T = (b, h, o) => { const t = new THREE.WebGLRenderTarget(b, h, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o }); this.d.push(t); return t; }, half = { type: THREE.HalfFloatType };
-    const dt = new THREE.DepthTexture(B, H, THREE.UnsignedIntType); this.hoofd = T(B, H, { depthBuffer: true, depthTexture: dt, samples: Math.min(4, this.r.capabilities.maxSamples), colorSpace: THREE.SRGBColorSpace, internalFormat: 'RGBA8' }); this.hoofd.isXRRenderTarget = true;
+    if (B === this.B && H === this.H && this.perPunt === this._pp) return; this.weg(); this._pp = this.perPunt; this.B = B; this.H = H; const T = (b, h, o) => { const t = new THREE.WebGLRenderTarget(b, h, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o }); this.d.push(t); return t; }, half = { type: THREE.HalfFloatType };
+    const dt = new THREE.DepthTexture(B, H, THREE.UnsignedIntType); this.hoofd = T(B, H, { depthBuffer: true, depthTexture: dt, samples: Math.min(this.perPunt, this.r.capabilities.maxSamples), colorSpace: THREE.SRGBColorSpace, internalFormat: 'RGBA8' }); this.hoofd.isXRRenderTarget = true;
     const b2 = Math.ceil(B / 2), h2 = Math.ceil(H / 2), rg = { ...half, format: THREE.RGFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }; this.h1 = T(b2, h2, rg); this.h2 = T(b2, h2, rg); this.v1 = T(b2, h2); this.g1 = T(b2, h2); this.g2 = T(b2, h2);
     let b = Math.ceil(B / 4), h = Math.ceil(H / 4); const n = 5; this.trap = []; this.terug = []; for (let i = 0; i < n; i++) { this.trap.push(T(b, h, half)); if (i < n - 1) this.terug.push(T(b, h, half)); b = Math.max(4, b >> 1); h = Math.max(4, h >> 1); }
   }
@@ -107,11 +107,14 @@ export class Nabewerking {
     this.stap(this.eind, null); r.autoClear = auto; r.shadowMap.autoUpdate = sch;
   }
   // Eén proefbeeld bij het starten: een grijs vlak moet als grijs op het scherm komen. Weigert een videokaart een van de effecten, dan gaan die uit in plaats van dat het beeld zwart blijft.
-  keur() {
+  // Is het op deze computer al eens goed gegaan, dan hoeft het niet nog eens: de shaders worden dan op de achtergrond vertaald.
+  keur(computer) {
+    const wie = `${computer}|${navigator.userAgent}`; try { if (localStorage.getItem('nowe-keur') === wie) { this.vertaal(); return; } } catch { /* geen opslag */ }
     const r = this.r, gl = r.getContext(), s = new THREE.Scene(), c = new THREE.PerspectiveCamera(50, 1.78, 0.5, 100), v = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshBasicMaterial({ color: '#9a9a9a', toneMapped: false })); v.position.z = -8; s.add(v); c.updateMatrixWorld(); const px = new Uint8Array(4);
     const goed = (zuinig) => { const d = this.doel(); d.viewport.set(0, 0, d.width, d.height); d.scissorTest = false; r.setRenderTarget(d); r.render(s, c); this.doe({ zuinig, vakken: [{ cam: c, x: 0, y: 0, w: 1, h: 1 }], scherpte: zuinig ? null : [3, 6], spiegel: [{ y: -2, vak: [-9, 9, -9, 9] }] }); gl.readPixels(d.width >> 1, d.height >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return px[0] > 60 && px[1] > 60 && px[2] > 60 && px[0] < 240; };
     try { this.sober = !goed(false); this.direct = this.sober && !goed(true); } catch (e) { console.warn('Nabewerking uit:', e); this.direct = true; }
-    if (this.sober || this.direct) console.warn(this.direct ? 'Deze videokaart kan de nabewerking niet aan: het beeld gaat rechtstreeks naar het scherm.' : 'Deze videokaart kan niet alle effecten aan: die staan uit.'); v.geometry.dispose(); v.material.dispose(); r.setRenderTarget(null);
+    if (this.sober || this.direct) console.warn(this.direct ? 'Deze videokaart kan de nabewerking niet aan: het beeld gaat rechtstreeks naar het scherm.' : 'Deze videokaart kan niet alle effecten aan: die staan uit.'); v.geometry.dispose(); v.material.dispose(); r.setRenderTarget(null); try { if (this.sober || this.direct) localStorage.removeItem('nowe-keur'); else localStorage.setItem('nowe-keur', wie); } catch { /* geen opslag */ }
   }
+  vertaal() { const r = this.r, d = this.doel(); for (const m of [this.pak, this.neer, this.op, this.hol, this.glad, this.glim, this.veeg, this.vaag, this.eind]) { this.vlak.material = m; r.setRenderTarget(m === this.eind ? null : this.h1); r.compile(this.scene, this.cam); } r.setRenderTarget(null); return d; }
   weg() { this.hoofd?.depthTexture?.dispose(); for (const t of this.d) t.dispose(); this.d = []; this.hoofd = null; this.B = 0; }
 }

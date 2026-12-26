@@ -34,7 +34,7 @@ export function omtrek(p, n = 72) {   // gladde omtrek van een plateau, tegen de
   if (p._o?.length === n) return p._o; const c = new THREE.CatmullRomCurve3(p.v.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal'); return (p._o = c.getSpacedPoints(n).slice(0, n).map((q) => [q.x, q.z]));
 }
 export function binnen(p, x, z) { const o = omtrek(p); let r = false; for (let i = 0, j = o.length - 1; i < o.length; j = i++) if ((o[i][1] > z) !== (o[j][1] > z) && x < (o[j][0] - o[i][0]) * (z - o[i][1]) / (o[j][1] - o[i][1]) + o[i][0]) r = !r; return r; }
-export function randAfstand(p, x, z) { const o = omtrek(p); let m = 1e9; for (let i = 0; i < o.length; i++) { const [ax, az] = o[i], [bx, bz] = o[(i + 1) % o.length], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); m = Math.min(m, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return m; }
+export function randAfstand(p, x, z) { const o = omtrek(p); let m = 1e9; for (let i = 0; i < o.length; i++) { const [ax, az] = o[i], [bx, bz] = o[(i + 1) % o.length], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); const u = x - ax - dx * t, v = z - az - dz * t, d = u * u + v * v; if (d < m) m = d; } return Math.sqrt(m); }
 export function grond(x, z) { let y = null; for (const p of PLATEAUS) if ((y === null || p.y > y) && binnen(p, x, z)) y = p.y; return y; }
 
 // Route met hoogtes: vlak op een plateau, en daartussen een trap of brug.

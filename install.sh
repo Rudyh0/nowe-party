@@ -527,6 +527,13 @@ schrijf_site() {  # schrijf_site <cert> <key>   (leeg = alleen HTTP)
     echo "    # Altijd even navragen of er een nieuwe versie is (goedkoop dankzij ETag), behalve voor de grote bibliotheken."
     echo "    add_header Cache-Control \"no-cache\" always;"
     echo
+    echo "    # Het spel zelf: in elke naam zit een controlegetal, dus deze bestanden mogen voor altijd bewaard worden."
+    echo "    location ^~ /lib/app/ {"
+    echo "        expires 1y;"
+    echo "        add_header Cache-Control \"public, immutable\" always;"
+    echo "        add_header X-Content-Type-Options \"nosniff\" always;"
+    echo "    }"
+    echo
     echo "    location ^~ /lib/ {"
     echo "        expires 7d;"
     echo "        add_header Cache-Control \"public\" always;"

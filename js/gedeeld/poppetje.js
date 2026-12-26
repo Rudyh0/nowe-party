@@ -1,5 +1,5 @@
 // Het 3D-poppetje: bouwen uit de gekozen onderdelen, bewegen, gezichtsuitdrukkingen en dansjes.
-import { THREE, bouw, KLEUR, tint, klem, meng, doek, textuur, vlekSchaduw, ruimOp, TAU } from './hulp.js';
+import { THREE, bouw, KLEUR, MAT, DETAIL, tint, klem, meng, doek, textuur, vlekSchaduw, ruimOp, voegSamen, gewrichtMesh, TAU } from './hulp.js';
 import { HUID, HAARKLEUR, STOFKLEUR, objectInfo } from './onderdelen.js';
 import { HANDDING, VRIEND, fatbike, maakSchlagerVlag } from './spullen.js';
 import { tekenGezicht } from './gezicht.js';
@@ -91,8 +91,35 @@ const LUCHT = new Set(['spring', 'hang', 'fladder', 'zweefski', 'lig', 'zit', 'k
 const [_rv, _rp, _re, _rh, _ry, _ro, _rz, _rx] = Array.from({ length: 8 }, () => new THREE.Vector3()), _rm = new THREE.Matrix4();
 const GEWRICHTEN = ['lijf', 'romp', 'hoofd', 'aL', 'aR', 'eL', 'eR', 'bL', 'bR', 'kL', 'kR'];
 
+// ---------------------------------------------------------------- het lijf
+// Dezelfde speler staat in elke scène weer op. Daarom wordt zijn lijf maar één keer gemaakt en daarna gedeeld: één mesh met gewrichten, plus de paar
+// onderdelen met een eigen materiaal (opdruk van de trui, brillenglas, lampjes). Wat lang niet gebruikt is gaat weg.
+const BOTTEN = [...GEWRICHTEN, 'hL', 'hR'], LIJVEN = new Map(); let maxLijven = 40;
+export const bewaarLijven = (n) => { maxLijven = n; };
+function lijfVan(d) {
+  const sleutel = JSON.stringify([DETAIL.grof, { ...d, obj: 0 }]); let L = LIJVEN.get(sleutel); if (L) LIJVEN.delete(sleutel); else L = maakLijf(d); LIJVEN.set(sleutel, L); L.nu++;
+  if (LIJVEN.size > maxLijven) for (const [k, q] of LIJVEN) { if (LIJVEN.size <= maxLijven) break; if (q.nu) continue; LIJVEN.delete(k); q.huid.dispose(); for (const { m } of q.los) { m.geometry.dispose(); if (m.material.userData.eigen) { m.material.map?.dispose(); m.material.dispose(); } } }
+  return L;
+}
+function maakLijf(d) {
+  const vrouw = d.g === 'v', dik = d.dik || 0, huid = d.huidKleur || HUID[d.huid], hk = HAARKLEUR[d.haarkleur], tk = STOFKLEUR[d.topkleur], bk = STOFKLEUR[d.broekkleur], top = TOPS[d.top], br = BROEKEN[d.broek](bk), topKleur = top.mouwKleur ? top.mouwKleur() : tk, laars = LAARS.has(d.schoen), vast = [], los = [];
+  const bij = (naam, o) => { for (const m of o.isMesh ? [o] : o.children) { if (m.material === MAT.mat) vast.push({ bot: BOTTEN.indexOf(naam), g: m.geometry }); else { m.geometry.userData.gedeeld = true; if (!m.material.userData.gedeeld) { m.material.userData.gedeeld = m.material.userData.eigen = true; if (m.material.map) m.material.map.userData.gedeeld = true; } los.push({ naam, m }); } } };
+  bij('lijf', bouw((b) => heupen(b, br, d, top, tk)));
+  bij('romp', maakRomp(d, top, tk, huid)); if (d.piercing) bij('romp', bouw((b) => { for (const s of [-1, 1]) { b.ring(0.024, 0.008, KLEUR.goud, { x: s * 0.075, y: 0.285, z: 0.168, laag: 'metaal' }); b.bol(0.012, KLEUR.goud, { x: s * 0.075, y: 0.262, z: 0.172, laag: 'metaal' }); } }));
+  bij('romp', bouw((b) => { b.tap(0.07, 0.082, 0.1, huid, { y: 0.48, stof: 'huid' }); if (top.extra) top.extra(b, tk); if (top.boord) boord(b, tint(topKleur, -0.12), dik); if (top.mouw === 'geen' && vrouw && d.top !== 'bikini') b.ring(0.088, 0.012, tk, { y: 0.462, rx: P / 2 }); }));
+  // armen en benen: de gewrichten zijn bollen met dezelfde dikte als de ledematen, zodat een knie of elleboog altijd rond blijft
+  for (const [n, k] of [['L', 1], ['R', -1]]) {
+    bij('a' + n, zachteNaad(bouw((b) => bovenarm(b, top, topKleur, huid, k)), -0.19, -0.06, -0.09)); bij('e' + n, zachteNaad(bouw((b) => onderarm(b, top, topKleur, huid, tk, k)), 0, -0.13, 0.09)); bij('h' + n, bouw((b) => hand(b, huid, k)));
+    bij('b' + n, bouw((b) => bovenbeen(b, br, huid, k)));
+    bij('k' + n, bouw((b) => { onderbeen(b, br, huid, k, laars); if (!br.onder && ['sneakers', 'net'].includes(d.schoen)) b.draai([[0.045, -0.185], [0.053, -0.183], [0.0555, -0.14], [0.052, -0.128], [0.044, -0.128]], '#fff', { seg: 18, stof: 'stof' }); schoen(b, d.schoen, d.schoen === 'sneakers' ? STOFKLEUR[(d.topkleur + 3) % STOFKLEUR.length] : bk, huid, k); }));
+  }
+  bij('hoofd', bouw((b) => { hoofd(b, d, huid); haar(b, d.haar, hk, DEKT_HAAR.has(d.hoed)); hoed(ruimer(b, d.haar, d.hoed), d.hoed, d.helmkleur || tk); baard(b, d, hk, huid); }));
+  const g = voegSamen(vast); g.userData.gedeeld = true; return { huid: g, los, nu: 0 };
+}
+
 // ---------------------------------------------------------------- het poppetje zelf
 
+const NUL = [0, 0, 0];
 export class Poppetje {
   constructor(data, o = {}) {
     this.o = o; this.obj = new THREE.Group(); this.obj.userData.levend = true; this.data = null;
@@ -109,31 +136,15 @@ export class Poppetje {
     this.obj.children.slice().forEach((c) => ruimOp(c));
     if (oud) this.gezichtTex?.dispose();
     const g = {}, d = data, vrouw = d.g === 'v';
-    const dik = d.dik || 0, huid = d.huidKleur || HUID[d.huid], hk = HAARKLEUR[d.haarkleur], tk = STOFKLEUR[d.topkleur], bk = STOFKLEUR[d.broekkleur];
-    const top = TOPS[d.top], br = BROEKEN[d.broek](bk), topKleur = top.mouwKleur ? top.mouwKleur() : tk;
+    const dik = d.dik || 0, huid = d.huidKleur || HUID[d.huid], hk = HAARKLEUR[d.haarkleur], vorig = this.lichaam, vorm = this.lichaam = lijfVan(d); if (vorig) vorig.nu--;
     const G = (naam, ouder, x = 0, y = 0, z = 0) => { const n = new THREE.Group(); n.position.set(x, y, z); g[naam] = n; if (ouder) ouder.add(n); return n; };
 
     this.binnen = G('wortel', this.obj);
-    const lijf = G('lijf', g.wortel, 0, LIJF_Y, 0); this.schoen = d.schoen;
-    const romp = G('romp', lijf, 0, 0, 0);
-
-    lijf.add(bouw((b) => heupen(b, br, d, top, tk)));
-    const rm = maakRomp(d, top, tk, huid); romp.add(rm); if (d.piercing) romp.add(bouw((b) => { for (const s of [-1, 1]) { b.ring(0.024, 0.008, KLEUR.goud, { x: s * 0.075, y: 0.285, z: 0.168, laag: 'metaal' }); b.bol(0.012, KLEUR.goud, { x: s * 0.075, y: 0.262, z: 0.172, laag: 'metaal' }); } }));
-    romp.add(bouw((b) => { b.tap(0.07, 0.082, 0.1, huid, { y: 0.48, stof: 'huid' }); if (top.extra) top.extra(b, tk); if (top.boord) boord(b, tint(topKleur, -0.12), dik); if (top.mouw === 'geen' && vrouw && d.top !== 'bikini') b.ring(0.088, 0.012, tk, { y: 0.462, rx: P / 2 }); }));
-
-    // armen en benen: de gewrichten zijn bollen met dezelfde dikte als de ledematen, zodat een knie of elleboog altijd rond blijft
-    const sx = (vrouw ? 0.195 : 0.232) * (1 + dik * 0.2), sy = vrouw ? 0.375 : 0.395, laars = LAARS.has(d.schoen);
-    for (const [n, k] of [['L', 1], ['R', -1]]) {
-      const a = G('a' + n, romp, k * sx, sy, 0), e = G('e' + n, a, 0, -0.19, 0), h = G('h' + n, e, 0, -0.2, 0);
-      a.add(zachteNaad(bouw((b) => bovenarm(b, top, topKleur, huid, k)), -0.19, -0.06, -0.09)); e.add(zachteNaad(bouw((b) => onderarm(b, top, topKleur, huid, tk, k)), 0, -0.13, 0.09)); h.add(bouw((b) => hand(b, huid, k)));
-      const b0 = G('b' + n, lijf, k * 0.098, -0.03, 0), kn = G('k' + n, b0, 0, -0.215, 0);
-      b0.add(bouw((b) => bovenbeen(b, br, huid, k)));
-      kn.add(bouw((b) => { onderbeen(b, br, huid, k, laars); if (!br.onder && ['sneakers', 'net'].includes(d.schoen)) b.draai([[0.045, -0.185], [0.053, -0.183], [0.0555, -0.14], [0.052, -0.128], [0.044, -0.128]], '#fff', { seg: 18, stof: 'stof' }); schoen(b, d.schoen, d.schoen === 'sneakers' ? STOFKLEUR[(d.topkleur + 3) % STOFKLEUR.length] : bk, huid, k); }));
-    }
-
-    // hoofd
+    const lijf = G('lijf', g.wortel, 0, LIJF_Y, 0), romp = G('romp', lijf, 0, 0, 0), sx = (vrouw ? 0.195 : 0.232) * (1 + dik * 0.2), sy = vrouw ? 0.375 : 0.395; this.schoen = d.schoen;
+    for (const [n, k] of [['L', 1], ['R', -1]]) { const a = G('a' + n, romp, k * sx, sy, 0), e = G('e' + n, a, 0, -0.19, 0); G('h' + n, e, 0, -0.2, 0); G('k' + n, G('b' + n, lijf, k * 0.098, -0.03, 0), 0, -0.215, 0); }
     const hf = G('hoofd', romp, 0, 0.485, 0);
-    hf.add(bouw((b) => { hoofd(b, d, huid); haar(b, d.haar, hk, DEKT_HAAR.has(d.hoed)); hoed(ruimer(b, d.haar, d.hoed), d.hoed, d.helmkleur || tk); baard(b, d, hk, huid); }));
+    for (const { naam, m } of vorm.los) { const q = new THREE.Mesh(m.geometry, m.material); q.castShadow = m.castShadow; q.receiveShadow = m.receiveShadow; q.renderOrder = m.renderOrder; g[naam].add(q); }
+    this.huid = gewrichtMesh(vorm.huid, BOTTEN.map((n) => g[n])); this.obj.add(this.huid);
     this.gezichtDoek = doek(256, 256); this.gezichtTex = textuur(this.gezichtDoek); this.gezichtTex.generateMipmaps = true;
     const gm = new THREE.Mesh(gezichtGeo(), new THREE.MeshStandardMaterial({ map: this.gezichtTex, transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -1 })); gm.position.y = HY; gm.renderOrder = 1; hf.add(gm);
     this.gezichtInfo = { henna: d.henna, gezicht: d.gezicht, baard: d.baard, makeup: d.makeup, g: d.g, huid: css(huid), huidDonker: css(tint(huid, -0.5)), haarTint: css(tint(hk, d.haarkleur > 5 ? -0.15 : -0.05)) };
@@ -183,10 +194,10 @@ export class Poppetje {
     if (!this.lap) this.gewicht.update(this, dt, p);
     // soepel naar de nieuwe houding
     const f = meteen ? 1 : 1 - Math.exp(-dt * (p.hard ? 26 : 15)), nu = this.nu, g = this.g;
-    for (const n of GEWRICHTEN) { const d = p[n] || [0, 0, 0], h = nu[n]; h[0] += (d[0] - h[0]) * f; h[1] += (d[1] - h[1]) * f; h[2] += (d[2] - h[2]) * f; g[n].rotation.set(h[0], h[1], h[2]); }
-    for (const n of ['x', 'y', 'z']) nu[n] += (p[n] - nu[n]) * f;
+    for (const n of GEWRICHTEN) { const d = p[n] || NUL, h = nu[n]; h[0] += (d[0] - h[0]) * f; h[1] += (d[1] - h[1]) * f; h[2] += (d[2] - h[2]) * f; g[n].rotation.set(h[0], h[1], h[2]); }
+    nu.x += (p.x - nu.x) * f; nu.y += (p.y - nu.y) * f; nu.z += (p.z - nu.z) * f;
     if (p.ry) nu.ry = p.ry; else { nu.ry %= TAU; if (nu.ry > P) nu.ry -= TAU; nu.ry += -nu.ry * f; }
-    const W = this.gewicht; this.adem = (this.adem || 0) + ((p.adem || 0) - (this.adem || 0)) * f; g.romp.scale.y = 1 + this.adem * 0.009; g.wortel.position.set(nu.x, nu.y + this.zetNeer(f), nu.z); if (this.lap) g.wortel.rotation.set(0, nu.ry, 0); else g.wortel.rotation.set(W.pitch * C(nu.ry) - W.roll * S(nu.ry), nu.ry, W.roll * C(nu.ry) + W.pitch * S(nu.ry), 'YXZ'); if (this.lap && !this.lap.na(dt)) this.sta(); if (this.vlek) { const l = this.lap?.fase === 'los'; this.vlek.position.x = l ? g.wortel.position.x + (this._vx || 0) : 0; this.vlek.position.z = l ? g.wortel.position.z + (this._vz || 0) : 0; }
+    const W = this.gewicht; this.adem = (this.adem || 0) + ((p.adem || 0) - (this.adem || 0)) * f; g.romp.scale.y = 1 + this.adem * 0.009; g.wortel.position.set(nu.x, nu.y + this.zetNeer(f), nu.z); if (this.lap) g.wortel.rotation.set(0, nu.ry, 0); else g.wortel.rotation.set(W.pitch * C(nu.ry) - W.roll * S(nu.ry), nu.ry, W.roll * C(nu.ry) + W.pitch * S(nu.ry), 'YXZ'); if (this.lap && !this.lap.na(dt)) this.sta(); { const B = this.huid.boundingSphere; if (this.lap) { B.center.copy(g.wortel.position).y += 0.85; B.radius = 2.4; } else if (B.radius > 2) { B.center.set(0, 0.85, 0); B.radius = 1.5; } } if (this.vlek) { const l = this.lap?.fase === 'los'; this.vlek.position.x = l ? g.wortel.position.x + (this._vx || 0) : 0; this.vlek.position.z = l ? g.wortel.position.z + (this._vz || 0) : 0; }
     if (this.fiets) { this.fiets.visible = opFiets || !!this.emoteNu; this.fiets.position.x = opFiets ? 0 : -0.75; this.fiets.rotation.z = this.lap ? 1.35 : opFiets ? 0 : 0.18; this.fiets.update(dt, opFiets ? v : 0); if (this.o.geenFiets) this.fiets.visible = false; }
     // Staat hij in een drukke groep, dan gaat zijn huisdier of fiets even weg, zodat niets door elkaar steekt.
     this.krapF = (this.krapF || 0) + ((this.krap && !this.emoteNu ? 1 : 0) - (this.krapF || 0)) * (meteen ? 1 : 1 - Math.exp(-dt * 9)); const kr = this.krapF; if (kr > 0.01 || this._kr) { this._kr = kr > 0.01; if (this.vriendHouder) { this.vriendHouder.visible = kr < 0.95; this.vriendHouder.scale.setScalar((0.72 + 0.28 * Math.min(1, (this.o.ruimte ?? 2) / 1.7)) * Math.max(0.01, 1 - kr)); } if (this.fiets && !opFiets) this.fiets.visible = this.fiets.visible && kr < 0.6; }
@@ -229,5 +240,7 @@ export class Poppetje {
 
   // Wereldpositie van een hand of het hoofd, voor effecten.
   plek(naam, v = new THREE.Vector3()) { (this.g[naam] || this.g.hR).getWorldPosition(v); if (naam === 'hoofd') v.y += HY; return v; }
-  weg() { ruimOp(this.obj); this.gezichtTex?.dispose(); }
+  // Onderdelen van het lijf even niet tekenen (lijst met gewrichten, of niets om alles weer te laten zien).
+  verberg(lijst) { this.huid.skeleton.weg = lijst ? BOTTEN.map((n) => lijst.includes(n)) : null; }
+  weg() { ruimOp(this.obj); this.gezichtTex?.dispose(); if (this.lichaam) { this.lichaam.nu--; this.lichaam = null; } }
 }

@@ -1,20 +1,25 @@
 // Alles wat als tekst of kaart over het 3D-beeld heen komt op het grote scherm.
-import { THREE, klem } from '../gedeeld/hulp.js';
-import { maakTekenaar, omgeving, basisLicht } from '../gedeeld/licht.js';
+import { THREE, klem, sfeer } from '../gedeeld/hulp.js';
+import { basisLicht, rechtop } from '../gedeeld/licht.js';
 import { Poppetje } from '../gedeeld/poppetje.js';
 import { icoon, QUIZ_ICONEN } from '../gedeeld/iconen.js';
 import { geluid } from './geluid.js';
 
+const _v = new THREE.Vector3();
 export const $ = (id) => document.getElementById(id);
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 
 // ---------------------------------------------------------------- portretten van de poppetjes
-let pr = null;
+// Gemaakt door de tekenaar van het spel zelf, op een klein eigen doek. Een tweede tekenaar zou alle shaders nog eens moeten vertalen.
+const PM = 176; let pr = null;
 export function portret(s) {
-  const sleutel = JSON.stringify(s.pop); if (s._portret?.k === sleutel) return s._portret.url;
-  if (!pr) { const c = document.createElement('canvas'), r = maakTekenaar(c, { alpha: true, schaduw: false }); r.setPixelRatio(1); r.setSize(176, 176, false); const scene = new THREE.Scene(); scene.environment = omgeving(r); scene.environmentIntensity = 0.6; basisLicht(scene, { schaduw: false }); const cam = new THREE.PerspectiveCamera(27, 1, 0.1, 30); cam.position.set(0, 1.62, 3.0); cam.lookAt(0, 1.38, 0); pr = { c, r, scene, cam }; }
-  const p = new Poppetje({ ...s.pop, obj: 'geen' }, { schaduw: false }); p.knipper = 9; p.update(0, true); p.obj.rotation.y = 0.28; pr.scene.add(p.obj); pr.r.render(pr.scene, pr.cam); const url = pr.c.toDataURL(); p.weg(); s._portret = { k: sleutel, url }; return url;
+  const sleutel = JSON.stringify(s.pop); if (s._portret?.k === sleutel) return s._portret.url; const M = ui.motor, r = M.r;
+  if (!pr) { const scene = new THREE.Scene(); scene.environment = M.env; scene.environmentIntensity = 0.6; basisLicht(scene, { bereik: 3, map: 128 }); const cam = new THREE.PerspectiveCamera(27, 1, 0.1, 30); cam.position.set(0, 1.62, 3.0); cam.lookAt(0, 1.38, 0); const rt = new THREE.WebGLRenderTarget(PM, PM, { samples: 4, colorSpace: THREE.SRGBColorSpace, internalFormat: 'RGBA8' }); rt.isXRRenderTarget = true; const c = document.createElement('canvas'); c.width = c.height = PM; pr = { scene, cam, rt, c, px: new Uint8Array(PM * PM * 4) }; }
+  const p = new Poppetje({ ...s.pop, obj: 'geen' }, { schaduw: false }); p.knipper = 9; p.update(0, true); p.obj.rotation.y = 0.28; pr.scene.add(p.obj);
+  const oud = { d: r.getRenderTarget(), k: r.getClearColor(new THREE.Color()), a: r.getClearAlpha(), n: sfeer.nevel_.value.z, s: r.shadowMap.autoUpdate, m: sfeer.merk_.value }; r.setClearColor('#000000', 0); r.shadowMap.autoUpdate = true; sfeer.nevel_.value.z = 0; sfeer.merk_.value = 0;
+  try { r.setRenderTarget(pr.rt); r.render(pr.scene, pr.cam); r.readRenderTargetPixels(pr.rt, 0, 0, PM, PM, pr.px); } finally { r.setRenderTarget(oud.d); r.setClearColor(oud.k, oud.a); r.shadowMap.autoUpdate = oud.s; sfeer.nevel_.value.z = oud.n; sfeer.merk_.value = oud.m; } p.weg();
+  pr.c.getContext('2d').putImageData(rechtop(pr.px, PM), 0, 0); const url = pr.c.toDataURL(); s._portret = { k: sleutel, url }; return url;
 }
 
 class UI {
@@ -57,18 +62,19 @@ class UI {
 
   // naam boven een poppetje: labels volgen een 3D-punt
   label(tekst, k, klas = '') { const d = el(`<div class="naamlabel ${klas}" style="--k:${k}">${esc(tekst)}</div>`); $('vakken').append(d); return d; }
-  volgLabel(d, punt, camera) { const v = punt.clone().project(camera), zien = v.z < 1 && Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.15; d.style.display = zien ? '' : 'none'; d._zien = zien; this.labels.add(d); if (zien) { const t = d.textContent; if (d._t !== t) { d._t = t; d._b = 0; } if (!d._b) { d._b = d.offsetWidth; d._h = d.offsetHeight; } const m = d._b / 2 / innerWidth * 100 + 0.8, h = d._h / innerHeight * 100 + 0.8; const x = klem((v.x + 1) * 50, m, 100 - m), y = Math.max((1 - v.y) * 50, h); d._x = x * innerWidth / 100; d._y = y * innerHeight / 100; d.style.left = `${x.toFixed(2)}%`; d.style.top = `${y.toFixed(2)}%`; } }
+  zetLabel(d) { const t = `translate(${Math.round(d._x)}px, ${Math.round(d._y + (d._dy || 0))}px)`; if (t !== d._tr) { d._tr = t; d.style.transform = t; } }   // alleen verschuiven: de browser hoeft de pagina niet opnieuw in te delen
+  volgLabel(d, punt, camera) { const v = _v.copy(punt).project(camera), zien = v.z < 1 && Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.15; d.style.display = zien ? '' : 'none'; d._zien = zien; this.labels.add(d); if (zien) { const t = d.textContent; if (d._t !== t) { d._t = t; d._b = 0; } if (!d._b) { d._b = d.offsetWidth; d._h = d.offsetHeight; } const m = d._b / 2 / innerWidth * 100 + 0.8, h = d._h / innerHeight * 100 + 0.8; const x = klem((v.x + 1) * 50, m, 100 - m), y = Math.max((1 - v.y) * 50, h); d._x = x * innerWidth / 100; d._y = y * innerHeight / 100; this.zetLabel(d); } }
   // Staan spelers dicht op elkaar, dan schuiven hun namen boven elkaar in plaats van over elkaar heen.
   losOp(dt) {
     const l = []; for (const d of this.labels) { if (!d.isConnected) { this.labels.delete(d); continue; } if (d._zien) l.push(d); else if (d._dy) d._dy = 0; } if (l.length < 2 && !l.some((d) => d._dy)) return;
     l.sort((a, b) => b._y - a._y || (a._x - b._x)); const klaar = []; for (const d of l) { let y = d._y; const hoog = d._h * 0.92, max = d._y - Math.min(d._h * 3.2, d._y - d._h); for (let r = 0; r < 6; r++) { const q = klaar.find((k) => Math.abs(k.x - d._x) < (k.b + d._b) / 2 - 2 && y > k.y - k.h && y - hoog < k.y); if (!q) break; y = q.y - q.h; if (y < max) { y = d._y; break; } } klaar.push({ x: d._x, y, b: d._b, h: hoog }); d._doel = y - d._y; }
-    for (const d of l) { const v = d._dy || 0, n = v + (d._doel - v) * Math.min(1, dt * 11); if (Math.abs(n - v) > 0.15 || (d._dy && !d._doel)) { d._dy = Math.abs(n) < 0.3 ? 0 : n; d.style.marginTop = d._dy ? `${d._dy.toFixed(1)}px` : ''; } }
+    for (const d of l) { const v = d._dy || 0, n = v + (d._doel - v) * Math.min(1, dt * 11); if (Math.abs(n - v) > 0.15 || (d._dy && !d._doel)) { d._dy = Math.abs(n) < 0.3 ? 0 : n; this.zetLabel(d); } }
   }
 
   // het hele beeld even zwart, voor de overgang van een filmpje naar het spel
   async zwart(aan) { document.body.classList.toggle('zwart', aan); await this.klok.wacht(0.35); }
   // ---------------------------------------------------------------- overgang met het rode gordijn
-  async gordijn(wissel) { const g = $('gordijn'); g.classList.remove('direct'); g.classList.add('zicht'); void g.offsetWidth; g.classList.add('dicht'); geluid.fx('gordijn'); await this.klok.wacht(1.15); await wissel?.(); await this.klok.wacht(0.35); g.classList.remove('dicht'); geluid.fx('gordijn'); this.klok.wacht(0.8).then(() => { if (!g.classList.contains('dicht')) g.classList.remove('zicht'); }); await this.klok.wacht(0.45); }
+  async gordijn(wissel) { const g = $('gordijn'); g.classList.remove('direct'); g.classList.add('zicht'); void g.offsetWidth; g.classList.add('dicht'); geluid.fx('gordijn'); await this.klok.wacht(1.15); await wissel?.(); await this.klok.wacht(0.35); const M = this.motor; if (M) await this.klok.tot(() => M.handmatig || !M.tekenen || M.getekend > 2, 4); g.classList.remove('dicht'); geluid.fx('gordijn'); this.klok.wacht(0.8).then(() => { if (!g.classList.contains('dicht')) g.classList.remove('zicht'); }); await this.klok.wacht(0.45); }
   flits(sterk = 0.85) { $('flits').animate([{ opacity: sterk }, { opacity: 0.1, offset: 0.15 }, { opacity: sterk * 0.7, offset: 0.25 }, { opacity: 0 }], { duration: 650 }); }
   alles_weg() { this.kaarten(null); this.bannerWeg(); this.tijd(null); this.midden(null); $('vakken').innerHTML = ''; $('dialoog').hidden = true; }
 }

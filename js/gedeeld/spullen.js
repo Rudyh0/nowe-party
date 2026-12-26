@@ -152,6 +152,6 @@ export const VRIEND = {
 };
 
 export function maakSchlagerVlag() {   // Duitse vlag aan een stok, voor de schlager-emote
-  const g = vlag('duitsland', 0.75, 0.5, { stok: 1.15 }); g.traverse((n) => { n.castShadow = false; });
+  const g = vlag('duitsland', 0.75, 0.5, { stok: 1.15, eigen: true }); g.traverse((n) => { n.castShadow = false; });
   return g;
 }
