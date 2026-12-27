@@ -243,18 +243,33 @@ class Kamers:
             k = Kamer(code, sleutel, maximum)
             if zelfde:                       # nieuwe telefoons mogen niet hetzelfde nummer krijgen als een speler van toen
                 k.volgende = 1000 + secrets.randbelow(10 ** 6)
+                self.terugzetten(k, msg)
             k.host = v
             self.kamers[code] = k
         v.rol = "host"
         v.kamer = k
         v.stuur({"t": "kamer", "code": k.code, "sleutel": sleutel, "terug": terug})
-        if terug:
+        if k.spelers:
             for s in k.spelers.values():
                 if s.verbinding:
-                    v.stuur({"t": "speler", "id": s.id, "nieuw": False})
+                    v.stuur({"t": "speler", "id": s.id, "nieuw": False, "h": s.hash})
                     s.verbinding.stuur({"t": "host_terug"})
                 else:
                     v.stuur({"t": "speler_weg", "id": s.id})
+
+    def terugzetten(self, k, msg):
+        """Na een herstart van de server geeft het grote scherm door wie er meededen: [nummer, hash van de sleutel].
+        De telefoons komen dan met hun eigen sleutel gewoon weer op hun oude plek terecht."""
+        lijst = msg.get("spelers")
+        if not isinstance(lijst, list):
+            return
+        for x in lijst[:MAX_SPELERS]:
+            if (isinstance(x, list) and len(x) == 2 and all(isinstance(y, str) for y in x)
+                    and re.fullmatch(r"s[0-9]{1,9}", x[0]) and re.fullmatch(r"[0-9a-f]{64}", x[1])):
+                s = Speler(x[0], "")
+                s.hash = x[1]
+                k.spelers[s.id] = s
+        k.dicht = bool(msg.get("dicht")) and bool(k.spelers)
 
     def host_bericht(self, v, msg, tekst):
         k = v.kamer
@@ -323,7 +338,7 @@ class Kamers:
             oud.sluit()
         v.stuur({"t": "welkom", "id": s.id, "sleutel": sleutel, "code": k.code, "host": k.host is not None})
         if k.host:
-            k.host.stuur({"t": "speler", "id": s.id, "nieuw": nieuw})
+            k.host.stuur({"t": "speler", "id": s.id, "nieuw": nieuw, "h": s.hash})
 
     def speler_bericht(self, v, msg, tekst):
         k = v.kamer

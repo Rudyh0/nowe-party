@@ -28,14 +28,16 @@ export class Groep {
   open(max) {
     this.max = max;
     return new Promise((ok) => {
-      this.lijn = new Lijn({ open: () => { this.lijn.stuur({ t: 'maak', max: this.max, code: this.code || undefined, sleutel: this.sleutel || undefined }); this.luister.verbinding?.(true); }, dicht: () => this.luister.verbinding?.(false), bericht: (m) => { if (m.t === 'kamer') { const nieuw = this.code && this.code !== m.code; this.code = m.code; this.sleutel = m.sleutel; if (nieuw) this.luister.nieuweCode?.(); ok(m.code); } this.bericht(m); } });
+      this.lijn = new Lijn({ open: () => { this.lijn.stuur({ t: 'maak', max: this.max, code: this.code || undefined, sleutel: this.sleutel || undefined, ...this.kenners() }); this.luister.verbinding?.(true); }, dicht: () => this.luister.verbinding?.(false), bericht: (m) => { if (m.t === 'kamer') { const nieuw = this.code && this.code !== m.code; this.code = m.code; this.sleutel = m.sleutel; if (nieuw) this.luister.nieuweCode?.(); ok(m.code); } this.bericht(m); } });
     });
   }
   sluit() { for (const s of this.lijst) { s.net.snel?.stop(); clearTimeout(s.net.tm); } this.lijn?.stop(); this.lijn = null; this.code = this.sleutel = null; }
-  slot(dicht) { this.lijn?.stuur({ t: 'slot', dicht }); }
+  slot(dicht) { this.dicht = dicht; this.lijn?.stuur({ t: 'slot', dicht }); }
+  // Is de server opnieuw opgestart, dan kent hij niemand meer. Wij wel: we geven door wie er meedoen (alleen een hash van hun sleutel) en of het spel al bezig is.
+  kenners() { return this.code ? { spelers: this.lijst.filter((s) => !s.bot && s.sid && s.h).map((s) => [s.sid, s.h]), dicht: !!this.dicht } : {}; }
   bericht(m) {
     if (m.t === 'speler') {
-      let s = this.lijst.find((x) => x.sid === m.id); if (!s) { s = new Speler(this, m.id, false); this.lijst.push(s); this.nummer(); this.luister.erbij?.(s); }
+      let s = this.lijst.find((x) => x.sid === m.id); if (!s) { s = new Speler(this, m.id, false); this.lijst.push(s); this.nummer(); this.luister.erbij?.(s); } if (m.h) s.h = m.h;
       const was = s.verbonden && s.net.serverWeg && s.direct; s.net.serverWeg = false; if (was) return;   // alleen de server was even weg, de rechtstreekse lijn niet
       s.verbonden = true; s.wegSinds = 0; this.ververs(s); this.luister.terug?.(s);
     } else if (m.t === 'speler_weg') { const s = this.lijst.find((x) => x.sid === m.id); if (s) { s.net.serverWeg = true; if (!s.direct) this.kwijt(s); } }

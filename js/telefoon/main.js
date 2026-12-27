@@ -59,7 +59,7 @@ function melding(t) { const m = $('melding'); m.textContent = t; m.hidden = fals
 
 function verwerk(m) {
   switch (m.t) {
-    case 'welkom': zet('nowe-sleutel-' + m.code, m.sleutel); hostWeg = !m.host; lijn?.stuur({ t: 'in', a: 'hoi', p: sessie, kan: kanSnel(), snel: !!snel?.open }); { const oud = rij; rij = []; for (const [t, x] of oud) if (Date.now() - t < 8000) stuur(x); } if (m.host) { overlay(); if (!huidig) toon({ s: 'wacht', titel: 'Je bent erbij!', tekst: 'Even geduld, je scherm wordt klaargezet.' }); } else wachtHost(); break;
+    case 'welkom': erbij = true; zoekt = 0; zet('nowe-sleutel-' + m.code, m.sleutel); hostWeg = !m.host; lijn?.stuur({ t: 'in', a: 'hoi', p: sessie, kan: kanSnel(), snel: !!snel?.open }); { const oud = rij; rij = []; for (const [t, x] of oud) if (Date.now() - t < 8000) stuur(x); } if (m.host) { overlay(); if (!huidig) toon({ s: 'wacht', titel: 'Je bent erbij!', tekst: 'Even geduld, je scherm wordt klaargezet.' }); } else wachtHost(); break;
     case 'host_weg': hostWeg = true; if (!snel?.open) wachtHost(); break;
     case 'host_terug': hostWeg = false; overlay(); break;
     case 'scherm': hostWeg = false; overlay(); toon(m); break;
@@ -73,7 +73,9 @@ function verwerk(m) {
     case 'gekickt': if (dag) einde('Bedankt voor het spelen!', 'Tot de volgende game. Weer meedoen? Scan dan de QR-code op het grote scherm.'); else einde('Je bent uit het spel gezet', 'De host heeft je plek vrijgemaakt. Scan de QR-code om opnieuw mee te doen.'); break;
     case 'kamer_weg': einde('Het spel is afgelopen', 'Het grote scherm is gestopt.'); break;
     case 'overgenomen': vergeet = true; einde('Geopend op een ander scherm', 'Je speelt verder in het andere venster.'); break;
-    case 'fout': if (m.code === 'geen_kamer') { vraagCode(m.melding); } else { lijn?.stop(); overlay('tv', 'Dat lukt nu niet', m.melding, ['Opnieuw proberen', () => location.reload()]); } break;
+    case 'fout': if (m.code === 'geen_kamer' && erbij && Date.now() - (zoekt ||= Date.now()) < 180000) {   // de server is net opnieuw opgestart en het grote scherm heeft zich nog niet gemeld: blijven proberen
+      if (!snel?.open) kwijt(); const l = lijn; setTimeout(() => { if (lijn === l) meld(); }, 900); break;
+    } if (m.code === 'geen_kamer') { vraagCode(m.melding); } else { lijn?.stop(); overlay('tv', 'Dat lukt nu niet', m.melding, ['Opnieuw proberen', () => location.reload()]); } break;
   }
 }
 // Plaspauze: kiezen wat je gaat doen, of zien wie er even weg is.
@@ -91,9 +93,11 @@ const kwijt = () => { if (!hostWeg) overlay('wifi', 'Verbinding kwijt', 'Ik prob
 let dag = false;   // zelf gestopt, of de hele groep stopt
 function einde(kop, tekst) { lijn?.stop(); lijn = null; snel?.stop(); snel = null; overlay('kroon', kop, tekst, ['Opnieuw meedoen', () => { if (!vergeet) try { S?.removeItem('nowe-sleutel-' + code); } catch { /* mag */ } location.reload(); }]); }
 
+const meld = () => lijn?.stuur({ t: 'meedoen', code, sleutel: lees('nowe-sleutel-' + code) || undefined });
+let erbij = false, zoekt = 0;   // erbij: deze telefoon deed al mee aan dit spel
 function verbind() {
   overlay('wifi', 'Verbinden', 'Een momentje.');
-  lijn = new Lijn({ open: () => lijn.stuur({ t: 'meedoen', code, sleutel: lees('nowe-sleutel-' + code) || undefined }), bericht, dicht: () => { if (!snel?.open) kwijt(); } });
+  lijn = new Lijn({ open: meld, bericht, dicht: () => { if (!snel?.open) kwijt(); } });
 }
 function vraagCode(fout) {
   lijn?.stop(); lijn = null; overlay(); huidig = null; laatsteJson = '';

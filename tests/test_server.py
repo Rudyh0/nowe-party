@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Test van de doorgeefserver: kamers, meedoen, terugkomen, vol, op slot en misbruik. Alleen Python zelf nodig."""
 import base64
+import hashlib
 import json
 import os
 import socket
@@ -134,7 +135,7 @@ def main():
         t = WS(poort)
         t.stuur({"t": "meedoen", "code": kamer["code"], "sleutel": sp[0].welkom["sleutel"]})
         klopt("terugkomen in een lopend spel", t.lees()["id"] == sp[0].welkom["id"])
-        klopt("host hoort dat hij terug is", host.tot("speler") == {"t": "speler", "id": sp[0].welkom["id"], "nieuw": False})
+        klopt("host hoort dat hij terug is", host.tot("speler") == {"t": "speler", "id": sp[0].welkom["id"], "nieuw": False, "h": hashlib.sha256(sp[0].welkom["sleutel"].encode()).hexdigest()})
         w = WS(poort)
         w.stuur({"t": "meedoen", "code": kamer["code"]})
         klopt("nieuwe speler mag niet meer instappen", w.lees()["code"] == "begonnen")
@@ -176,6 +177,21 @@ def main():
         h5 = WS(poort)
         h5.stuur({"t": "maak", "code": "WXYZ", "sleutel": "x" * 24})
         klopt("een ander kan die code niet overnemen", h5.lees()["code"] != "WXYZ")
+        # server opnieuw opgestart midden in een spel: het grote scherm geeft door wie er meededen, en de telefoons krijgen hun oude plek terug
+        eigen = "telefoonsleutel-van-Rudy"
+        t5 = WS(poort)
+        t5.stuur({"t": "meedoen", "code": "PRST", "sleutel": eigen})
+        klopt("telefoon die eerder terug is dan het grote scherm hoort dat", t5.lees()["code"] == "geen_kamer")
+        h6 = WS(poort)
+        h6.stuur({"t": "maak", "code": "PRST", "sleutel": "p" * 24, "max": 4, "dicht": True, "spelers": [["s3", hashlib.sha256(eigen.encode()).hexdigest()], ["s4", "rommel"], "x", ["../s", "0" * 64], 7]})
+        h6.lees()
+        weg = h6.lees()
+        klopt("groot scherm hoort wie er nog niet terug is", (weg["t"], weg["id"]) == ("speler_weg", "s3") and h6.lees(0.3) == "niets")
+        t5.stuur({"t": "meedoen", "code": "PRST", "sleutel": eigen})
+        klopt("telefoon probeert het nog eens en krijgt zijn oude nummer", t5.lees().get("id") == "s3" and h6.lees()["id"] == "s3")
+        t6 = WS(poort)
+        t6.stuur({"t": "meedoen", "code": "PRST", "sleutel": "iemand anders"})
+        klopt("het spel zit nog steeds op slot voor anderen", t6.lees()["code"] == "begonnen")
         # pauzemuziek: alleen met de sleutel, met stukjes (Range) en zonder uitstapjes buiten de map
         klopt("zonder muziekmap is de lijst gewoon leeg", json.load(api("/api/muziek")) == {"gekoppeld": False, "nummers": []})
         with tempfile.TemporaryDirectory() as d:
