@@ -26,7 +26,7 @@ def stuit(f,d,g=0): n=int(d*SR); t=np.arange(n)/SR; a=(np.sin(2*np.pi*np.cumsum(
 for i in range(4): bewaar('stuiter',i,stapel(stuit(92+i*5,.22),S('impactPunch_medium_001',-9,t=-2+i,duur=.12),S('PLASImpt_PlasticBottleDrop_OS_01',-15,t=-5,duur=.08)),-15)
 for i in range(3): bewaar('ringtik',i,stapel(S(f'METLImpt_MetalHitSurface_OS_0{i+1}',0,t=1+i,duur=.5),stuit(130,.12,-8),bel(520+i*30,.5,0,-13)),-16)
 for i in range(3): bewaar('bordtik',i,stapel(S('impactPlank_medium_002',0,t=-3+i,duur=.3),stuit(120,.16,-4),S('PLASImpt_PlasticObjDrop_OS_01',-12,t=-4,duur=.15)),-14)
-for i in range(3): bewaar('netbal',i,stapel(S(f'Classic_Swish_{i+1}',0,t=2+i,duur=.35,hi=900),S('Scratchy_Fabric_1',-7,t=5,duur=.22)),-16)
+# het net zelf staat in net.py
 # in het pakket zetten
 b=open(BIN,'rb').read(); m=struct.unpack('<I',b[:4])[0]; k=json.loads(b[4:4+m]); d=b[4+m:]; st={}; uit=b''; aantal=dict(k['aantal']); aantal.update({a:len(v) for a,v in nieuw.items()})
 for s,(o,l) in k['stuk'].items():

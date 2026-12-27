@@ -56,7 +56,7 @@ Langs Start komen levert 10 munten op. Heb je dat rondje afgesneden over de hang
 **Speelhal Ome Loeks:** vijf spellen in een speelhal in Groningen, elk voor 2 tot 12 spelers.
 
 - *Airhockey:* schuif met je vinger je duwer over jouw stuk van de tafel. Tot zes spelers aan één tafel, daarboven aan twee. Bij een oneven aantal doet Ome Loeks mee. Eerste team met 7 goals wint, en aan het eind komt er een tweede puck bij.
-- *NoWe Flipperkast:* iedereen een eigen kast met Eppo, Douwe en de Martinitoren. Links en rechts op je telefoon zijn je flippers, en je mag een duw tegen de kast geven.
+- *NoWe Flipperkast:* iedereen een eigen kast met Eppo, Douwe en de Martinitoren. Links en rechts op je telefoon zijn je flippers, en je mag een duw tegen de kast geven. Een tik telt vanaf het moment dat je duim neerkomt: de vertraging van wifi, beeld en tv rekent het spel terug.
 - *Pushen met die dingen!:* een muntenschuiver. Mik met de joystick, gooi je munten op het goede moment en duw de rest over de rand. De cadeautjes tellen extra.
 - *Mep Douwe!:* tik op je telefoon het gat aan waar Douwe uit komt. Eppo sla je over, die kost je punten.
 - *Raak of Mis:* een minuut basketballen. Veeg recht op de ring af, niet te hard en niet te zacht. Drie raak op rij en je ring staat in brand. Later gaat de ring schuiven: mik dan gewoon op de ring zoals je hem ziet.

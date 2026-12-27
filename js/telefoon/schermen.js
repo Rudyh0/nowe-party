@@ -102,18 +102,23 @@ function hockey(root, d, stuur) {
 }
 // Flipperknoppen: de linkerhelft is links, de rechterhelft rechts, ook ertussen en langs de rand. Iedere vinger telt: tik je met een tweede vinger
 // terwijl de eerste nog drukt, dan slaat de flipper gewoon opnieuw.
+// tel: hoe vaak elke kant van stand wisselde (oneven = ingedrukt), op: wanneer hij voor het laatst omlaag ging. Zie flip() in main.js.
+const tel = [0, 0], op = [0, 0];
 function flips(zone, kn, stuur) {
-  const aan = new Map(), n = [0, 0], zend = (i, neer) => stuur({ a: 'knop', k: i ? 'R' : 'L', neer }), beeld = (i) => kn[i].classList.toggle('in', n[i] > 0);
+  let tik = null, laatst = 0; const nog = [], pak = (nieuw) => { laatst = performance.now(); stuur({ a: 'flip', L: tel[0], R: tel[1], tL: op[0], tR: op[1], nieuw }); };
+  const hart = () => { if (performance.now() - laatst > 24) pak(false); }; pak(true); tik = setInterval(hart, 30);
+  const aan = new Map(), n = [0, 0], zend = (i, neer, t) => { if ((tel[i] & 1) === (neer ? 1 : 0)) return; tel[i]++; if (neer) op[i] = Math.round((t || performance.now()) * 10) / 10; pak(true); while (nog.length) clearTimeout(nog.pop()); for (const ms of [5, 13]) nog.push(setTimeout(() => pak(false), ms)); }, beeld = (i) => kn[i].classList.toggle('in', n[i] > 0);
   const los = (id) => { const i = aan.get(id); if (i === undefined) return; aan.delete(id); if (!--n[i]) zend(i, 0); beeld(i); };
-  zone.addEventListener('pointerdown', (e) => { e.preventDefault(); los(e.pointerId); const r = zone.getBoundingClientRect(), i = e.clientX > r.left + r.width / 2 ? 1 : 0; try { zone.setPointerCapture(e.pointerId); } catch { /* mag */ } aan.set(e.pointerId, i); if (n[i]++) zend(i, 0); zend(i, 1); beeld(i); tril(14); });
+  zone.addEventListener('pointerdown', (e) => { e.preventDefault(); los(e.pointerId); const r = zone.getBoundingClientRect(), i = e.clientX > r.left + r.width / 2 ? 1 : 0; try { zone.setPointerCapture(e.pointerId); } catch { /* mag */ } aan.set(e.pointerId, i); if (n[i]++) zend(i, 0); zend(i, 1, e.timeStamp); beeld(i); tril(14); });
   for (const w of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(w, (e) => los(e.pointerId));
   zone.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false }); for (const w of ['touchend', 'touchcancel']) zone.addEventListener(w, (e) => { if (!e.touches.length) for (const id of [...aan.keys()]) los(id); });
   kn.forEach((k, i) => k.addEventListener('click', (e) => { if (e.detail === 0) { zend(i, 1); setTimeout(() => zend(i, 0), 60); } }));
+  return () => { clearInterval(tik); while (nog.length) clearTimeout(nog.pop()); if ((tel[0] | tel[1]) & 1) { tel[0] += tel[0] & 1; tel[1] += tel[1] & 1; pak(true); } };
 }
 // De flipperkast: twee grote knoppen en een duwtje tegen de kast
-function flipper(root, d, stuur) {
-  const b = el('<div class="pad flippad"><div class="boven"><h2></h2><div class="stand"></div><p></p></div><button class="knop duwtje">Duw tegen de kast</button><div class="flips"><button class="flip links" aria-label="Linkerflipper"><i></i><span>Links</span></button><button class="flip rechts" aria-label="Rechterflipper"><i></i><span>Rechts</span></button></div></div>'); root.append(b); flips(b.querySelector('.flips'), [...b.querySelectorAll('.flip')], stuur); knop(b.querySelector('.duwtje'), () => stuur({ a: 'knop', k: 'D', neer: 1 }));
-  const bij = (q) => { if (q.titel !== undefined) b.querySelector('h2').textContent = q.titel; if (q.stand !== undefined) b.querySelector('.stand').textContent = q.stand; if (q.sub !== undefined) b.querySelector('.boven p').textContent = q.sub; }; bij(d); return { bij };
+function flipper(root, d, stuur, verbinding) {
+  const b = el('<div class="pad flippad"><div class="boven"><h2></h2><div class="stand"></div><p></p><small class="lijntje"></small></div><button class="knop duwtje">Duw tegen de kast</button><div class="flips"><button class="flip links" aria-label="Linkerflipper"><i></i><span>Links</span></button><button class="flip rechts" aria-label="Rechterflipper"><i></i><span>Rechts</span></button></div></div>'); root.append(b); const stop = flips(b.querySelector('.flips'), [...b.querySelectorAll('.flip')], stuur), lijntje = b.querySelector('.lijntje'), zie = () => { const v = verbinding?.(); if (v) lijntje.textContent = v.ms ? `${v.direct ? 'Rechtstreeks' : 'Via de server'}, ${Math.max(1, Math.round(v.ms))} ms` : ''; }, tm = setInterval(zie, 1000); zie(); knop(b.querySelector('.duwtje'), () => stuur({ a: 'knop', k: 'D', neer: 1 }));
+  const bij = (q) => { if (q.titel !== undefined) b.querySelector('h2').textContent = q.titel; if (q.stand !== undefined) b.querySelector('.stand').textContent = q.stand; if (q.sub !== undefined) b.querySelector('.boven p').textContent = q.sub; }; bij(d); return { bij, weg() { clearInterval(tm); stop(); } };
 }
 // Mep Douwe: zes gaten, net als op de kast. Waar hij zit, zie je alleen op het grote scherm.
 function mep(root, d, stuur) {

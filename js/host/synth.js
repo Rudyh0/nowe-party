@@ -273,7 +273,7 @@ export const EFFECT = {
   sling: (g, t) => { g.toon({ t, f: 420, f2: 170, d: 0.06, v: 0.3, golf: 'triangle' }); g.sis({ t, d: 0.03, v: 0.24, filter: 2800 }); },
   molen: (g, t) => { for (let i = 0; i < 9; i++) g.sis({ t: t + 0.03 * i + i * i * 0.004, d: 0.018, v: 0.16 * (1 - i * 0.08), filter: 2600 }); },
   muntin: (g, t) => { for (let i = 0; i < 4; i++) g.toon({ t: t + 0.05 + i * 0.075 + Math.random() * 0.02, f: 2300 + Math.random() * 900, d: 0.05, v: 0.07 * (1 - i * 0.18), golf: 'triangle' }); g.toon({ t: t + 0.38, f: 3100, f2: 2700, d: 0.09, v: 0.07, golf: 'triangle' }); },
-  netbal: (g, t) => g.sis({ t, d: 0.2, v: 0.2, filter: 2600, filter2: 1200 }),
+  netbal: (g, t) => { g.sis({ t, d: 0.13, v: 0.08, filter: 3200, a: 0.05 }); g.sis({ t: t + 0.11, d: 0.1, v: 0.2, filter: 4200, filter2: 2600 }); },
   ringtik: (g, t) => { g.toon({ t, f: 520, f2: 470, d: 0.2, v: 0.16, golf: 'triangle' }); g.toon({ t, f: 1370, d: 0.1, v: 0.07, golf: 'triangle' }); g.sis({ t, d: 0.03, v: 0.16, filter: 1700 }); },
   bordtik: (g, t) => { g.toon({ t, f: 210, f2: 120, d: 0.1, v: 0.34, golf: 'triangle' }); g.sis({ t, d: 0.05, v: 0.2, filter: 900 }); },
   stuiter: (g, t) => { g.toon({ t, f: 150, f2: 78, d: 0.09, v: 0.4 }); g.sis({ t, d: 0.025, v: 0.1, filter: 800 }); },

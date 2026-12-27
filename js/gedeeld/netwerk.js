@@ -5,7 +5,8 @@
 // Standen (joystick, mikken) gaan over de snelle weg zonder herhaling: een oude stand opnieuw sturen heeft geen zin, de nieuwste telt.
 
 export class Lijn {
-  constructor(o) { this.o = o; this.ws = null; this.poging = 0; this.gestopt = false; this.laatst = 0; this.rtt = 0; this.verbind(); this.timer = setInterval(() => this.bewaak(), 2500); this.net = () => this.meteen(); addEventListener('online', this.net); }
+  constructor(o) { this.o = o; this.ws = null; this.poging = 0; this.gestopt = false; this.laatst = 0; this.rtt = 0; this.snelst = undefined;   // snelst: de reistijd op een goed moment, zonder de keren dat een van beide kanten even druk was
+    this.verbind(); this.timer = setInterval(() => this.bewaak(), 2500); this.net = () => this.meteen(); addEventListener('online', this.net); }
   get open() { return this.ws && this.ws.readyState === 1; }
 
   verbind() {
@@ -15,7 +16,7 @@ export class Lijn {
     let ws; try { ws = new WebSocket(url); } catch { this.straks(); return; }
     this.ws = ws; this.laatst = Date.now();
     ws.onopen = () => { if (this.ws !== ws) return; this.poging = 0; this.laatst = Date.now(); this.o.open?.(); this.tik(); };
-    ws.onmessage = (e) => { if (this.ws !== ws) return; this.laatst = Date.now(); let m; try { m = JSON.parse(e.data); } catch { return; } if (!m) return; if (m.t === 'pong') { if (m.tijd) { const r = performance.now() - m.tijd; this.rtt = this.rtt ? this.rtt * 0.8 + r * 0.2 : r; } return; } this.o.bericht?.(m); };
+    ws.onmessage = (e) => { if (this.ws !== ws) return; this.laatst = Date.now(); let m; try { m = JSON.parse(e.data); } catch { return; } if (!m) return; if (m.t === 'pong') { if (m.tijd) { const r = performance.now() - m.tijd; this.rtt = this.rtt ? this.rtt * 0.8 + r * 0.2 : r; this.snelst = Math.min(r, (this.snelst ?? r) + 4); } return; } this.o.bericht?.(m); };
     ws.onclose = () => { if (this.ws !== ws) return; this.ws = null; this.o.dicht?.(); this.straks(); };
     ws.onerror = () => {};
   }
@@ -51,12 +52,12 @@ export const kanSnel = () => typeof RTCPeerConnection === 'function';
 // o: { begin (het scherm begint), sein(obj) voor de afspraken via de server, los(arr), vast(tekst), staat(open) }
 export class SnelLijn {
   constructor(o) {
-    this.o = o; this.open = false; this.rtt = 0; this.laatst = 0; this.weg_ = false; this.ijs = []; this.klaar = false;
+    this.o = o; this.open = false; this.rtt = 0; this.snelst = undefined; this.laatst = 0; this.weg_ = false; this.ijs = []; this.klaar = false;
     const eigen = location.protocol === 'https:' && !/^[\d.:[\]]+$/.test(location.hostname), pc = this.pc = new RTCPeerConnection({ iceServers: eigen ? [{ urls: `stun:${location.hostname}:3478` }] : [] });
     this.k1 = pc.createDataChannel('los', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 }); this.k2 = pc.createDataChannel('vast', { negotiated: true, id: 2, ordered: true });
     pc.onicecandidate = (e) => { if (e.candidate?.candidate && !this.weg_) o.sein({ ijs: e.candidate.candidate, mid: e.candidate.sdpMid }); };
     pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') this.stop(); };
-    this.k1.onopen = () => this.tik(); this.k1.onmessage = (e) => { this.leeft(); let m; try { m = JSON.parse(e.data); } catch { return; } if (m[0] === 0) this.los([9, m[1]], true); else if (m[0] === 9) { const r = performance.now() - m[1]; this.rtt = this.rtt ? this.rtt * 0.8 + r * 0.2 : r; } else o.los?.(m); };
+    this.k1.onopen = () => this.tik(); this.k1.onmessage = (e) => { this.leeft(); let m; try { m = JSON.parse(e.data); } catch { return; } if (m[0] === 8) return; if (m[0] === 0) this.los([9, m[1]], true); else if (m[0] === 9) { const r = performance.now() - m[1]; this.rtt = this.rtt ? this.rtt * 0.8 + r * 0.2 : r; this.snelst = Math.min(r, (this.snelst ?? r) + 1.5); } else o.los?.(m); };
     this.k2.onmessage = (e) => { this.leeft(); o.vast?.(e.data); }; this.k2.onclose = () => this.stop();
     this.tm = setInterval(() => this.tik(), 700); if (o.begin) this.doe(async () => { await pc.setLocalDescription(); o.sein({ sdp: pc.localDescription.sdp, soort: 'offer' }); });
   }

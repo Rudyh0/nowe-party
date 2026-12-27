@@ -51,7 +51,7 @@ export class Spel {
   }
   strip() { if (this.bord) ui.strip(this.groep, this.beurtVan, this.bord.kroon?.van); }
   eruit(s) { this.spelers = this.spelers.filter((x) => x !== s); const p = this.bord?.poppen?.get(s); if (p) { p.weg(); this.bord.poppen.delete(s); } }
-  knop(s, k) { this.actief?.knop?.(s, k); } los(s, k) { this.actief?.los?.(s, k); } richt(s, x, y, d) { this.actief?.richt?.(s, x, y, d); }
+  knop(s, k, op) { this.actief?.knop?.(s, k, op); } los(s, k) { this.actief?.los?.(s, k); } richt(s, x, y, d) { this.actief?.richt?.(s, x, y, d); }
 
   // ------------------------------------------------------------ munten
   geef(s, n, o = {}) {

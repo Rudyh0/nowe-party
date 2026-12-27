@@ -40,7 +40,7 @@ export class Groep {
       s.verbonden = true; s.wegSinds = 0; this.ververs(s); this.luister.terug?.(s);
     } else if (m.t === 'speler_weg') { const s = this.lijst.find((x) => x.sid === m.id); if (s) { s.net.serverWeg = true; if (!s.direct) this.kwijt(s); } }
     else if (m.t === 'speler_eruit') { const s = this.lijst.find((x) => x.sid === m.id); if (s) this.eruit(s, false); }
-    else if (m.t === 'van') { const s = this.lijst.find((x) => x.sid === m.id); if (s) { const d = m.d; const k = d && Number.isInteger(d.q) && { joy: 1, mik: 2, richt: 3 }[d.a]; if (k) this.stand(s, k === 3 ? [3, d.q, d.X, d.Y, d.t] : [k, d.q, d.x, d.y, Number.isFinite(d.t) ? d.t : undefined]); else this.binnen(s, d); } }
+    else if (m.t === 'van') { const s = this.lijst.find((x) => x.sid === m.id); if (s) { const d = m.d; const k = d && Number.isInteger(d.q) && { joy: 1, mik: 2, richt: 3, flip: 4 }[d.a]; if (k) this.stand(s, k === 4 ? [4, d.q, d.L, d.R, d.tL, d.tR, d.nu, d.r] : k === 3 ? [3, d.q, d.X, d.Y, d.t] : [k, d.q, d.x, d.y, Number.isFinite(d.t) ? d.t : undefined]); else this.binnen(s, d); } }
     else if (m.t === 'overgenomen' || m.t === 'fout') this.luister.fout?.(m);
   }
   kwijt(s) { if (!s.verbonden) return; s.verbonden = false; s.wegSinds = this.klok.t; s.stilte(); this.luister.weg?.(s); }
@@ -49,7 +49,7 @@ export class Groep {
 
   // ------------------------------------------------------------ rechtstreekse lijn (zie netwerk.js)
   hoi(s, d) {   // de telefoon meldt zich, na elke (her)verbinding met de server
-    const N = s.net; if (N.p !== d.p) { N.p = d.p; N.in?.stop(); N.in = null; N.q = {}; N.snel?.stop(); N.snel = null; N.pogingen = 0; } else if (!d.snel && N.snel) { N.snel.stop(); N.snel = null; }
+    const N = s.net; if (N.p !== d.p) { N.p = d.p; N.in?.stop(); N.in = null; N.q = {}; N.flip = null; N.snel?.stop(); N.snel = null; N.pogingen = 0; } else if (!d.snel && N.snel) { N.snel.stop(); N.snel = null; }
     if (d.kan && !N.snel) this.snel(s);
   }
   snel(s) {
@@ -58,8 +58,15 @@ export class Groep {
       staat: (aan) => { if (!mij()) return; if (aan) N.pogingen = 0; else if (N.serverWeg) this.kwijt(s); }, klaar: () => { if (!mij()) return; N.snel = null; N.pogingen = (N.pogingen || 0) + 1; if (N.pogingen < 4) N.tm = setTimeout(() => { if (s.verbonden && !N.snel) this.snel(s); }, [0, 4000, 15000, 45000][N.pogingen]); } });
   }
   binnen(s, d) { if (!d || typeof d !== 'object') return; if (d.a === 'rtc') { if (d.g === s.net.g) s.net.snel?.sein(d); return; } if (d.a === 'hoi') { this.hoi(s, d); return; } if (!Number.isInteger(d._n)) { this.invoer(s, d); return; } if (d._p !== s.net.p) return; (s.net.in ??= new Volgorde((m) => this.invoer(s, m))).neem(d._n, d); }
+  // Flippers (4). Elk pakketje heeft de hele stand: hoe vaak elke kant van stand wisselde en wanneer hij voor het laatst omlaag ging, volgens de klok van de telefoon.
+  // Uit de pakketjes die er het vlotst doorheen kwamen leiden we af hoe die klok met de onze samenvalt. Zo weten we op de milliseconde wanneer de duim neerkwam.
+  flip(s, [L, R, tL, tR, nu, r], hier = performance.now()) {
+    if (![L, R, tL, tR, nu].every(Number.isFinite)) return; const weg = s.direct ? Math.min(20, (s.net.snel?.snelst ?? 4) / 2) : Math.min(60, ((this.lijn?.snelst ?? 20) + (Number.isFinite(r) ? r : 20)) / 2);
+    const f = (s.net.flip ??= { n: [L - (L & 1), R - (R & 1)], af: Infinity, weg: 0 }), x = hier - nu; f.af += 0.02; if (x <= f.af || Math.abs(x - f.af) > 5000) { f.af = x; f.weg = weg; }
+    [[L, tL], [R, tR]].forEach(([n, t], i) => { const k = i ? 'R' : 'L'; let d = n - f.n[i]; if (d <= 0) return; if (d > 4) { f.n[i] += d - (d & 1 ? 1 : 2); d = n - f.n[i]; } const op = Math.min(hier, t + f.af - f.weg); while (d-- > 0) { const neer = ++f.n[i] & 1; s.knop[k] = !!neer; if (neer) { s.druk[k] = true; this.luister.knop?.(s, k, op); } else this.luister.los?.(s, k); } });
+  }
   // Joystick (1), mikken (2) of richten (3): alleen de nieuwste stand telt.
-  stand(s, [soort, q, a, b, t]) { if (!nieuwer(q, s.net.q[soort])) return; s.net.q[soort] = q; this.invoer(s, soort === 3 ? { a: 'richt', X: a, Y: b, t } : { a: soort === 2 ? 'mik' : 'joy', x: a, y: b, t }); }
+  stand(s, [soort, q, a, b, t, ...meer]) { if (!nieuwer(q, s.net.q[soort])) return; s.net.q[soort] = q; if (soort === 4) { this.flip(s, [a, b, t, ...meer]); return; } this.invoer(s, soort === 3 ? { a: 'richt', X: a, Y: b, t } : { a: soort === 2 ? 'mik' : 'joy', x: a, y: b, t }); }
 
   invoer(s, d) {
     if (!d || typeof d !== 'object') return; const n = (v) => (Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0);

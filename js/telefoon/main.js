@@ -12,10 +12,10 @@ let code = (new URLSearchParams(location.search).get('c') || '').toUpperCase().r
 let lijn = null, huidig = null, laatsteJson = '', meldTimer = null, hostWeg = false, vergeet = false;
 
 // ------------------------------------------------------------ sturen (zie netwerk.js). De nummering heet _n, _p en _r: berichten gebruiken n, p en r zelf ook.
-const STAND = { joy: 1, mik: 2, richt: 3 }, BEWAAR = new Set(['pop', 'ready', 'kleed', 'verder', 'over', 'opnieuw', 'raad', 'kaart']), sessie = Math.floor(Math.random() * 1e9) + 1;
+const STAND = { joy: 1, mik: 2, richt: 3, flip: 4 }, BEWAAR = new Set(['pop', 'ready', 'kleed', 'verder', 'over', 'opnieuw', 'raad', 'kaart']), sessie = Math.floor(Math.random() * 1e9) + 1;
 let snel = null, snelG = 0, nr = 0, q = Math.floor(Date.now() / 10) | 0, getoond = 0, rij = [], vorig = {}, nog = {};
 function stuur(m) {
-  const s = STAND[m.a]; if (s && !m.v) { stand(m, s); return; }
+  if (m.a === 'flip') { flip(m); return; } const s = STAND[m.a]; if (s && !m.v) { stand(m, s); return; }
   if (!lijn?.open && !snel?.open) { if (BEWAAR.has(m.a) || m.v !== undefined) rij.push([Date.now(), m]); return; }   // even geen verbinding: een antwoord gaat niet verloren
   const tekst = JSON.stringify({ t: 'in', ...m, _n: ++nr, _p: sessie, ms: m.v === undefined ? undefined : Math.round(performance.now() - getoond) }); snel?.vast(tekst); if (lijn?.open) lijn.ws.send(tekst);
 }
@@ -25,11 +25,17 @@ function stand(m, s) {
   if (snel?.los(r)) { let keer = 0; const nogEens = () => { snel?.los(r); if (++keer < 2) nog[s] = setTimeout(nogEens, 70); }; nog[s] = setTimeout(nogEens, 30); if (!rand) return; }   // is er na 30 ms niets nieuws, dan nog eens: een kwijtgeraakt pakketje valt zo niet op
   lijn?.stuur({ t: 'in', ...m, q });
 }
+// De flippers: hier telt elke milliseconde. Elk pakketje bevat de hele stand (hoe vaak elke kant is ingedrukt en losgelaten, en wanneer precies), dus één dat zoekraakt maakt niets uit.
+// Tussen de tikken door gaat er een hartslag overheen. Zonder die hartslag dommelt de wifi van telefoon en laptop in, en dan komt juist de volgende tik te laat.
+function flip(m) { q = (q + 1) | 0; const nu = Math.round(performance.now() * 10) / 10, r = Math.round(lijn?.snelst || 0), d = snel?.los([4, q, m.L, m.R, m.tL, m.tR, nu, r]); if (!d || m.nieuw) lijn?.stuur({ t: 'in', a: 'flip', q, L: m.L, R: m.R, tL: m.tL, tR: m.tR, nu, r }); }
+const verbinding = () => (snel?.open ? { direct: true, ms: (snel.snelst ?? 0) / 2 } : { direct: false, ms: lijn?.snelst ?? 0 });
 function tempoZet() { tempo.ms = snel?.open ? 8 : 22; }
 function rtc(m) {   // het grote scherm stelt een rechtstreekse lijn voor
   if (!kanSnel()) return; if (m.g !== snelG || !snel) { if (m.soort !== 'offer') return; snel?.stop(); snelG = m.g; let S; S = snel = new SnelLijn({ sein: (d) => lijn?.stuur({ t: 'in', a: 'rtc', g: m.g, ...d }), vast: (t) => { let d; try { d = JSON.parse(t); } catch { return; } if (snel === S) bericht(d); }, staat: (aan) => { if (snel !== S) return; tempoZet(); if (aan) { if (hostWeg || !lijn?.open) overlay(); } else if (!lijn?.open) kwijt(); else if (hostWeg) wachtHost(); }, klaar: () => { if (snel === S) snel = null; tempoZet(); } }); }
   snel.sein(m);
 }
+// Spellen met losse tikken: een piepklein berichtje tussendoor houdt de wifi wakker, zodat ook de volgende tik meteen aankomt.
+setInterval(() => { if (snel?.open && WAKKER.has(laatsteS) && document.visibilityState === 'visible') snel.los([8]); }, 33);
 let reeks = 0, orde = null;
 // Berichten van het grote scherm komen over twee wegen: op volgorde zetten en dubbele weglaten.
 function bericht(m) {
@@ -37,11 +43,12 @@ function bericht(m) {
   const n = m._n; delete m._n; delete m._r; orde.neem(n, m);
 }
 
+const WAKKER = new Set(['pad', 'mep']); let laatsteS = '';
 function toon(d) {
   const j = JSON.stringify(d); if (j === laatsteJson && huidig) return; laatsteJson = j;
   if (d.s === 'wacht' && d.dans && huidig?.dans) { huidig.bij({ titel: '', tekst: '', ...d }); return; }   // blijf lekker dansen als alleen de tekst verandert
   try { huidig?.weg?.(); } catch (e) { console.error(e); }
-  $('scherm').innerHTML = ''; const f = SCHERMEN[d.s]; if (!f) return; getoond = performance.now(); huidig = f($('scherm'), d, stuur) || {};
+  $('scherm').innerHTML = ''; const f = SCHERMEN[d.s]; if (!f) return; getoond = performance.now(); laatsteS = d.s; huidig = f($('scherm'), d, stuur, verbinding) || {};
 }
 function overlay(ic, kop, tekst, knop) { const v = $('verbinding'); if (!ic) { v.hidden = true; return; } $('verbIc').innerHTML = icoon(ic); $('verbKop').textContent = kop; $('verbTekst').textContent = tekst; const k = $('verbKnop'); k.hidden = !knop; if (knop) { k.textContent = knop[0]; k.onclick = knop[1]; } v.hidden = false; }
 function status(d) {
