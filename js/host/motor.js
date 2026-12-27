@@ -6,6 +6,7 @@ import { contactSchaduw } from './contact.js';
 import { eigenOmgeving } from './omgeving.js';
 import { opwarmen } from './opwarmen.js';
 import { Bundel } from './bundel.js';
+import { Beeldkeuze } from './beeldkeuze.js';
 
 const GEEN_BUNDEL = /[?&]los/.test(location.search);   // ?los: elk stuk decor weer apart tekenen, om te vergelijken
 
@@ -130,17 +131,17 @@ class Stopwatch {
 export class Motor {
   constructor(canvas) {
     this.canvas = canvas; this.r = maakTekenaar(canvas, { antialias: false }); this.na = new Nabewerking(this.r); this.klok = new Klok(); this.toneel = null; this.snelheid = 1; this.tekenen = true; this.elk = [];
-    this.kwaliteit = 1; this.trede = 0; this.vaag = this.glim = true; this.zuinig = false; this.mis = []; this.goed = this.rondes = this.eerste = 0; this.metingen = []; this.laatst = 0; this.env = omgeving(this.r);
-    this.horloge = new Stopwatch(this.r.getContext()); this.maat(); this.na.keur(this.kaart); this.haalTrede(); addEventListener('resize', () => this.maat());
+    this.kwaliteit = 1; this.trede = 0; this.vaag = this.glim = true; this.zuinig = false; this.keuze = new Beeldkeuze(TREDEN.map((x) => x[6])); this.straks = null; this.laatst = 0; this.env = omgeving(this.r);
+    this.horloge = new Stopwatch(this.r.getContext()); this.maat(); this.na.keur(this.kaart); this.haalTrede(); addEventListener('resize', () => { if (innerWidth !== this.b || innerHeight !== this.h) this.keuze.anders(); this.maat(); });
     const lus = (t) => { requestAnimationFrame(lus); this.beeld(t); }; requestAnimationFrame(lus);
-    document.addEventListener('visibilitychange', () => { this.laatst = 0; this.metingen.length = 0; });
+    document.addEventListener('visibilitychange', () => { this.laatst = 0; this.keuze.leeg(); });
   }
   maat() {
     const w = Math.max(320, innerWidth), h = Math.max(180, innerHeight), max = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1920 * 1080 * 1.35 / (w * h)));
     this.b = w; this.h = h; this.pr = Math.max(0.45, max * this.kwaliteit); this.r.setPixelRatio(this.pr); this.r.setSize(w, h, false);
   }
   zet(toneel) {
-    this.toneel = toneel; if (!toneel) return; const s = toneel.scene, sterk = toneel.omgevingSterk ?? 0.45; this.gezien?.add(toneel);
+    const oud = this.toneel; this.toneel = toneel; if (!toneel) return; if (toneel !== oud && !this.vastKwaliteit) { this.straks = this.keuze.scene(toneel.constructor); this.zuinig = !!TREDEN[this.straks][4]; this.horloge.opnieuw(); } const s = toneel.scene, sterk = toneel.omgevingSterk ?? 0.45; this.gezien?.add(toneel);
     if (toneel.contactVloer !== null && !toneel._contact) { toneel._contact = true; contactSchaduw(this.r, s, toneel.contactVloer || [{ y: 0, vak: [-17, 17, -13, 13] }], toneel.contact); }
     if (!toneel._eigen) { toneel._eigen = true; eigenExemplaren(s); if (!GEEN_BUNDEL) try { toneel._bundel = new Bundel(s); } catch (e) { console.warn(e); } }
     if (!s.environment) { s.environment = this.env; s.environmentIntensity = sterk; if (this.eigenLicht !== false && !this.zuinig) try { eigenOmgeving(this.r, toneel, sterk); } catch (e) { console.warn(e); } }
@@ -154,9 +155,9 @@ export class Motor {
   warmOp() { if (this.warm === null || this.handmatig || (this.beurtW = (this.beurtW || 0) + 1) % 6 || document.readyState !== 'complete' || this.beurtW < 240 || !this.gereed() || !this.vertaald()) return; this.warm ??= opwarmen(this.r, this.env, () => (this.na.direct ? null : this.na.doel())); try { if (this.warm.next().done) this.warm = null; } catch (e) { console.warn(e); this.warm = null; } }
   beeld(t) {
     if (this.handmatig) return;
-    const echt = this.laatst ? Math.min(0.25, (t - this.laatst) / 1000) : 0.016; this.laatst = t; this.meet(echt); 
+    const echt = this.laatst ? Math.min(0.25, (t - this.laatst) / 1000) : 0.016; this.laatst = t; this.tempo = (this.tempo || echt) * 0.95 + echt * 0.05; this.meet(echt);
     // Gaat er in een scène iets mis, dan bevriest het beeld niet stil: na een seconde fouten achter elkaar krijgt het spel het te horen.
-    try { this.stap(echt * this.snelheid); this.horloge.begin(); this.teken(); this.horloge.eind(); this.fouten = 0; } catch (e) { if (!this.fouten) console.error(e); if (++this.fouten === 40) this.opFout?.(e); }
+    try { this.stap(echt * this.snelheid); if (this.toneel && this.tekenen && this.gereed()) { if (this.straks !== null) { const n = this.straks; this.straks = null; if (n !== this.trede) this.naarTrede(n); } this.horloge.begin(); } this.teken(); this.horloge.eind(); this.fouten = 0; } catch (e) { if (!this.fouten) console.error(e); if (++this.fouten === 40) this.opFout?.(e); }
   }
   stap(dt) {   // grote sprongen in stukjes, zodat botsingen en bewegingen blijven kloppen
     let n = Math.max(1, Math.ceil(dt / 0.034)); if (n > 60) n = 60; const d = dt / n;
@@ -185,27 +186,19 @@ export class Motor {
     lampUniform.schaal.value = h * this.pr / (2 * Math.tan(camera.fov * Math.PI / 360)); const a = w / h; this.voorvlak(camera); if (Math.abs(camera.aspect - a) > 0.001) { camera.aspect = a; camera.updateProjectionMatrix(); }
     const al = this.bijgewerkt === scene; if (al) scene.matrixWorldAutoUpdate = false; this.bijgewerkt = scene; r.render(scene, camera); if (al) scene.matrixWorldAutoUpdate = true;   // in één beeld verandert er tussen de vakken niets van plek
   }
-  // Haalt deze computer het niet, dan gaat het beeld stap voor stap omlaag: eerst dingen die je nauwelijks mist. Gaat het daarna ruim goed, dan weer omhoog.
+  // Haalt deze computer het niet, dan gaat het beeld omlaag: eerst dingen die je nauwelijks mist. Gaat het daarna ruim goed, dan weer omhoog. Elke scène onthoudt zijn eigen stand (zie beeldkeuze.js).
   meet(dt) {
-    if (document.hidden || this.vastKwaliteit) return; const m = this.metingen; m.push(dt); if (m.length < 90) return; const s = m.slice().sort((a, b) => a - b)[Math.floor(m.length * 0.6)]; m.length = 0;
-    const max = TREDEN.length - 1, n = this.trede, gpu = this.horloge.ms; this.rondes++;
-    if (s > (n < 3 ? 0.0215 : n < max - 1 ? 0.026 : 0.034)) {
-      this.goed = 0; if (gpu && gpu < 6 && n > 2) return;   // de videokaart heeft tijd over: een kaler beeld helpt dan niet
-      if (this.omhoog && this.rondes < 4) this.mis[n] = (this.mis[n] || 0) + 1; if (!n || !this.eerste) this.eerste = s; this.omhoog = false;
-      if ((n === 5 || n === max) && s > this.eerste * 0.9) { this.naarTrede(1); this.vastKwaliteit = true; }   // de helft minder werk en geen millimeter sneller: dan ligt het niet aan het beeld (bijvoorbeeld een scherm van 30 Hz)
-      else if (n < max) this.naarTrede(n + 1);
-    } else if (s < 0.0185) {
-      if (++this.goed === 6) this.onthoudTrede(); const straks = n && gpu ? gpu * TREDEN[n - 1][6] / TREDEN[n][6] : 0;   // hoe lang zou een beeld duren met een stapje erbij?
-      if (n > 0 && straks < 14 && this.goed >= (straks && straks < 10.5 ? 3 : 8) && (this.mis[n - 1] || 0) < 2) { this.goed = 0; this.omhoog = true; this.naarTrede(n - 1); }
-    } else this.goed = 0;
+    if (document.hidden || this.vastKwaliteit || !this.getekend || !this.tekenen || this.straks !== null) return; const K = this.keuze, n = K.meet(dt, this.horloge.ms);
+    if (n !== null) this.naarTrede(n); else if (K.goed === 6 && this.bewaard !== K.n) this.onthoudTrede();
   }
   // Wat deze computer aankan onthouden we, zodat het de volgende keer meteen goed staat.
   get kaart() { const gl = this.r.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; }
   get computer() { return `${this.kaart} ${this.canvas.width / this.kwaliteit | 0}x${this.canvas.height / this.kwaliteit | 0}`; }
-  onthoudTrede() { try { localStorage.setItem('nowe-beeld', JSON.stringify({ c: this.computer, n: this.trede })); } catch { /* geen opslag */ } }
+  get cijfers() { const ms = this.horloge.ms; return `${Math.round(1 / (this.tempo || 1))} beelden per seconde\nvideokaart ${ms ? `${ms.toFixed(1).replace('.', ',')} ms per beeld` : 'onbekend'}\nbeeldkwaliteit ${TREDEN.length - this.trede} van ${TREDEN.length}\n${this.canvas.width}x${this.canvas.height}\n${this.kaart.replace(/^ANGLE \(|\)$/g, '').slice(0, 60)}`; }
+  onthoudTrede() { this.bewaard = this.trede; try { localStorage.setItem('nowe-beeld', JSON.stringify({ c: this.computer, n: this.trede })); } catch { /* geen opslag */ } }
   haalTrede() { try { const o = JSON.parse(localStorage.getItem('nowe-beeld')); if (o && o.c === this.computer && o.n > 0 && o.n < TREDEN.length - 1) this.naarTrede(o.n); } catch { /* geen opslag */ } }
   naarTrede(n) {
-    const [schaal, vaag, glim, glad, zuinig, plat] = TREDEN[n]; this.horloge.opnieuw(); this.na.perPunt = glad; this.trede = n; this.rondes = 0; this.vaag = !!vaag; this.glim = !!glim; this.zuinig = !!zuinig; sfeer.reli_.value = zuinig ? 0 : 1;
+    const [schaal, vaag, glim, glad, zuinig, plat] = TREDEN[n]; this.horloge.opnieuw(); this.na.perPunt = glad; this.trede = n; if (this.keuze.n !== n) { this.keuze.n = n; this.keuze.leeg(); } this.vaag = !!vaag; this.glim = !!glim; this.zuinig = !!zuinig; sfeer.reli_.value = zuinig ? 0 : 1;
     if (schaal !== this.kwaliteit) { this.kwaliteit = schaal; this.maat(); if (schaal === 1) this.r.shadowMap.autoUpdate = true; }
     if (this.r.shadowMap.enabled === !!plat) { this.r.shadowMap.enabled = !plat; this.toneel?.scene.traverse((q) => { if (q.material) [].concat(q.material).forEach((x) => { x.needsUpdate = true; }); }); }
   }

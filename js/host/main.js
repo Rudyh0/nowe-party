@@ -43,7 +43,7 @@ class App {
   }
 
   knoppen() {
-    const fx = () => geluid.fx('klik'); geluid.start(); this.schermhint(); this.versie(); addEventListener('pointerdown', () => geluid.start()); addEventListener('keydown', (e) => { geluid.start(); if (e.target.tagName === 'INPUT') return; if (e.key === 'm') { geluid.stil = !geluid.stil; geluid.zetVolume(); } else if (e.key === 'f') this.vol(); else if (e.key === ' ' || e.key === 'Enter') { if (e.target.tagName !== 'BUTTON') this.dialoog.druk(); } });
+    const fx = () => geluid.fx('klik'); geluid.start(); this.schermhint(); this.versie(); addEventListener('pointerdown', () => geluid.start()); addEventListener('keydown', (e) => { geluid.start(); if (e.target.tagName === 'INPUT') return; if (e.key === 'm') { geluid.stil = !geluid.stil; geluid.zetVolume(); } else if (e.key === 'f') this.vol(); else if (e.key === 'p') this.meter(); else if (e.key === ' ' || e.key === 'Enter') { if (e.target.tagName !== 'BUTTON') this.dialoog.druk(); } });
     $('nieuw').onclick = () => { fx(); this.kiesRegels(); }; $('terug').onclick = () => { fx(); this.titel(); }; $('open').onclick = () => { fx(); this.openLobby(); };
     $('wifiknop').onclick = $('wifianders').onclick = () => { fx(); $('wifivelden').replaceChildren(wifiVelden(() => this.toonWifi())); $('wifidialoog').showModal(); }; $('wifiDicht').onclick = () => { fx(); $('wifidialoog').close(); };
     $('botbij').onclick = () => { fx(); if (this.ruimte() > 0) this.groep.bot(); this.plekken(); };
@@ -72,6 +72,8 @@ class App {
     let vraag = null; const I = $('installeer'); addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); vraag = e; I.hidden = false; }); I.onclick = async () => { if (!vraag) return; const v = vraag; vraag = null; I.hidden = true; await v.prompt(); };   // als app mag de muziek van de browser meteen spelen
   }
   vol() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); }
+  // Toets P: klein metertje in de hoek, om op je eigen computer te zien hoe zwaar het beeld is.
+  meter() { const oud = $('meter'); if (oud) { oud.remove(); clearInterval(this.meterT); return; } const d = el('<div id="meter"></div>'), toon = () => { d.textContent = this.motor.cijfers; }; document.body.append(d); toon(); this.meterT = setInterval(toon, 500); }
   menuSpelers() { const m = $('menuSpelers'); m.innerHTML = ''; if (this.fase !== 'lobby' && this.fase !== 'spel') return; for (const s of this.groep.lijst) { if (this.fase === 'spel' && s.bot && !s.over) continue; const d = el(`<div><span>${esc(s.naam || 'Nieuwe speler')}${s.bot ? ' (computer)' : s.verbonden ? '' : ' (even weg)'}</span><button>${this.fase === 'spel' ? 'Computer laten spelen' : 'Verwijderen'}</button></div>`); d.querySelector('button').onclick = () => { if (this.fase === 'spel') { if (!s.bot) { this.groep.lijn?.stuur({ t: 'kick', id: s.sid }); s.bot = s.over = true; s.verbonden = false; } } else this.groep.eruit(s); this.menuSpelers(); this.plekken(); }; if (this.fase === 'spel' && s.bot) d.querySelector('button').remove(); m.append(d); } }
 
   // Hoeveel computerspelers passen er nog bij, als alle mensen nog komen?
