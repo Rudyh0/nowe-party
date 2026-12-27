@@ -113,8 +113,15 @@ class App {
   }
   async wachtLobby() {
     const mensen = () => this.groep.mensen, nr = this.lobbyNr = (this.lobbyNr || 0) + 1; await this.klok.tot(() => { if (nr !== this.lobbyNr) return true; if (this.kiezen || !mensen().length || !this.lobby.magKlaar || !mensen().every((s) => s.klaar || !s.verbonden) || !mensen().some((s) => s.klaar)) { this.sinds = null; return false; } this.sinds ??= this.klok.t; return this.klok.t - this.sinds > 1.2; }); if (nr !== this.lobbyNr) return;   // de groep is intussen gestopt
-    for (const s of mensen().filter((x) => !x.pop)) this.groep.eruit(s); this.fase = 'spel'; this.groep.slot(true); this.laag(null); geluid.sfeer(null); this.qrZicht = false; ui.banner('Daar gaan we!', 'Kijk naar het grote scherm', 2, { ic: 'tv' }); geluid.fx('fanfare'); this.groep.kijk('Daar gaan we!'); for (const w of this.lobby.wie.values()) w.p.emote('juich', 3); await this.klok.wacht(1.6);
-    this.spel = new (this.test ? TestSpel : Spel)(this); this.spel.zonderIntro = !!this.kent && mensen().every((s) => this.kent.has(s)); this.kent = null; await ui.gordijn(() => { this.lobby.stop(); ui.alles_weg(); this.spel.begin(); }); this.speelSpel();
+    for (const s of mensen().filter((x) => !x.pop)) this.groep.eruit(s); this.fase = 'spel'; this.groep.slot(true); this.laag(null); geluid.sfeer(null); this.qrZicht = false; ui.banner('Daar gaan we!', 'Kijk naar het grote scherm', 2, { ic: 'tv' }); geluid.fx('fanfare'); this.groep.kijk('Daar gaan we!'); for (const w of this.lobby.wie.values()) w.p.emote('juich', 3); geluid.klaarzetten('spanning'); await this.klok.wacht(1.6); if (!this.test) await this.voorspel(nr); if (nr !== this.lobbyNr) return;
+    this.spel = new (this.test ? TestSpel : Spel)(this); this.spel.zonderIntro = !!this.kent && mensen().every((s) => this.kent.has(s)); this.kent = null; await ui.gordijn(() => { $('voorspel').hidden = true; this.lobby.stop(); ui.alles_weg(); this.spel.begin(); }); this.speelSpel();
+  }
+  // Iedereen is klaar: eerst een zwart scherm met spannende muziek en de lijfspreuk. De woorden vallen op de zware tellen van het nummer. Daarna gaat het gordijn er overheen dicht.
+  async voorspel(nr) {
+    const V = $('voorspel'), w = [...V.querySelectorAll('span')], tel = 60 / 92 * 2, weg = () => nr !== this.lobbyNr; for (const x of w) x.className = ''; V.classList.remove('aan'); V.hidden = false; void V.offsetWidth; V.classList.add('aan'); geluid.muziek(null, { fade: 0.5 });
+    await this.klok.tot(weg, 0.7); geluid.muziek('spanning'); await this.klok.tot(() => weg() || geluid.nu?.naam === 'spanning', 1.2); const t0 = performance.now(), op = (n) => this.klok.tot(() => weg() || performance.now() - t0 >= n * tel * 1000);
+    for (const [i, n] of [2, 4, 6].entries()) { await op(n); if (weg()) break; w[i].className = 'op'; }
+    await op(7.8);
   }
   async speelSpel(o = null) {
     const S = this.spel; try { await S.speel(o); } catch (e) { console.error(e); if (this.spel === S) this.vast(e); }
@@ -168,7 +175,7 @@ class App {
   // De hele groep stopt: iedereen gedag zeggen en terug naar het startscherm.
   async stopGroep() {
     if (this.stopt) return; this.stopt = true; this.lobbyNr++; this.kiezen = null; $('slotkeuze').hidden = true; for (const s of this.groep.mensen) this.groep.naar(s, { t: 'dag' });
-    await ui.gordijn(() => { for (const s of this.groep.lijst.slice()) this.groep.eruit(s); this.groep.sluit(); this.kent = null; this.qrZicht = false; geluid.sfeer(null); this.titel(); }); this.stopt = false;
+    await ui.gordijn(() => { $('voorspel').hidden = true; for (const s of this.groep.lijst.slice()) this.groep.eruit(s); this.groep.sluit(); this.kent = null; this.qrZicht = false; geluid.sfeer(null); this.titel(); }); this.stopt = false;
   }
 }
 
