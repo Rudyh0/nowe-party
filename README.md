@@ -87,6 +87,12 @@ De quiz eindigt met een uitzending bij RTV Zulthe en de reclame van Van Slooten 
 
 **Plaspauze:** elke speler mag het spel twee keer stilzetten (instelbaar van 0 tot 5) voor een plasje, poepje, peukje of drankje. Dat kan alleen als er gedobbeld moet worden, met de gele knop bovenin je telefoon. Je krijgt 7 minuten, en met "Ik ben er weer!" gaat het spel eerder verder.
 
+### Spelen op een 4K-tv
+
+De **4K-tv-modus** staat bij de spelregels en in het menu rechtsboven. Aan betekent dat het spel tekent in de volle resolutie van het aangesloten scherm. Met een losse videokaart staat hij standaard aan, met een ingebouwde uit.
+
+Hapert het op een laptop met een ingebouwde videokaart, zet de tv dan in de beeldscherminstellingen van je computer op 1920 × 1080, 60 Hz en zonder HDR. Een website kan dat niet voor je doen, en het scheelt meer dan de schakelaar in het spel. Druk op **P** voor een metertje met beelden per seconde en de drukte op je videokaart.
+
 ### Je eigen muziek in de pauze
 
 Tijdens een plaspauze kan het spel nummers uit je eigen bibliotheek draaien, door elkaar, met een kaartje met titel, artiest en hoes. Instellen doe je één keer op de server:
@@ -210,5 +216,6 @@ Lukt rechtstreeks niet, dan gaat alles via de server en merk je verder niets. Va
 - Alle namen in `lib/app/` bevatten een controlegetal. Een browser bewaart ze en haalt alleen na een update iets nieuws op.
 - In de lobby laat het spel de shaders voor later alvast vertalen (`js/host/opwarmen.js`) en haalt het muziek, natuurkunde en quizvragen op.
 - Losse stukken decor gaan samen in één tekenopdracht (`js/host/bundel.js`). Een poppetje is één geheel met gewrichten.
-- Haalt een computer geen 60 beelden per seconde, dan gaat het beeld in kleine stappen omlaag, en later weer omhoog als er ruimte is. Dat staat in `js/host/motor.js` (`TREDEN`). Wat goed ging wordt per computer onthouden.
+- Haalt een computer het niet, dan gaat het beeld omlaag, en later weer omhoog als er ruimte is. Elke scène onthoudt zijn eigen stand. De standen staan in `js/host/motor.js` (`TREDEN`), de keuze in `js/host/beeldkeuze.js`. Narekenen: `node tests/test_beeld.mjs`.
+- Het spel herkent of de browser een losse of een ingebouwde videokaart gebruikt (`js/host/videokaart.js`). Bij een ingebouwde tekent het standaard hooguit in Full HD, bij een losse in de volle resolutie van het scherm.
 - Zelf vergelijken: `?los` achter het adres tekent elk stuk decor apart, `?fouten` laat shaderfouten zien.

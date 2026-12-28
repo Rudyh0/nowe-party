@@ -7,6 +7,7 @@ import { eigenOmgeving } from './omgeving.js';
 import { opwarmen } from './opwarmen.js';
 import { Bundel } from './bundel.js';
 import { Beeldkeuze } from './beeldkeuze.js';
+import { isLos, kaartNaam, leesVierK, bewaarVierK, dichtheid } from './videokaart.js';
 
 const GEEN_BUNDEL = /[?&]los/.test(location.search);   // ?los: elk stuk decor weer apart tekenen, om te vergelijken
 
@@ -131,14 +132,14 @@ class Stopwatch {
 export class Motor {
   constructor(canvas) {
     this.canvas = canvas; this.r = maakTekenaar(canvas, { antialias: false }); this.na = new Nabewerking(this.r); this.klok = new Klok(); this.toneel = null; this.snelheid = 1; this.tekenen = true; this.elk = [];
-    this.kwaliteit = 1; this.trede = 0; this.vaag = this.glim = true; this.zuinig = false; this.keuze = new Beeldkeuze(TREDEN.map((x) => x[6])); this.straks = null; this.laatst = 0; this.env = omgeving(this.r);
+    this.kwaliteit = 1; this.trede = 0; this.vaag = this.glim = true; this.zuinig = false; this.keuze = new Beeldkeuze(TREDEN.map((x) => x[6])); this.straks = null; this.laatst = 0; this.los = isLos(this.kaart); this.vierK = leesVierK(this.los); this.env = omgeving(this.r);
     this.horloge = new Stopwatch(this.r.getContext()); this.maat(); this.na.keur(this.kaart); this.haalTrede(); addEventListener('resize', () => { if (innerWidth !== this.b || innerHeight !== this.h) this.keuze.anders(); this.maat(); });
     const lus = (t) => { requestAnimationFrame(lus); this.beeld(t); }; requestAnimationFrame(lus);
     document.addEventListener('visibilitychange', () => { this.laatst = 0; this.keuze.leeg(); });
   }
   maat() {
-    const w = Math.max(320, innerWidth), h = Math.max(180, innerHeight), max = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1920 * 1080 * 1.35 / (w * h)));
-    this.b = w; this.h = h; this.pr = Math.max(0.45, max * this.kwaliteit); this.r.setPixelRatio(this.pr); this.r.setSize(w, h, false);
+    const w = Math.max(320, innerWidth), h = Math.max(180, innerHeight);
+    this.b = w; this.h = h; this.pr = dichtheid(w, h, devicePixelRatio, this.vierK, this.kwaliteit); this.r.setPixelRatio(this.pr); this.r.setSize(w, h, false);
   }
   zet(toneel) {
     const oud = this.toneel; this.toneel = toneel; if (!toneel) return; if (toneel !== oud && !this.vastKwaliteit) { this.straks = this.keuze.scene(toneel.constructor); this.zuinig = !!TREDEN[this.straks][4]; this.horloge.opnieuw(); } const s = toneel.scene, sterk = toneel.omgevingSterk ?? 0.45; this.gezien?.add(toneel);
@@ -193,8 +194,11 @@ export class Motor {
   }
   // Wat deze computer aankan onthouden we, zodat het de volgende keer meteen goed staat.
   get kaart() { const gl = this.r.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; }
-  get computer() { return `${this.kaart} ${this.canvas.width / this.kwaliteit | 0}x${this.canvas.height / this.kwaliteit | 0}`; }
-  get cijfers() { const ms = this.horloge.ms; return `${Math.round(1 / (this.tempo || 1))} beelden per seconde\nvideokaart ${ms ? `${ms.toFixed(1).replace('.', ',')} ms per beeld` : 'onbekend'}\nbeeldkwaliteit ${TREDEN.length - this.trede} van ${TREDEN.length}\n${this.canvas.width}x${this.canvas.height}\n${this.kaart.replace(/^ANGLE \(|\)$/g, '').slice(0, 60)}`; }
+  get computer() { return `${this.kaart} ${this.b}x${this.h}@${devicePixelRatio}${this.vierK ? ' 4k' : ''}`; }
+  get naam() { return kaartNaam(this.kaart); }
+  // 4K-tv-modus: tekenen in de volle resolutie van het scherm in plaats van hooguit Full HD.
+  zetVierK(aan) { bewaarVierK(aan); if (aan === this.vierK) return; this.vierK = aan; this.keuze.anders(); this.straks = null; this.maat(); if (!this.vastKwaliteit) this.naarTrede(0); }
+  get cijfers() { const ms = this.horloge.ms; return `${Math.round(1 / (this.tempo || 1))} beelden per seconde\nvideokaart ${ms ? `${ms.toFixed(1).replace('.', ',')} ms per beeld` : 'onbekend'}\nbeeldkwaliteit ${TREDEN.length - this.trede} van ${TREDEN.length}\n${this.canvas.width}x${this.canvas.height}, 4K-tv-modus ${this.vierK ? 'aan' : 'uit'}\n${this.naam} (${this.los ? 'losse' : 'ingebouwde'} videokaart)`; }
   onthoudTrede() { this.bewaard = this.trede; try { localStorage.setItem('nowe-beeld', JSON.stringify({ c: this.computer, n: this.trede })); } catch { /* geen opslag */ } }
   haalTrede() { try { const o = JSON.parse(localStorage.getItem('nowe-beeld')); if (o && o.c === this.computer && o.n > 0 && o.n < TREDEN.length - 1) this.naarTrede(o.n); } catch { /* geen opslag */ } }
   naarTrede(n) {
